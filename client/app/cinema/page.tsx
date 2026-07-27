@@ -34,7 +34,10 @@ import {
   Bell,
   ScanSearch,
   Maximize,
-  Maximize2
+  Maximize2,
+  Copy,
+  CornerDownLeft,
+  CheckCheck
 } from "lucide-react";
 import api from "@/lib/api";
 import { getSocket } from "@/lib/socket";
@@ -165,6 +168,12 @@ interface ChatMessage {
   isSelf: boolean;
   createdAt: string;
   type?: "text" | "sticker";
+  status?: "sent" | "delivered" | "seen";
+  replyTo?: {
+    id: string;
+    senderName: string;
+    text: string;
+  };
 }
 
 
@@ -229,20 +238,78 @@ export default function CinemaPage() {
   // New UI specific states
   const [chatOpen, setChatOpen] = useState(false);
   const [unreadChatCount, setUnreadChatCount] = useState(0);
+  const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; message: ChatMessage } | null>(null);
+  const [copyToast, setCopyToast] = useState(false);
 
   const showActionToast = useCallback((message: string, icon = "🎬") => {
     setActionToast({ message, icon });
   }, []);
+
+  // Copy message text to clipboard
+  const handleCopyMessage = useCallback((text: string) => {
+    navigator.clipboard.writeText(text).then(() => {
+      setCopyToast(true);
+      setTimeout(() => setCopyToast(false), 2000);
+    });
+    setContextMenu(null);
+  }, []);
+
+  // Handle reply to message
+  const handleReplyTo = useCallback((msg: ChatMessage) => {
+    setReplyingTo(msg);
+    setContextMenu(null);
+  }, []);
+
+  // Handle right-click / long-press on message
+  const handleMessageContextMenu = useCallback((e: React.MouseEvent | React.TouchEvent, msg: ChatMessage) => {
+    e.preventDefault();
+    const clientX = 'touches' in e ? e.touches[0]?.clientX ?? 0 : e.clientX;
+    const clientY = 'touches' in e ? e.touches[0]?.clientY ?? 0 : e.clientY;
+    setContextMenu({ x: clientX, y: clientY, message: msg });
+  }, []);
+
+  // Close context menu on outside click
+  useEffect(() => {
+    if (!contextMenu) return;
+    const handleClick = () => setContextMenu(null);
+    window.addEventListener('click', handleClick);
+    window.addEventListener('touchstart', handleClick);
+    return () => {
+      window.removeEventListener('click', handleClick);
+      window.removeEventListener('touchstart', handleClick);
+    };
+  }, [contextMenu]);
 
   useEffect(() => {
     if (!actionToast) return;
     const timer = setTimeout(() => setActionToast(null), 3000);
     return () => clearTimeout(timer);
   }, [actionToast]);
+
+  const socket = getSocket();
+
+  // Mark messages as seen when chat is open
+  useEffect(() => {
+    if (chatOpen && chatMessages.length > 0) {
+      const relId = user?.relationshipId ? getRelationshipId(user.relationshipId) : "";
+      if (relId && socket) {
+        const unseenPartnerMsgs = chatMessages.filter(m => !m.isSelf && m.status !== "seen");
+        if (unseenPartnerMsgs.length > 0) {
+          socket.emit("cinema_chat_seen", {
+            relationshipId: relId,
+            messageIds: unseenPartnerMsgs.map(m => m.id),
+          });
+          setChatMessages(prev => prev.map(m =>
+            !m.isSelf && m.status !== "seen" ? { ...m, status: "seen" as const } : m
+          ));
+        }
+      }
+    }
+  }, [chatOpen, chatMessages, socket, user]);
   const [controlsVisible, setControlsVisible] = useState(true);
   const controlsTimerRef = useRef<NodeJS.Timeout | null>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
-  const socket = getSocket();
   // Keyboard shortcuts (Phase 5.3)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -687,7 +754,7 @@ export default function CinemaPage() {
     });
 
     // Listen to chat messages
-    socket.on("cinema_chat_received", (msg: { text: string; senderName: string; createdAt: string; type?: "text" | "sticker" }) => {
+    socket.on("cinema_chat_received", (msg: { text: string; senderName: string; createdAt: string; type?: "text" | "sticker"; replyTo?: { id: string; senderName: string; text: string } }) => {
       setChatMessages((prev) => [
         ...prev,
         {
@@ -697,6 +764,8 @@ export default function CinemaPage() {
           isSelf: false,
           createdAt: msg.createdAt,
           type: msg.type || "text",
+          status: "delivered",
+          replyTo: msg.replyTo,
         },
       ]);
       if (chatSoundEnabled) playSound("notification");
@@ -706,6 +775,15 @@ export default function CinemaPage() {
       if (!chatOpen) {
         setUnreadChatCount((prev) => prev + 1);
       }
+    });
+
+    // Listen to seen receipts from partner
+    socket.on("cinema_chat_seen", (data: { messageIds: string[] }) => {
+      setChatMessages((prev) =>
+        prev.map((m) =>
+          data.messageIds.includes(m.id) ? { ...m, status: "seen" as const } : m
+        )
+      );
     });
 
     // Listen to typing indicator
@@ -768,6 +846,7 @@ export default function CinemaPage() {
       socket.off("partner_joined_cinema");
       socket.off("partner_left_cinema");
       socket.off("cinema_chat_received");
+      socket.off("cinema_chat_seen");
       socket.off("cinema_typing_status");
       socket.off("cinema_reaction_received");
       socket.off("cinema_popcorn_thrown");
@@ -1064,6 +1143,12 @@ export default function CinemaPage() {
     if (!chatInput.trim() || !socket || !user || !user.relationshipId) return;
     const relId = getRelationshipId(user.relationshipId);
 
+    const replyData = replyingTo ? {
+      id: replyingTo.id,
+      senderName: replyingTo.senderName,
+      text: replyingTo.text,
+    } : undefined;
+
     const newMsg: ChatMessage = {
       id: Math.random().toString(),
       senderName: user.name.split(" ")[0],
@@ -1071,6 +1156,8 @@ export default function CinemaPage() {
       isSelf: true,
       createdAt: new Date().toISOString(),
       type: "text",
+      status: "sent",
+      replyTo: replyData,
     };
 
     setChatMessages((prev) => [...prev, newMsg]);
@@ -1079,11 +1166,13 @@ export default function CinemaPage() {
       text: chatInput,
       senderName: user.name.split(" ")[0],
       type: "text",
+      replyTo: replyData,
     });
 
     // Stop typing indicator
     socket.emit("cinema_typing", { relationshipId: relId, isTyping: false });
     setChatInput("");
+    setReplyingTo(null);
     setStickerPickerOpen(false);
     playSound("tap");
   };
@@ -1092,6 +1181,12 @@ export default function CinemaPage() {
     if (!socket || !user || !user.relationshipId) return;
     const relId = getRelationshipId(user.relationshipId);
 
+    const replyData = replyingTo ? {
+      id: replyingTo.id,
+      senderName: replyingTo.senderName,
+      text: replyingTo.text,
+    } : undefined;
+
     const newMsg: ChatMessage = {
       id: Math.random().toString(),
       senderName: user.name.split(" ")[0],
@@ -1099,6 +1194,8 @@ export default function CinemaPage() {
       isSelf: true,
       createdAt: new Date().toISOString(),
       type: "sticker",
+      status: "sent",
+      replyTo: replyData,
     };
 
     setChatMessages((prev) => [...prev, newMsg]);
@@ -1107,8 +1204,10 @@ export default function CinemaPage() {
       text: stickerText,
       senderName: user.name.split(" ")[0],
       type: "sticker",
+      replyTo: replyData,
     });
 
+    setReplyingTo(null);
     setStickerPickerOpen(false);
     playSound("pop");
   };
@@ -1398,7 +1497,7 @@ export default function CinemaPage() {
       >
         {/* LOBBY PHASE */}
         {!session.movieId && (
-          <div className="w-full h-full flex flex-col p-6 sm:p-10 overflow-y-auto cinema-scrollbar relative z-10">
+          <div className="w-full h-full flex flex-col p-4 sm:p-6 md:p-10 overflow-y-auto cinema-scrollbar relative z-10">
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 border-b border-white/5 pb-6 mb-8">
               <div>
@@ -1409,7 +1508,7 @@ export default function CinemaPage() {
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Exit Cinema Hall</span>
                 </button>
-                <h1 className="text-3xl font-extrabold text-white tracking-wide font-serif cinema-spotlight">
+                <h1 className="text-xl sm:text-3xl font-extrabold text-white tracking-wide font-serif cinema-spotlight">
                   Cinema Lobby
                 </h1>
                 <p className="text-xs text-zinc-500 mt-1">
@@ -1708,7 +1807,7 @@ export default function CinemaPage() {
 
         {/* PRE-SHOW / READY ROOM PHASE */}
         {session.movieId && !session.showStarted && (
-          <div className="w-full h-full flex flex-col p-6 sm:p-10 justify-between items-center cinema-curtains relative z-10">
+          <div className="w-full h-full flex flex-col p-4 sm:p-6 md:p-10 justify-between items-center cinema-curtains relative z-10">
             {/* Top Back bar */}
             <div className="w-full flex justify-between items-center border-b border-white/5 pb-4">
               <button
@@ -1741,7 +1840,7 @@ export default function CinemaPage() {
               <span className="text-[10px] font-black tracking-widest text-[#E8587A] uppercase bg-[#E8587A]/10 px-3 py-1 rounded-full">
                 Theater Setup
               </span>
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-wide mt-4 mb-3 font-serif cinema-spotlight leading-tight">
+              <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-wide mt-4 mb-3 font-serif cinema-spotlight leading-tight">
                 {session.movieTitle}
               </h2>
               <p className="text-xs sm:text-sm text-zinc-500 leading-relaxed max-w-md">
@@ -1751,7 +1850,7 @@ export default function CinemaPage() {
               </p>
 
               {/* Ready Status Circles */}
-              <div className="flex items-center gap-12 mt-10">
+              <div className="flex items-center gap-8 sm:gap-12 mt-8 sm:mt-10">
                 {/* Self Status */}
                 <div className="flex flex-col items-center gap-3">
                   <div className={cn("cinema-ready-orb", isSelfReady && "ready")}>
@@ -1779,11 +1878,11 @@ export default function CinemaPage() {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex flex-col sm:flex-row gap-4 items-center justify-center mt-10">
+              <div className="flex flex-col sm:flex-row gap-4 items-center justify-center mt-8 sm:mt-10 w-full sm:w-auto">
                 <button
                   onClick={handleToggleReady}
                   className={cn(
-                    "flex items-center gap-3 px-8 py-4.5 rounded-2xl font-extrabold text-sm shadow-xl transition-all cursor-pointer active:scale-95",
+                    "flex items-center justify-center gap-3 px-6 sm:px-8 py-4 sm:py-4.5 rounded-2xl font-extrabold text-sm shadow-xl transition-all cursor-pointer active:scale-95 w-full sm:w-auto",
                     isSelfReady
                       ? "bg-zinc-800 text-zinc-450 hover:bg-zinc-750 border border-white/5"
                       : "bg-gradient-to-r from-[#E8587A] to-[#D4A574] text-white shadow-[#E8587A]/15 hover:brightness-110"
@@ -1839,7 +1938,7 @@ export default function CinemaPage() {
              {/* Auto-Hiding Header Bar */}
              <div
                className={cn(
-                 "cinema-bar-transition absolute top-0 left-0 right-0 h-16 bg-gradient-to-b from-black/80 to-transparent flex items-center justify-between px-6 z-40",
+                 "cinema-bar-transition absolute top-0 left-0 right-0 h-14 sm:h-16 bg-gradient-to-b from-black/80 to-transparent flex items-center justify-between px-3 sm:px-6 z-40",
                  !controlsVisible && "cinema-bar-hidden cinema-header-hidden"
                )}
              >
@@ -1855,7 +1954,7 @@ export default function CinemaPage() {
                     <span className="text-[8px] font-black uppercase tracking-wider text-[#D4A574] bg-[#D4A574]/15 px-1.5 py-0.5 rounded">
                       {session.movieType}
                     </span>
-                    <h2 className="text-sm font-extrabold text-white font-serif tracking-wide truncate max-w-[200px] sm:max-w-xs md:max-w-md">
+                    <h2 className="text-xs sm:text-sm font-extrabold text-white font-serif tracking-wide truncate max-w-[140px] sm:max-w-[200px] md:max-w-md">
                       {session.movieTitle}
                     </h2>
                   </div>
@@ -1917,13 +2016,13 @@ export default function CinemaPage() {
 
               {/* Cineby / External Site Cross-Origin Helper Overlay */}
               {session.watchLink?.includes("cineby.at") && (
-                <div className="absolute top-20 left-6 z-40 bg-black/85 backdrop-blur-md border border-white/10 p-3.5 rounded-2xl flex items-center gap-3 shadow-2xl animate-fade-in max-w-md">
+                <div className="absolute top-14 sm:top-20 left-3 right-3 sm:left-6 sm:right-auto z-40 bg-black/85 backdrop-blur-md border border-white/10 p-3 sm:p-3.5 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 shadow-2xl animate-fade-in max-w-md">
                   <div className="text-xl">🌟</div>
                   <div className="flex flex-col">
                     <span className="text-xs font-extrabold text-white font-serif">Cineby Streaming Mode</span>
                     <span className="text-[10px] text-zinc-400">If browser blocks embedded frame, open in new tab or switch provider</span>
                   </div>
-                  <div className="flex items-center gap-2 ml-2 flex-shrink-0">
+                  <div className="flex items-center gap-2 sm:ml-2 flex-shrink-0 w-full sm:w-auto">
                     <a
                       href={session.watchLink}
                       target="_blank"
@@ -1968,7 +2067,7 @@ export default function CinemaPage() {
             {/* Auto-Hiding Control Bar */}
             <div
               className={cn(
-                "cinema-bar-transition cinema-control-glow absolute bottom-6 left-1/2 -translate-x-1/2 cinema-glass-panel p-2 flex items-center justify-center gap-3.5 z-40 max-w-[95%] w-[260px]",
+                "cinema-bar-transition cinema-control-glow absolute bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 cinema-glass-panel p-2.5 sm:p-2 flex items-center justify-center gap-4 sm:gap-3.5 z-40 w-[calc(100%-24px)] sm:w-[280px]",
                 !controlsVisible && "cinema-bar-hidden cinema-controls-hidden"
               )}
             >
@@ -1976,7 +2075,7 @@ export default function CinemaPage() {
               <button
                 onClick={() => setVideoMuted(prev => !prev)}
                 className={cn(
-                  "w-9 h-9 rounded-xl flex items-center justify-center transition-all cursor-pointer active:scale-95 border",
+                  "w-10 h-10 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-all cursor-pointer active:scale-95 border",
                   videoMuted
                     ? "bg-rose-500/20 border-rose-500/40 text-rose-450 shadow-[0_0_10px_rgba(244,63,94,0.2)]"
                     : "bg-white/5 border-white/5 text-zinc-400 hover:text-white hover:bg-white/10"
@@ -1990,7 +2089,7 @@ export default function CinemaPage() {
               <button
                 onClick={handleToggleAspectMode}
                 className={cn(
-                  "w-9 h-9 rounded-xl flex items-center justify-center transition-all cursor-pointer active:scale-95 border",
+                  "w-10 h-10 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-all cursor-pointer active:scale-95 border",
                   videoFitMode !== "contain"
                     ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.2)]"
                     : "bg-white/5 border-white/5 text-zinc-400 hover:text-white hover:bg-white/10"
@@ -2012,7 +2111,7 @@ export default function CinemaPage() {
                   playSound("tap");
                 }}
                 className={cn(
-                  "w-9 h-9 rounded-xl flex items-center justify-center transition-all cursor-pointer active:scale-95 border",
+                  "w-10 h-10 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-all cursor-pointer active:scale-95 border",
                   (chatOpen && sidebarTab === "settings")
                     ? "bg-zinc-800 border-white/15 text-white"
                     : "bg-white/5 border-white/5 text-zinc-400 hover:text-white hover:bg-white/10"
@@ -2034,7 +2133,7 @@ export default function CinemaPage() {
                   playSound("tap");
                 }}
                 className={cn(
-                  "w-9 h-9 rounded-xl relative flex items-center justify-center transition-all cursor-pointer active:scale-95 border",
+                  "w-10 h-10 sm:w-9 sm:h-9 rounded-xl relative flex items-center justify-center transition-all cursor-pointer active:scale-95 border",
                   (chatOpen && sidebarTab === "chat")
                     ? "bg-[#E8587A]/20 border-[#E8587A]/40 text-[#E8587A]"
                     : "bg-white/5 border-white/5 text-zinc-400 hover:text-white hover:bg-white/10"
@@ -2058,10 +2157,10 @@ export default function CinemaPage() {
           ======================================================== */}
       <div className={cn("cinema-chat-drawer flex flex-col", (chatOpen && session?.showStarted) && "open")}>
         {/* Mobile Swipe Handle bar */}
-        <div className="w-12 h-1 bg-white/20 rounded-full mx-auto my-2 sm:hidden shrink-0" />
+        <div className="w-10 h-1.5 bg-white/30 rounded-full mx-auto mt-2 mb-1 sm:hidden shrink-0" />
 
         {/* Chat Drawer Header — Premium Gradient */}
-        <div className="cinema-chat-header p-4 pt-2 sm:pt-4 flex items-center justify-between">
+        <div className="cinema-chat-header p-3 sm:p-4 pt-1 sm:pt-4 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-[#E8587A]/15 flex items-center justify-center">
               <MessageSquare className="w-4 h-4 text-[#E8587A]" />
@@ -2147,10 +2246,30 @@ export default function CinemaPage() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     transition={{ duration: 0.25, ease: [0.34, 1.56, 0.64, 1] }}
                     className={cn(
-                      "flex flex-col max-w-[92%] w-fit gap-0.5",
+                      "flex flex-col max-w-[92%] w-fit gap-0.5 cinema-msg-wrapper relative group",
                       msg.isSelf ? "self-end items-end" : "self-start items-start"
                     )}
+                    onContextMenu={(e) => handleMessageContextMenu(e, msg)}
                   >
+                    {/* Hover Actions (Desktop) */}
+                    <div className={cn(
+                      "cinema-msg-hover-actions",
+                      msg.isSelf ? "left" : "right"
+                    )}>
+                      <button
+                        onClick={() => handleReplyTo(msg)}
+                        title="Reply"
+                      >
+                        <CornerDownLeft className="w-3 h-3" />
+                      </button>
+                      <button
+                        onClick={() => handleCopyMessage(msg.text)}
+                        title="Copy"
+                      >
+                        <Copy className="w-3 h-3" />
+                      </button>
+                    </div>
+
                     <div className="flex items-center gap-1.5 px-1">
                       <span className="text-[9px] font-bold text-zinc-500">{msg.senderName}</span>
                       <span className="text-[8px] text-zinc-700 flex items-center gap-0.5">
@@ -2158,6 +2277,15 @@ export default function CinemaPage() {
                         {getRelativeTime(msg.createdAt)}
                       </span>
                     </div>
+
+                    {/* Reply Quote */}
+                    {msg.replyTo && (
+                      <div className="cinema-reply-quote">
+                        <span className="reply-sender">{msg.replyTo.senderName}</span>
+                        <span className="reply-text">{msg.replyTo.text}</span>
+                      </div>
+                    )}
+
                     {msg.type === "sticker" ? (
                       <div className="cinema-msg-sticker px-2 py-1">
                         <span className={cn(
@@ -2170,13 +2298,26 @@ export default function CinemaPage() {
                     ) : (
                       <div
                         className={cn(
-                          "cinema-msg-bubble p-3 rounded-2xl text-xs leading-relaxed break-words",
+                          "cinema-msg-bubble p-3 rounded-2xl text-xs leading-relaxed break-words flex flex-col gap-1",
                           msg.isSelf
                             ? "cinema-msg-self rounded-tr-sm"
                             : "cinema-msg-partner rounded-tl-sm"
                         )}
                       >
-                        {msg.text}
+                        <span className="flex items-end justify-between gap-2">
+                          <span className="flex-1">{msg.text}</span>
+                          {msg.isSelf && (
+                            <span className="cinema-msg-status">
+                              {msg.status === "seen" ? (
+                                <CheckCheck className="w-3.5 h-3.5 text-blue-300" />
+                              ) : msg.status === "delivered" ? (
+                                <CheckCheck className="w-3.5 h-3.5 text-white/60" />
+                              ) : (
+                                <Check className="w-3 h-3 text-white/50" />
+                              )}
+                            </span>
+                          )}
+                        </span>
                       </div>
                     )}
                   </motion.div>
@@ -2233,7 +2374,7 @@ export default function CinemaPage() {
 
                   {/* Sticker Grid */}
                   <div className="flex-1 overflow-y-auto p-3 cinema-scrollbar" style={{ maxHeight: 230 }}>
-                    <div className="grid grid-cols-5 gap-2">
+                    <div className="grid grid-cols-4 sm:grid-cols-5 gap-1.5 sm:gap-2">
                       {stickerPacks[activeStickerPack]?.stickers.map((sticker, i) => (
                         <button
                           key={`${activeStickerPack}-${i}`}
@@ -2287,6 +2428,23 @@ export default function CinemaPage() {
                 ))}
               </div>
             </div>
+
+            {/* Reply Preview Bar */}
+            {replyingTo && (
+              <div className="cinema-reply-preview shrink-0">
+                <div className="preview-content">
+                  <span className="preview-sender">{replyingTo.senderName}</span>
+                  <span className="preview-text">{replyingTo.text}</span>
+                </div>
+                <button
+                  type="button"
+                  className="preview-close"
+                  onClick={() => setReplyingTo(null)}
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            )}
 
             {/* Chat Send Form — Enhanced */}
             <form onSubmit={handleSendChat} className="cinema-chat-input-wrap flex flex-col gap-2 shrink-0">
@@ -2537,6 +2695,41 @@ export default function CinemaPage() {
           </div>
         )}
       </div>
+      {/* Message Right-Click / Long-Press Context Menu */}
+      {contextMenu && (
+        <div
+          className="cinema-msg-context-menu"
+          style={{
+            left: Math.min(contextMenu.x, typeof window !== "undefined" ? window.innerWidth - 170 : 0),
+            top: Math.min(contextMenu.y, typeof window !== "undefined" ? window.innerHeight - 160 : 0),
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button onClick={() => handleReplyTo(contextMenu.message)}>
+            <CornerDownLeft className="menu-icon" />
+            <span>Reply</span>
+          </button>
+          <button onClick={() => handleCopyMessage(contextMenu.message.text)}>
+            <Copy className="menu-icon" />
+            <span>Copy Text</span>
+          </button>
+        </div>
+      )}
+
+      {/* Copy Notification Toast */}
+      <AnimatePresence>
+        {copyToast && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 20 }}
+            className="cinema-copy-toast"
+          >
+            <Check className="w-4 h-4 text-emerald-400" />
+            <span>Copied to clipboard</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
