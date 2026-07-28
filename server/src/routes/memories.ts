@@ -4,6 +4,7 @@ import { Memory } from "../models/Memory";
 import { User } from "../models/User";
 import { createNotification } from "../services/notify";
 import { z } from "zod";
+import { buildCacheKey, getCache, setCache, invalidateCachePattern, invalidateCacheKeys } from "../config/cache";
 
 const router = Router();
 
@@ -23,6 +24,15 @@ const memoryCreateSchema = z.object({
   favorite: z.boolean().default(false),
 });
 
+async function invalidateMemoriesCache(relId: string, memoryId?: string) {
+  await Promise.all([
+    invalidateCachePattern(`home:memories:${relId}*`),
+    invalidateCachePattern(`home:albums:${relId}*`),
+    invalidateCacheKeys(buildCacheKey("stats", relId)),
+    memoryId ? invalidateCacheKeys(buildCacheKey("memory", relId, memoryId)) : Promise.resolve(),
+  ]);
+}
+
 /**
  * GET /api/memories
  * Get all memories with filters (albumId, favorite, tag, search query).
@@ -35,7 +45,16 @@ router.get("/", async (req: any, res: Response) => {
       return;
     }
 
+    const relId = user.relationshipId.toString();
     const { albumId, favorite, tag, query } = req.query;
+    const subkey = JSON.stringify({ albumId: albumId || "", favorite: favorite || "", tag: tag || "", query: query || "" });
+    const cacheKey = buildCacheKey("memories", relId, subkey);
+
+    const cachedData = await getCache<any>(cacheKey);
+    if (cachedData) {
+      res.json({ success: true, data: cachedData });
+      return;
+    }
 
     const filter: any = { relationshipId: user.relationshipId };
 
@@ -64,6 +83,8 @@ router.get("/", async (req: any, res: Response) => {
       .populate("userId", "name avatar")
       .sort({ date: -1, createdAt: -1 });
 
+    await setCache(cacheKey, memories, 60);
+
     res.json({ success: true, data: memories });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -82,6 +103,15 @@ router.get("/:id", async (req: any, res: Response) => {
       return;
     }
 
+    const relId = user.relationshipId.toString();
+    const cacheKey = buildCacheKey("memory", relId, req.params.id);
+    const cachedData = await getCache<any>(cacheKey);
+
+    if (cachedData) {
+      res.json({ success: true, data: cachedData });
+      return;
+    }
+
     const memory = await Memory.findOne({
       _id: req.params.id,
       relationshipId: user.relationshipId,
@@ -93,6 +123,8 @@ router.get("/:id", async (req: any, res: Response) => {
       res.status(404).json({ error: "Memory not found" });
       return;
     }
+
+    await setCache(cacheKey, memory, 60);
 
     res.json({ success: true, data: memory });
   } catch (error: any) {
@@ -127,6 +159,8 @@ router.post("/", async (req: any, res: Response) => {
 
     const memory = new Memory(memoryData);
     await memory.save();
+
+    await invalidateMemoriesCache(user.relationshipId.toString());
 
     createNotification({
       actorId: user._id.toString(),
@@ -176,6 +210,8 @@ router.put("/:id", async (req: any, res: Response) => {
       return;
     }
 
+    await invalidateMemoriesCache(user.relationshipId.toString(), req.params.id);
+
     res.json({ success: true, data: memory });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -203,6 +239,8 @@ router.delete("/:id", async (req: any, res: Response) => {
       res.status(404).json({ error: "Memory not found" });
       return;
     }
+
+    await invalidateMemoriesCache(user.relationshipId.toString(), req.params.id);
 
     createNotification({
       actorId: user._id.toString(),
@@ -241,6 +279,8 @@ router.post("/:id/favorite", async (req: any, res: Response) => {
 
     memory.favorite = !memory.favorite;
     await memory.save();
+
+    await invalidateMemoriesCache(user.relationshipId.toString(), req.params.id);
 
     res.json({ success: true, data: memory });
   } catch (error: any) {
@@ -285,6 +325,8 @@ router.post("/:id/comments", async (req: any, res: Response) => {
       return;
     }
 
+    await invalidateMemoriesCache(user.relationshipId.toString(), req.params.id);
+
     createNotification({
       actorId: user._id.toString(),
       type: "memory_commented",
@@ -325,6 +367,8 @@ router.delete("/:id/comments/:commentId", async (req: any, res: Response) => {
       res.status(404).json({ error: "Memory not found or you are not authorized to delete this comment" });
       return;
     }
+
+    await invalidateMemoriesCache(user.relationshipId.toString(), req.params.id);
 
     res.json({ success: true, message: "Comment deleted successfully", data: memory.comments });
   } catch (error: any) {

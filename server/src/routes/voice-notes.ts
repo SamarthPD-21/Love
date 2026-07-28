@@ -4,6 +4,7 @@ import { VoiceNote } from "../models/VoiceNote";
 import { User } from "../models/User";
 import { createNotification } from "../services/notify";
 import { z } from "zod";
+import { buildCacheKey, getCache, setCache, invalidateCachePattern, invalidateCacheKeys } from "../config/cache";
 
 const router = Router();
 
@@ -19,6 +20,13 @@ const voiceNoteSchema = z.object({
   openWhenLetterId: z.string().optional().nullable(),
 });
 
+async function invalidateVoiceNotesCache(relId: string) {
+  await Promise.all([
+    invalidateCachePattern(`home:voice-notes:${relId}*`),
+    invalidateCacheKeys(buildCacheKey("stats", relId)),
+  ]);
+}
+
 /**
  * GET /api/voice-notes
  * Get all voice notes for the relationship, option to filter by category.
@@ -31,7 +39,16 @@ router.get("/", async (req: any, res: Response) => {
       return;
     }
 
+    const relId = user.relationshipId.toString();
     const { category } = req.query;
+    const cacheKey = buildCacheKey("voice-notes", relId, (category as string) || "all");
+
+    const cachedData = await getCache<any>(cacheKey);
+    if (cachedData) {
+      res.json({ success: true, data: cachedData });
+      return;
+    }
+
     const filter: any = { relationshipId: user.relationshipId };
     if (category) {
       filter.category = category;
@@ -42,6 +59,8 @@ router.get("/", async (req: any, res: Response) => {
       .populate("letterId", "title")
       .populate("openWhenLetterId", "title")
       .sort({ createdAt: -1 });
+
+    await setCache(cacheKey, voiceNotes, 120);
 
     res.json({ success: true, data: voiceNotes });
   } catch (error: any) {
@@ -74,6 +93,8 @@ router.post("/", async (req: any, res: Response) => {
     });
 
     await voiceNote.save();
+
+    await invalidateVoiceNotesCache(user.relationshipId.toString());
 
     createNotification({
       actorId: user._id.toString(),
@@ -109,6 +130,8 @@ router.delete("/:id", async (req: any, res: Response) => {
       res.status(404).json({ error: "Voice note not found" });
       return;
     }
+
+    await invalidateVoiceNotesCache(user.relationshipId.toString());
 
     res.json({ success: true, message: "Voice note deleted successfully" });
   } catch (error: any) {

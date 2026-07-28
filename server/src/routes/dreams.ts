@@ -3,6 +3,7 @@ import { authMiddleware } from "../middleware/auth";
 import { Dream } from "../models/Dream";
 import { User } from "../models/User";
 import { z } from "zod";
+import { buildCacheKey, getCache, setCache, invalidateCachePattern, invalidateCacheKeys } from "../config/cache";
 
 const router = Router();
 router.use(authMiddleware);
@@ -14,6 +15,13 @@ const dreamSchema = z.object({
   targetDate: z.string().optional().nullable().transform((val) => val ? new Date(val) : undefined),
 });
 
+async function invalidateDreamsCache(relId: string) {
+  await Promise.all([
+    invalidateCachePattern(`home:dreams:${relId}*`),
+    invalidateCacheKeys(buildCacheKey("stats", relId)),
+  ]);
+}
+
 // GET /api/dreams
 router.get("/", async (req: any, res: Response) => {
   try {
@@ -23,9 +31,20 @@ router.get("/", async (req: any, res: Response) => {
       return;
     }
 
+    const relId = user.relationshipId.toString();
+    const cacheKey = buildCacheKey("dreams", relId);
+    const cachedData = await getCache<any>(cacheKey);
+
+    if (cachedData) {
+      res.json({ success: true, data: cachedData });
+      return;
+    }
+
     const dreams = await Dream.find({ relationshipId: user.relationshipId })
       .populate("userId", "name avatar")
       .sort({ createdAt: -1 });
+
+    await setCache(cacheKey, dreams, 120);
 
     res.json({ success: true, data: dreams });
   } catch (error: any) {
@@ -57,6 +76,8 @@ router.post("/", async (req: any, res: Response) => {
 
     await dream.save();
     const populated = await dream.populate("userId", "name avatar");
+
+    await invalidateDreamsCache(user.relationshipId.toString());
 
     res.status(201).json({ success: true, data: populated });
   } catch (error: any) {
@@ -93,6 +114,8 @@ router.put("/:id", async (req: any, res: Response) => {
       return;
     }
 
+    await invalidateDreamsCache(user.relationshipId.toString());
+
     const populated = await dream.populate("userId", "name avatar");
     res.json({ success: true, data: populated });
   } catch (error: any) {
@@ -118,6 +141,8 @@ router.delete("/:id", async (req: any, res: Response) => {
       res.status(404).json({ error: "Dream not found" });
       return;
     }
+
+    await invalidateDreamsCache(user.relationshipId.toString());
 
     res.json({ success: true, message: "Dream deleted successfully" });
   } catch (error: any) {

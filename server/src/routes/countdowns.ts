@@ -4,6 +4,7 @@ import { Countdown } from "../models/Countdown";
 import { User } from "../models/User";
 import { createNotification } from "../services/notify";
 import { z } from "zod";
+import { buildCacheKey, getCache, setCache, invalidateCachePattern } from "../config/cache";
 
 const router = Router();
 
@@ -29,9 +30,20 @@ router.get("/", async (req: any, res: Response) => {
       return;
     }
 
+    const relId = user.relationshipId.toString();
+    const cacheKey = buildCacheKey("countdowns", relId);
+    const cachedData = await getCache<any>(cacheKey);
+
+    if (cachedData) {
+      res.json({ success: true, data: cachedData });
+      return;
+    }
+
     const countdowns = await Countdown.find({ relationshipId: user.relationshipId })
       .populate("userId", "name avatar")
       .sort({ targetDate: 1 });
+
+    await setCache(cacheKey, countdowns, 120);
 
     res.json({ success: true, data: countdowns });
   } catch (error: any) {
@@ -64,6 +76,8 @@ router.post("/", async (req: any, res: Response) => {
     });
 
     await countdown.save();
+
+    await invalidateCachePattern(`home:countdowns:${user.relationshipId.toString()}*`);
 
     createNotification({
       actorId: user._id.toString(),
@@ -108,6 +122,8 @@ router.put("/:id", async (req: any, res: Response) => {
       return;
     }
 
+    await invalidateCachePattern(`home:countdowns:${user.relationshipId.toString()}*`);
+
     res.json({ success: true, data: countdown });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -135,6 +151,8 @@ router.delete("/:id", async (req: any, res: Response) => {
       res.status(404).json({ error: "Countdown not found" });
       return;
     }
+
+    await invalidateCachePattern(`home:countdowns:${user.relationshipId.toString()}*`);
 
     res.json({ success: true, message: "Countdown deleted successfully" });
   } catch (error: any) {

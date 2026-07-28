@@ -2,6 +2,7 @@ import { Router, Response } from "express";
 import { authMiddleware } from "../middleware/auth";
 import { Notification } from "../models/Notification";
 import { User } from "../models/User";
+import { buildCacheKey, getCache, setCache, invalidateCacheKeys } from "../config/cache";
 
 const router = Router();
 
@@ -52,10 +53,20 @@ router.get("/unread-count", async (req: any, res: Response) => {
       return;
     }
 
+    const cacheKey = buildCacheKey("notif-unread", req.userId);
+    const cachedCount = await getCache<number>(cacheKey);
+
+    if (cachedCount !== null && cachedCount !== undefined) {
+      res.json({ success: true, count: cachedCount });
+      return;
+    }
+
     const count = await Notification.countDocuments({
       recipientUserId: user._id,
       isRead: false,
     });
+
+    await setCache(cacheKey, count, 15);
 
     res.json({ success: true, count });
   } catch (error: any) {
@@ -79,6 +90,8 @@ router.patch("/read", async (req: any, res: Response) => {
       { recipientUserId: user._id, isRead: false },
       { $set: { isRead: true } }
     );
+
+    await invalidateCacheKeys(buildCacheKey("notif-unread", req.userId));
 
     res.json({ success: true, message: "All notifications marked as read" });
   } catch (error: any) {
@@ -104,6 +117,7 @@ router.patch("/:id/read", async (req: any, res: Response) => {
         { _id: { $in: ids }, recipientUserId: user._id },
         { $set: { isRead: true } }
       );
+      await invalidateCacheKeys(buildCacheKey("notif-unread", req.userId));
       res.json({ success: true, message: "Notifications marked as read" });
       return;
     }
@@ -118,6 +132,8 @@ router.patch("/:id/read", async (req: any, res: Response) => {
       res.status(404).json({ error: "Notification not found" });
       return;
     }
+
+    await invalidateCacheKeys(buildCacheKey("notif-unread", req.userId));
 
     res.json({ success: true, data: notification });
   } catch (error: any) {
@@ -146,6 +162,8 @@ router.delete("/:id", async (req: any, res: Response) => {
       res.status(404).json({ error: "Notification not found" });
       return;
     }
+
+    await invalidateCacheKeys(buildCacheKey("notif-unread", req.userId));
 
     res.json({ success: true, message: "Notification dismissed" });
   } catch (error: any) {

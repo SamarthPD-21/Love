@@ -4,6 +4,7 @@ import { Milestone } from "../models/Milestone";
 import { User } from "../models/User";
 import { createNotification } from "../services/notify";
 import { z } from "zod";
+import { buildCacheKey, getCache, setCache, invalidateCachePattern } from "../config/cache";
 
 const router = Router();
 
@@ -30,9 +31,20 @@ router.get("/", async (req: any, res: Response) => {
       return;
     }
 
+    const relId = user.relationshipId.toString();
+    const cacheKey = buildCacheKey("timeline", relId);
+    const cachedData = await getCache<any>(cacheKey);
+
+    if (cachedData) {
+      res.json({ success: true, data: cachedData });
+      return;
+    }
+
     const milestones = await Milestone.find({ relationshipId: user.relationshipId })
       .populate("userId", "name avatar")
       .sort({ date: 1 });
+
+    await setCache(cacheKey, milestones, 120);
 
     res.json({ success: true, data: milestones });
   } catch (error: any) {
@@ -65,6 +77,8 @@ router.post("/", async (req: any, res: Response) => {
     });
 
     await milestone.save();
+
+    await invalidateCachePattern(`home:timeline:${user.relationshipId.toString()}*`);
 
     createNotification({
       actorId: user._id.toString(),
@@ -109,6 +123,8 @@ router.put("/:id", async (req: any, res: Response) => {
       return;
     }
 
+    await invalidateCachePattern(`home:timeline:${user.relationshipId.toString()}*`);
+
     res.json({ success: true, data: milestone });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -136,6 +152,8 @@ router.delete("/:id", async (req: any, res: Response) => {
       res.status(404).json({ error: "Milestone not found" });
       return;
     }
+
+    await invalidateCachePattern(`home:timeline:${user.relationshipId.toString()}*`);
 
     res.json({ success: true, message: "Milestone deleted successfully" });
   } catch (error: any) {

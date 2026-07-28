@@ -8,6 +8,7 @@ import { Dream } from "../models/Dream";
 import { Song } from "../models/Song";
 import { Gratitude } from "../models/Gratitude";
 import { Relationship } from "../models/Relationship";
+import { buildCacheKey, getCache, setCache } from "../config/cache";
 
 const router = Router();
 router.use(authMiddleware);
@@ -18,6 +19,15 @@ router.get("/", async (req: any, res: Response) => {
     const user = await User.findById(req.userId);
     if (!user || !user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
+      return;
+    }
+
+    const relId = user.relationshipId.toString();
+    const cacheKey = buildCacheKey("stats", relId);
+    const cachedData = await getCache<any>(cacheKey);
+
+    if (cachedData) {
+      res.json({ success: true, data: cachedData });
       return;
     }
 
@@ -51,20 +61,24 @@ router.get("/", async (req: any, res: Response) => {
       Gratitude.countDocuments({ relationshipId: user.relationshipId }),
     ]);
 
+    const statsData = {
+      togetherDays,
+      memoriesCount,
+      lettersCount,
+      voiceNotesCount,
+      dreamsCount: {
+        total: dreamsTotal,
+        completed: dreamsCompleted,
+      },
+      songsCount,
+      gratitudesCount,
+    };
+
+    await setCache(cacheKey, statsData, 120);
+
     res.json({
       success: true,
-      data: {
-        togetherDays,
-        memoriesCount,
-        lettersCount,
-        voiceNotesCount,
-        dreamsCount: {
-          total: dreamsTotal,
-          completed: dreamsCompleted,
-        },
-        songsCount,
-        gratitudesCount,
-      },
+      data: statsData,
     });
   } catch (error: any) {
     res.status(500).json({ error: error.message });

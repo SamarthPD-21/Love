@@ -4,6 +4,7 @@ import { Album } from "../models/Album";
 import { User } from "../models/User";
 import { Memory } from "../models/Memory";
 import { z } from "zod";
+import { buildCacheKey, getCache, setCache, invalidateCachePattern, invalidateCacheKeys } from "../config/cache";
 
 const router = Router();
 
@@ -17,6 +18,14 @@ const albumCreateSchema = z.object({
   coverImage: z.string().optional(),
 });
 
+async function invalidateAlbumsCache(relId: string, albumId?: string) {
+  await Promise.all([
+    invalidateCachePattern(`home:albums:${relId}*`),
+    invalidateCachePattern(`home:memories:${relId}*`),
+    albumId ? invalidateCacheKeys(buildCacheKey("album", relId, albumId)) : Promise.resolve(),
+  ]);
+}
+
 /**
  * GET /api/albums
  * Get all albums for the user's relationship with memory counts.
@@ -26,6 +35,15 @@ router.get("/", async (req: any, res: Response) => {
     const user = await User.findById(req.userId);
     if (!user || !user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
+      return;
+    }
+
+    const relId = user.relationshipId.toString();
+    const cacheKey = buildCacheKey("albums", relId);
+    const cachedData = await getCache<any>(cacheKey);
+
+    if (cachedData) {
+      res.json({ success: true, data: cachedData });
       return;
     }
 
@@ -41,6 +59,8 @@ router.get("/", async (req: any, res: Response) => {
         };
       })
     );
+
+    await setCache(cacheKey, albumWithCounts, 120);
 
     res.json({ success: true, data: albumWithCounts });
   } catch (error: any) {
@@ -60,6 +80,15 @@ router.get("/:id", async (req: any, res: Response) => {
       return;
     }
 
+    const relId = user.relationshipId.toString();
+    const cacheKey = buildCacheKey("album", relId, req.params.id);
+    const cachedData = await getCache<any>(cacheKey);
+
+    if (cachedData) {
+      res.json({ success: true, data: cachedData });
+      return;
+    }
+
     const album = await Album.findOne({
       _id: req.params.id,
       relationshipId: user.relationshipId,
@@ -72,12 +101,16 @@ router.get("/:id", async (req: any, res: Response) => {
 
     const count = await Memory.countDocuments({ albumId: album._id });
 
+    const albumData = {
+      ...album.toJSON(),
+      memoryCount: count,
+    };
+
+    await setCache(cacheKey, albumData, 120);
+
     res.json({
       success: true,
-      data: {
-        ...album.toJSON(),
-        memoryCount: count,
-      },
+      data: albumData,
     });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -113,6 +146,9 @@ router.post("/", async (req: any, res: Response) => {
     });
 
     await album.save();
+
+    await invalidateAlbumsCache(user.relationshipId.toString());
+
     res.status(201).json({ success: true, data: album });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -148,6 +184,8 @@ router.put("/:id", async (req: any, res: Response) => {
       return;
     }
 
+    await invalidateAlbumsCache(user.relationshipId.toString(), req.params.id);
+
     res.json({ success: true, data: album });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -178,6 +216,8 @@ router.delete("/:id", async (req: any, res: Response) => {
 
     // Unset the album reference from associated memories
     await Memory.updateMany({ albumId: album._id }, { $unset: { albumId: "" } });
+
+    await invalidateAlbumsCache(user.relationshipId.toString(), req.params.id);
 
     res.json({ success: true, message: "Album deleted successfully" });
   } catch (error: any) {

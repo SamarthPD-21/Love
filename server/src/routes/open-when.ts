@@ -4,6 +4,7 @@ import { OpenWhenLetter } from "../models/OpenWhenLetter";
 import { VoiceNote } from "../models/VoiceNote";
 import { User } from "../models/User";
 import { z } from "zod";
+import { buildCacheKey, getCache, setCache, invalidateCachePattern, invalidateCacheKeys } from "../config/cache";
 
 const router = Router();
 
@@ -23,6 +24,14 @@ const openWhenLetterSchema = z.object({
   customBackground: z.string().optional(),
 });
 
+async function invalidateOpenWhenCache(relId: string, id?: string) {
+  await Promise.all([
+    invalidateCachePattern(`home:open-when*:${relId}*`),
+    invalidateCachePattern(`home:voice-notes:${relId}*`),
+    id ? invalidateCacheKeys(buildCacheKey("open-when-item", relId, id)) : Promise.resolve(),
+  ]);
+}
+
 /**
  * GET /api/open-when
  * Get all Open When letters.
@@ -35,9 +44,20 @@ router.get("/", async (req: any, res: Response) => {
       return;
     }
 
+    const relId = user.relationshipId.toString();
+    const cacheKey = buildCacheKey("open-when", relId);
+    const cachedData = await getCache<any>(cacheKey);
+
+    if (cachedData) {
+      res.json({ success: true, data: cachedData });
+      return;
+    }
+
     const letters = await OpenWhenLetter.find({ relationshipId: user.relationshipId })
       .populate("userId", "name avatar")
       .sort({ createdAt: -1 });
+
+    await setCache(cacheKey, letters, 120);
 
     res.json({ success: true, data: letters });
   } catch (error: any) {
@@ -57,12 +77,23 @@ router.get("/category/:category", async (req: any, res: Response) => {
       return;
     }
 
+    const relId = user.relationshipId.toString();
+    const cacheKey = buildCacheKey("open-when-cat", relId, req.params.category);
+    const cachedData = await getCache<any>(cacheKey);
+
+    if (cachedData) {
+      res.json({ success: true, data: cachedData });
+      return;
+    }
+
     const letters = await OpenWhenLetter.find({
       relationshipId: user.relationshipId,
       category: req.params.category,
     })
       .populate("userId", "name avatar")
       .sort({ createdAt: -1 });
+
+    await setCache(cacheKey, letters, 120);
 
     res.json({ success: true, data: letters });
   } catch (error: any) {
@@ -82,6 +113,15 @@ router.get("/:id", async (req: any, res: Response) => {
       return;
     }
 
+    const relId = user.relationshipId.toString();
+    const cacheKey = buildCacheKey("open-when-item", relId, req.params.id);
+    const cachedData = await getCache<any>(cacheKey);
+
+    if (cachedData) {
+      res.json({ success: true, data: cachedData });
+      return;
+    }
+
     const letter = await OpenWhenLetter.findOne({
       _id: req.params.id,
       relationshipId: user.relationshipId,
@@ -91,6 +131,8 @@ router.get("/:id", async (req: any, res: Response) => {
       res.status(404).json({ error: "Letter not found" });
       return;
     }
+
+    await setCache(cacheKey, letter, 120);
 
     res.json({ success: true, data: letter });
   } catch (error: any) {
@@ -138,6 +180,8 @@ router.post("/", async (req: any, res: Response) => {
       await voiceNote.save();
     }
 
+    await invalidateOpenWhenCache(user.relationshipId.toString());
+
     res.status(201).json({ success: true, data: letter });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -173,6 +217,8 @@ router.put("/:id", async (req: any, res: Response) => {
       return;
     }
 
+    await invalidateOpenWhenCache(user.relationshipId.toString(), req.params.id);
+
     res.json({ success: true, data: letter });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -200,6 +246,8 @@ router.delete("/:id", async (req: any, res: Response) => {
       res.status(404).json({ error: "Letter not found" });
       return;
     }
+
+    await invalidateOpenWhenCache(user.relationshipId.toString(), req.params.id);
 
     res.json({ success: true, message: "Letter deleted successfully" });
   } catch (error: any) {

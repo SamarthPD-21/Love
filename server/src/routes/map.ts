@@ -4,6 +4,7 @@ import { MapPin } from "../models/MapPin";
 import { User } from "../models/User";
 import { createNotification } from "../services/notify";
 import { z } from "zod";
+import { buildCacheKey, getCache, setCache, invalidateCachePattern } from "../config/cache";
 
 const router = Router();
 router.use(authMiddleware);
@@ -26,9 +27,20 @@ router.get("/", async (req: any, res: Response) => {
       return;
     }
 
+    const relId = user.relationshipId.toString();
+    const cacheKey = buildCacheKey("map", relId);
+    const cachedData = await getCache<any>(cacheKey);
+
+    if (cachedData) {
+      res.json({ success: true, data: cachedData });
+      return;
+    }
+
     const pins = await MapPin.find({ relationshipId: user.relationshipId })
       .populate("userId", "name avatar")
       .sort({ createdAt: -1 });
+
+    await setCache(cacheKey, pins, 120);
 
     res.json({ success: true, data: pins });
   } catch (error: any) {
@@ -59,6 +71,8 @@ router.post("/", async (req: any, res: Response) => {
 
     await pin.save();
     const populated = await pin.populate("userId", "name avatar");
+
+    await invalidateCachePattern(`home:map:${user.relationshipId.toString()}*`);
 
     createNotification({
       actorId: user._id.toString(),
@@ -92,6 +106,8 @@ router.delete("/:id", async (req: any, res: Response) => {
       res.status(404).json({ error: "Map pin not found" });
       return;
     }
+
+    await invalidateCachePattern(`home:map:${user.relationshipId.toString()}*`);
 
     res.json({ success: true, message: "Map pin deleted successfully" });
   } catch (error: any) {

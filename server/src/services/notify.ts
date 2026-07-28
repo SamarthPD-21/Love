@@ -1,6 +1,8 @@
 import { Notification, INotification, NotificationType } from "../models/Notification";
 import { User } from "../models/User";
 import { emitToUser } from "../sockets";
+import { buildCacheKey, invalidateCacheKeys } from "../config/cache";
+
 
 interface CreateNotificationInput {
   actorId: string;
@@ -127,12 +129,16 @@ export async function createNotification(
       });
     }
 
+    // Invalidate unread notification count cache for partner
+    await invalidateCacheKeys(buildCacheKey("notif-unread", actor.partnerId.toString()));
+
     // Push to the partner in real time. Include a flag so the client
     // knows whether to fire the confetti.
     emitToUser(actor.partnerId.toString(), "notification", {
       ...notification.toJSON(),
       isCelebration: CELEBRATION_TYPES.includes(input.type),
     });
+
 
     return notification;
   } catch (err) {

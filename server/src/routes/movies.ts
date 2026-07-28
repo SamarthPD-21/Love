@@ -5,6 +5,7 @@ import { User } from "../models/User";
 import { z } from "zod";
 import { fetchWatchLink } from "../services/movieBot";
 import { createNotification } from "../services/notify";
+import { buildCacheKey, getCache, setCache, invalidateCachePattern, invalidateCacheKeys } from "../config/cache";
 
 const router = Router();
 router.use(authMiddleware);
@@ -19,6 +20,13 @@ const movieSchema = z.object({
   posterUrl: z.string().optional().nullable(),
 });
 
+async function invalidateMoviesCache(relId: string, movieId?: string) {
+  await Promise.all([
+    invalidateCachePattern(`home:movies:${relId}*`),
+    movieId ? invalidateCacheKeys(buildCacheKey("movie", relId, movieId)) : Promise.resolve(),
+  ]);
+}
+
 // GET /api/movies
 router.get("/", async (req: any, res: Response) => {
   try {
@@ -28,12 +36,22 @@ router.get("/", async (req: any, res: Response) => {
       return;
     }
 
-    const relId = user.relationshipId || user._id;
+    const relId = (user.relationshipId || user._id).toString();
+    const cacheKey = buildCacheKey("movies", relId);
+    const cachedData = await getCache<any>(cacheKey);
+
+    if (cachedData) {
+      res.json({ success: true, data: cachedData });
+      return;
+    }
+
     const movies = await Movie.find({
       $or: [{ relationshipId: relId }, { userId: user._id }],
     })
       .populate("userId", "name avatar")
       .sort({ createdAt: -1 });
+
+    await setCache(cacheKey, movies, 120);
 
     res.json({ success: true, data: movies });
   } catch (error: any) {
@@ -50,7 +68,15 @@ router.get("/:id", async (req: any, res: Response) => {
       return;
     }
 
-    const relId = user.relationshipId || user._id;
+    const relId = (user.relationshipId || user._id).toString();
+    const cacheKey = buildCacheKey("movie", relId, req.params.id);
+    const cachedData = await getCache<any>(cacheKey);
+
+    if (cachedData) {
+      res.json({ success: true, data: cachedData });
+      return;
+    }
+
     const movie = await Movie.findOne({
       _id: req.params.id,
       $or: [{ relationshipId: relId }, { userId: user._id }],
@@ -60,6 +86,8 @@ router.get("/:id", async (req: any, res: Response) => {
       res.status(404).json({ error: "Movie not found" });
       return;
     }
+
+    await setCache(cacheKey, movie, 120);
 
     res.json({ success: true, data: movie });
   } catch (error: any) {
@@ -82,6 +110,8 @@ router.post("/", async (req: any, res: Response) => {
       return;
     }
 
+    const relId = (user.relationshipId || user._id).toString();
+
     const movie = new Movie({
       ...validation.data,
       relationshipId: user.relationshipId || user._id,
@@ -90,6 +120,8 @@ router.post("/", async (req: any, res: Response) => {
 
     await movie.save();
     const populated = await movie.populate("userId", "name avatar");
+
+    await invalidateMoviesCache(relId);
 
     // Trigger the background bot scraping non-blockingly
     fetchWatchLink(movie._id.toString()).catch((err) =>
@@ -128,7 +160,7 @@ router.put("/:id", async (req: any, res: Response) => {
       return;
     }
 
-    const relId = user.relationshipId || user._id;
+    const relId = (user.relationshipId || user._id).toString();
     const movie = await Movie.findOneAndUpdate(
       {
         _id: req.params.id,
@@ -142,6 +174,8 @@ router.put("/:id", async (req: any, res: Response) => {
       res.status(404).json({ error: "Movie not found" });
       return;
     }
+
+    await invalidateMoviesCache(relId, req.params.id);
 
     // If title has been updated, run the background bot scraper again
     if (validation.data.title) {
@@ -166,7 +200,7 @@ router.delete("/:id", async (req: any, res: Response) => {
       return;
     }
 
-    const relId = user.relationshipId || user._id;
+    const relId = (user.relationshipId || user._id).toString();
     const movie = await Movie.findOneAndDelete({
       _id: req.params.id,
       $or: [{ relationshipId: relId }, { userId: user._id }],
@@ -176,6 +210,8 @@ router.delete("/:id", async (req: any, res: Response) => {
       res.status(404).json({ error: "Movie not found" });
       return;
     }
+
+    await invalidateMoviesCache(relId, req.params.id);
 
     res.json({ success: true, message: "Movie deleted successfully" });
   } catch (error: any) {

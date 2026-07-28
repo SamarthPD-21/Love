@@ -4,6 +4,7 @@ import { User } from "../models/User";
 import { Relationship } from "../models/Relationship";
 import { authMiddleware } from "../middleware/auth";
 import { createNotification } from "../services/notify";
+import { buildCacheKey, getCache, setCache, invalidateCacheKeys } from "../config/cache";
 
 const router = Router();
 
@@ -13,6 +14,14 @@ router.use(authMiddleware);
 // ── GET /me ─────────────────────────────────────────────────
 router.get("/me", async (req: Request, res: Response) => {
   try {
+    const cacheKey = buildCacheKey("user-me", req.userId!);
+    const cachedData = await getCache<any>(cacheKey);
+
+    if (cachedData) {
+      res.json({ user: cachedData });
+      return;
+    }
+
     const user = await User.findById(req.userId)
       .select("-passwordHash")
       .populate("partnerId", "name email avatar createdAt")
@@ -22,6 +31,8 @@ router.get("/me", async (req: Request, res: Response) => {
       res.status(404).json({ error: "User not found" });
       return;
     }
+
+    await setCache(cacheKey, user, 60);
 
     res.json({ user });
   } catch (error) {
@@ -62,6 +73,11 @@ router.put("/me", async (req: Request, res: Response) => {
       return;
     }
 
+    // Invalidate /me cache and partner's /partner cache
+    const myCacheKey = buildCacheKey("user-me", req.userId!);
+    const partnerCacheKey = user.partnerId ? buildCacheKey("user-partner", user.partnerId.toString()) : "";
+    await invalidateCacheKeys(myCacheKey, partnerCacheKey);
+
     // Light-touch: only ping the partner when the avatar actually changed.
     if (parsed.data.avatar) {
       createNotification({
@@ -82,6 +98,14 @@ router.put("/me", async (req: Request, res: Response) => {
 // ── GET /partner ────────────────────────────────────────────
 router.get("/partner", async (req: Request, res: Response) => {
   try {
+    const cacheKey = buildCacheKey("user-partner", req.userId!);
+    const cachedData = await getCache<any>(cacheKey);
+
+    if (cachedData) {
+      res.json({ partner: cachedData });
+      return;
+    }
+
     const user = await User.findById(req.userId);
 
     if (!user) {
@@ -102,6 +126,8 @@ router.get("/partner", async (req: Request, res: Response) => {
       res.status(404).json({ error: "Partner not found" });
       return;
     }
+
+    await setCache(cacheKey, partner, 60);
 
     res.json({ partner });
   } catch (error) {
@@ -135,12 +161,16 @@ router.put("/relationship", async (req: Request, res: Response) => {
       { new: true }
     );
 
+    const relId = user.relationshipId.toString();
+    await invalidateCacheKeys(buildCacheKey("stats", relId), buildCacheKey("user-me", req.userId!));
+
     res.json({ relationship });
   } catch (error) {
     console.error("Update relationship error:", error);
     res.status(500).json({ error: "Internal server error" });
   }
 });
+
 // ── GET /hugs ──────────────────────────────────────────────────
 router.get("/hugs", async (req: Request, res: Response) => {
   try {
@@ -152,6 +182,16 @@ router.get("/hugs", async (req: Request, res: Response) => {
         partnerHugs: 0,
         noRelationship: true,
       });
+      return;
+    }
+
+    const relId = user.relationshipId.toString();
+    const myId = user._id.toString();
+    const cacheKey = buildCacheKey("hugs", relId, myId);
+
+    const cachedData = await getCache<any>(cacheKey);
+    if (cachedData) {
+      res.json({ success: true, ...cachedData });
       return;
     }
 
@@ -167,16 +207,17 @@ router.get("/hugs", async (req: Request, res: Response) => {
     }
 
     const hugsMap = relationship.hugs || new Map();
-    const myId = user._id.toString();
     const partnerId = user.partnerId ? user.partnerId.toString() : null;
 
     const myHugs = hugsMap.get(myId) || 0;
     const partnerHugs = partnerId ? (hugsMap.get(partnerId) || 0) : 0;
 
+    const responseData = { myHugs, partnerHugs };
+    await setCache(cacheKey, responseData, 30);
+
     res.json({
       success: true,
-      myHugs,
-      partnerHugs,
+      ...responseData,
     });
   } catch (error) {
     console.error("Get hugs error:", error);
@@ -221,6 +262,11 @@ router.post("/hugs", async (req: Request, res: Response) => {
 
     const partnerId = user.partnerId ? user.partnerId.toString() : null;
     const partnerHugs = partnerId ? (relationship.hugs.get(partnerId) || 0) : 0;
+
+    const relId = user.relationshipId.toString();
+    const myCacheKey = buildCacheKey("hugs", relId, myId);
+    const partnerCacheKey = partnerId ? buildCacheKey("hugs", relId, partnerId) : "";
+    await invalidateCacheKeys(myCacheKey, partnerCacheKey);
 
     // Only one notification per batch to avoid spam
     createNotification({

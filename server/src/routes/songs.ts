@@ -5,6 +5,7 @@ import { User } from "../models/User";
 import { createNotification } from "../services/notify";
 import { z } from "zod";
 import * as cheerio from "cheerio";
+import { buildCacheKey, getCache, setCache, invalidateCacheKeys } from "../config/cache";
 
 const router = Router();
 router.use(authMiddleware);
@@ -311,12 +312,23 @@ router.get("/", async (req: any, res: Response) => {
       return;
     }
 
-    const relId = user.relationshipId || user._id;
+    const relId = (user.relationshipId || user._id).toString();
+    const cacheKey = buildCacheKey("songs", relId);
+    const cachedData = await getCache<any>(cacheKey);
+
+    if (cachedData) {
+      res.json({ success: true, data: cachedData });
+      return;
+    }
+
     const songs = await Song.find({
       $or: [{ relationshipId: relId }, { userId: user._id }],
     })
       .populate("userId", "name avatar")
       .sort({ createdAt: -1 });
+
+    // Cache the response
+    await setCache(cacheKey, songs, 120);
 
     // Background migration: asynchronously resolve missing youtubeVideoIds or links
     songs.forEach(async (song) => {
@@ -344,6 +356,7 @@ router.get("/", async (req: any, res: Response) => {
       }
       if (updated) {
         await song.save();
+        await invalidateCacheKeys(cacheKey);
       }
     });
 
@@ -379,6 +392,8 @@ router.post("/", async (req: any, res: Response) => {
       }
     }
 
+    const relId = (user.relationshipId || user._id).toString();
+
     const song = new Song({
       ...validation.data,
       youtubeVideoId,
@@ -388,6 +403,8 @@ router.post("/", async (req: any, res: Response) => {
 
     await song.save();
     const populated = await song.populate("userId", "name avatar");
+
+    await invalidateCacheKeys(buildCacheKey("songs", relId), buildCacheKey("stats", relId));
 
     if (user.partnerId) {
       createNotification({
@@ -414,7 +431,7 @@ router.delete("/:id", async (req: any, res: Response) => {
       return;
     }
 
-    const relId = user.relationshipId || user._id;
+    const relId = (user.relationshipId || user._id).toString();
     const song = await Song.findOneAndDelete({
       _id: req.params.id,
       $or: [{ relationshipId: relId }, { userId: user._id }],
@@ -424,6 +441,8 @@ router.delete("/:id", async (req: any, res: Response) => {
       res.status(404).json({ error: "Song not found" });
       return;
     }
+
+    await invalidateCacheKeys(buildCacheKey("songs", relId), buildCacheKey("stats", relId));
 
     res.json({ success: true, message: "Song deleted successfully" });
   } catch (error: any) {

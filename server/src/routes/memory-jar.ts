@@ -4,6 +4,7 @@ import { MemoryJarNote } from "../models/MemoryJarNote";
 import { User } from "../models/User";
 import { createNotification } from "../services/notify";
 import { z } from "zod";
+import { buildCacheKey, getCache, setCache, invalidateCachePattern } from "../config/cache";
 
 const router = Router();
 router.use(authMiddleware);
@@ -21,6 +22,15 @@ router.get("/", async (req: any, res: Response) => {
       return;
     }
 
+    const relId = user.relationshipId.toString();
+    const cacheKey = buildCacheKey("memory-jar", relId);
+    const cachedData = await getCache<any>(cacheKey);
+
+    if (cachedData) {
+      res.json({ success: true, ...cachedData });
+      return;
+    }
+
     const notes = await MemoryJarNote.find({ 
       relationshipId: user.relationshipId,
       isDrawn: true
@@ -33,7 +43,10 @@ router.get("/", async (req: any, res: Response) => {
       isDrawn: false
     });
 
-    res.json({ success: true, data: notes, undrawnCount });
+    const responseData = { data: notes, undrawnCount };
+    await setCache(cacheKey, responseData, 60);
+
+    res.json({ success: true, ...responseData });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -70,6 +83,9 @@ router.get("/draw", async (req: any, res: Response) => {
       randomNote.isDrawn = true;
       randomNote.drawnAt = new Date();
       await randomNote.save();
+
+      // Invalidate the list cache since a note was drawn
+      await invalidateCachePattern(`home:memory-jar:${user.relationshipId.toString()}*`);
     }
 
     res.json({ success: true, data: randomNote });
@@ -103,6 +119,8 @@ router.post("/", async (req: any, res: Response) => {
     await note.save();
     const populated = await note.populate("userId", "name avatar");
 
+    await invalidateCachePattern(`home:memory-jar:${user.relationshipId.toString()}*`);
+
     createNotification({
       actorId: user._id.toString(),
       type: "jar_note_created",
@@ -134,6 +152,8 @@ router.delete("/:id", async (req: any, res: Response) => {
       res.status(404).json({ error: "Note not found" });
       return;
     }
+
+    await invalidateCachePattern(`home:memory-jar:${user.relationshipId.toString()}*`);
 
     res.json({ success: true, message: "Note deleted successfully" });
   } catch (error: any) {

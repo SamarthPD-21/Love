@@ -5,6 +5,7 @@ import { VoiceNote } from "../models/VoiceNote";
 import { User } from "../models/User";
 import { createNotification } from "../services/notify";
 import { z } from "zod";
+import { buildCacheKey, getCache, setCache, invalidateCachePattern, invalidateCacheKeys } from "../config/cache";
 
 const router = Router();
 
@@ -22,6 +23,15 @@ const letterCreateSchema = z.object({
   unlockDate: z.string().optional().nullable().transform((val) => val ? new Date(val) : undefined),
   unlockEvent: z.string().optional(),
 });
+
+async function invalidateLettersCache(relId: string, letterId?: string) {
+  await Promise.all([
+    invalidateCachePattern(`home:letters:${relId}*`),
+    invalidateCachePattern(`home:voice-notes:${relId}*`),
+    invalidateCacheKeys(buildCacheKey("stats", relId)),
+    letterId ? invalidateCacheKeys(buildCacheKey("letter", relId, letterId)) : Promise.resolve(),
+  ]);
+}
 
 // Helper function to check and update letter unlock status
 async function processLetterUnlock(letter: any) {
@@ -52,6 +62,15 @@ router.get("/", async (req: any, res: Response) => {
       return;
     }
 
+    const relId = user.relationshipId.toString();
+    const cacheKey = buildCacheKey("letters", relId);
+    const cachedData = await getCache<any>(cacheKey);
+
+    if (cachedData) {
+      res.json({ success: true, data: cachedData });
+      return;
+    }
+
     const letters = await Letter.find({ relationshipId: user.relationshipId })
       .populate("userId", "name avatar")
       .sort({ createdAt: -1 });
@@ -73,6 +92,9 @@ router.get("/", async (req: any, res: Response) => {
       })
     );
 
+    // Short TTL (30s) due to time-sensitive unlock date logic
+    await setCache(cacheKey, processedLetters, 30);
+
     res.json({ success: true, data: processedLetters });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -91,6 +113,15 @@ router.get("/:id", async (req: any, res: Response) => {
       return;
     }
 
+    const relId = user.relationshipId.toString();
+    const cacheKey = buildCacheKey("letter", relId, req.params.id);
+    const cachedData = await getCache<any>(cacheKey);
+
+    if (cachedData) {
+      res.json({ success: true, data: cachedData });
+      return;
+    }
+
     const foundLetter = await Letter.findOne({
       _id: req.params.id,
       relationshipId: user.relationshipId,
@@ -103,17 +134,19 @@ router.get("/:id", async (req: any, res: Response) => {
 
     const letter = await processLetterUnlock(foundLetter);
 
+    let responseData: any = letter;
     if (!letter.isUnlocked) {
       const letterObj = letter.toJSON();
       letterObj.content = "[Encrypted Letter Content. Unlocks soon! 🤫]";
       letterObj.photos = [];
       letterObj.voiceNote = "";
       letterObj.songLink = "";
-      res.json({ success: true, data: letterObj });
-      return;
+      responseData = letterObj;
     }
 
-    res.json({ success: true, data: letter });
+    await setCache(cacheKey, responseData, 30);
+
+    res.json({ success: true, data: responseData });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -166,6 +199,8 @@ router.post("/", async (req: any, res: Response) => {
       await voiceNote.save();
     }
 
+    await invalidateLettersCache(user.relationshipId.toString());
+
     createNotification({
       actorId: user._id.toString(),
       type: "letter_created",
@@ -204,6 +239,8 @@ router.post("/:id/unlock", async (req: any, res: Response) => {
 
     letter.isUnlocked = true;
     await letter.save();
+
+    await invalidateLettersCache(user.relationshipId.toString(), req.params.id);
 
     createNotification({
       actorId: user._id.toString(),
@@ -248,6 +285,8 @@ router.put("/:id", async (req: any, res: Response) => {
       return;
     }
 
+    await invalidateLettersCache(user.relationshipId.toString(), req.params.id);
+
     res.json({ success: true, data: letter });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -275,6 +314,8 @@ router.delete("/:id", async (req: any, res: Response) => {
       res.status(404).json({ error: "Letter not found" });
       return;
     }
+
+    await invalidateLettersCache(user.relationshipId.toString(), req.params.id);
 
     createNotification({
       actorId: user._id.toString(),

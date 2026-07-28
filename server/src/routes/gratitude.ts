@@ -4,6 +4,7 @@ import { Gratitude } from "../models/Gratitude";
 import { User } from "../models/User";
 import { createNotification } from "../services/notify";
 import { z } from "zod";
+import { buildCacheKey, getCache, setCache, invalidateCachePattern, invalidateCacheKeys } from "../config/cache";
 
 const router = Router();
 router.use(authMiddleware);
@@ -11,6 +12,13 @@ router.use(authMiddleware);
 const gratitudeSchema = z.object({
   content: z.string().min(1, "Gratitude content cannot be empty"),
 });
+
+async function invalidateGratitudeCache(relId: string) {
+  await Promise.all([
+    invalidateCachePattern(`home:gratitude:${relId}*`),
+    invalidateCacheKeys(buildCacheKey("stats", relId)),
+  ]);
+}
 
 // GET /api/gratitude
 router.get("/", async (req: any, res: Response) => {
@@ -21,9 +29,20 @@ router.get("/", async (req: any, res: Response) => {
       return;
     }
 
+    const relId = user.relationshipId.toString();
+    const cacheKey = buildCacheKey("gratitude", relId);
+    const cachedData = await getCache<any>(cacheKey);
+
+    if (cachedData) {
+      res.json({ success: true, data: cachedData });
+      return;
+    }
+
     const logs = await Gratitude.find({ relationshipId: user.relationshipId })
       .populate("userId", "name avatar")
       .sort({ createdAt: -1 });
+
+    await setCache(cacheKey, logs, 120);
 
     res.json({ success: true, data: logs });
   } catch (error: any) {
@@ -55,6 +74,8 @@ router.post("/", async (req: any, res: Response) => {
 
     await item.save();
     const populated = await item.populate("userId", "name avatar");
+
+    await invalidateGratitudeCache(user.relationshipId.toString());
 
     createNotification({
       actorId: user._id.toString(),
@@ -99,6 +120,8 @@ router.post("/:id/like", async (req: any, res: Response) => {
     await gratitude.save();
     const populated = await gratitude.populate("userId", "name avatar");
 
+    await invalidateGratitudeCache(user.relationshipId.toString());
+
     res.json({ success: true, data: populated });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -123,6 +146,8 @@ router.delete("/:id", async (req: any, res: Response) => {
       res.status(404).json({ error: "Gratitude item not found" });
       return;
     }
+
+    await invalidateGratitudeCache(user.relationshipId.toString());
 
     res.json({ success: true, message: "Gratitude item deleted successfully" });
   } catch (error: any) {

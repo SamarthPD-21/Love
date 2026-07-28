@@ -3,6 +3,7 @@ import { authMiddleware } from "../middleware/auth";
 import { Journal } from "../models/Journal";
 import { User } from "../models/User";
 import { z } from "zod";
+import { buildCacheKey, getCache, setCache, invalidateCachePattern } from "../config/cache";
 
 const router = Router();
 router.use(authMiddleware);
@@ -22,9 +23,20 @@ router.get("/", async (req: any, res: Response) => {
       return;
     }
 
+    const relId = user.relationshipId.toString();
+    const cacheKey = buildCacheKey("journal", relId);
+    const cachedData = await getCache<any>(cacheKey);
+
+    if (cachedData) {
+      res.json({ success: true, data: cachedData });
+      return;
+    }
+
     const logs = await Journal.find({ relationshipId: user.relationshipId })
       .populate("userId", "name avatar")
       .sort({ createdAt: -1 });
+
+    await setCache(cacheKey, logs, 120);
 
     res.json({ success: true, data: logs });
   } catch (error: any) {
@@ -55,6 +67,8 @@ router.post("/", async (req: any, res: Response) => {
 
     await entry.save();
     const populated = await entry.populate("userId", "name avatar");
+
+    await invalidateCachePattern(`home:journal:${user.relationshipId.toString()}*`);
 
     res.status(201).json({ success: true, data: populated });
   } catch (error: any) {
@@ -88,6 +102,8 @@ router.put("/:id", async (req: any, res: Response) => {
       return;
     }
 
+    await invalidateCachePattern(`home:journal:${user.relationshipId.toString()}*`);
+
     const populated = await entry.populate("userId", "name avatar");
     res.json({ success: true, data: populated });
   } catch (error: any) {
@@ -113,6 +129,8 @@ router.delete("/:id", async (req: any, res: Response) => {
       res.status(404).json({ error: "Journal entry not found" });
       return;
     }
+
+    await invalidateCachePattern(`home:journal:${user.relationshipId.toString()}*`);
 
     res.json({ success: true, message: "Journal entry deleted successfully" });
   } catch (error: any) {

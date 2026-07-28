@@ -6,6 +6,7 @@ import { Letter } from "../models/Letter";
 import { VoiceNote } from "../models/VoiceNote";
 import { User } from "../models/User";
 import { z } from "zod";
+import { buildCacheKey, getCache, setCache, invalidateCachePattern } from "../config/cache";
 
 const router = Router();
 
@@ -33,8 +34,17 @@ router.get("/message", async (req: any, res: Response) => {
       return;
     }
 
+    const relId = user.relationshipId.toString();
     const today = new Date();
     today.setHours(0, 0, 0, 0);
+    const dateKey = today.toISOString().split("T")[0];
+    const cacheKey = buildCacheKey("daily-msg", relId, dateKey);
+
+    const cachedData = await getCache<any>(cacheKey);
+    if (cachedData) {
+      res.json({ success: true, data: cachedData });
+      return;
+    }
 
     const message = await DailyMessage.findOne({
       relationshipId: user.relationshipId,
@@ -42,17 +52,19 @@ router.get("/message", async (req: any, res: Response) => {
     }).populate("userId", "name avatar");
 
     if (!message) {
-      // Fallback message if none scheduled
+      const fallback = {
+        message: "You're the best part of every single day. Never forget that. ❤️",
+        isFallback: true,
+      };
+      await setCache(cacheKey, fallback, 60);
       res.json({
         success: true,
-        data: {
-          message: "You're the best part of every single day. Never forget that. ❤️",
-          isFallback: true,
-        },
+        data: fallback,
       });
       return;
     }
 
+    await setCache(cacheKey, message, 60);
     res.json({ success: true, data: message });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -89,6 +101,8 @@ router.post("/message", async (req: any, res: Response) => {
       },
       { upsert: true, new: true }
     );
+
+    await invalidateCachePattern(`home:daily*`);
 
     res.status(201).json({ success: true, data: msg });
   } catch (error: any) {
@@ -164,9 +178,18 @@ router.get("/", async (req: any, res: Response) => {
       return;
     }
 
-    // Get today's message
+    const relId = user.relationshipId.toString();
     const today = new Date();
     today.setHours(0, 0, 0, 0);
+    const dateKey = today.toISOString().split("T")[0];
+    const cacheKey = buildCacheKey("daily-summary", relId, dateKey);
+
+    const cachedData = await getCache<any>(cacheKey);
+    if (cachedData) {
+      res.json({ success: true, ...cachedData });
+      return;
+    }
+
     const messageDoc = await DailyMessage.findOne({
       relationshipId: user.relationshipId,
       scheduledDate: today,
@@ -176,7 +199,10 @@ router.get("/", async (req: any, res: Response) => {
     // Get surprise
     const surprise = await getSurpriseForDay(user.relationshipId, 0);
 
-    res.json({ success: true, message, surprise });
+    const summaryData = { message, surprise };
+    await setCache(cacheKey, summaryData, 60);
+
+    res.json({ success: true, ...summaryData });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -194,6 +220,18 @@ router.get("/history", async (req: any, res: Response) => {
       return;
     }
 
+    const relId = user.relationshipId.toString();
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const dateKey = today.toISOString().split("T")[0];
+    const cacheKey = buildCacheKey("daily-history", relId, dateKey);
+
+    const cachedData = await getCache<any>(cacheKey);
+    if (cachedData) {
+      res.json({ success: true, data: cachedData });
+      return;
+    }
+
     const historyList: any[] = [];
     for (let i = 1; i <= 7; i++) {
       const date = new Date();
@@ -205,6 +243,8 @@ router.get("/history", async (req: any, res: Response) => {
         detail: surprise.detail,
       });
     }
+
+    await setCache(cacheKey, historyList, 60);
 
     res.json({ success: true, data: historyList });
   } catch (error: any) {
@@ -224,7 +264,21 @@ router.get("/surprise", async (req: any, res: Response) => {
       return;
     }
 
+    const relId = user.relationshipId.toString();
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const dateKey = today.toISOString().split("T")[0];
+    const cacheKey = buildCacheKey("daily-surprise", relId, dateKey);
+
+    const cachedData = await getCache<any>(cacheKey);
+    if (cachedData) {
+      res.json({ success: true, data: cachedData });
+      return;
+    }
+
     const surprise = await getSurpriseForDay(user.relationshipId, 0);
+    await setCache(cacheKey, surprise, 60);
+
     res.json({ success: true, data: surprise });
   } catch (error: any) {
     res.status(500).json({ error: error.message });

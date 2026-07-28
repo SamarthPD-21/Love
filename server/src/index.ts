@@ -5,6 +5,8 @@ import express from "express";
 import cors from "cors";
 import http from "http";
 import { connectDB } from "./config/db";
+import { connectRedis } from "./config/redis";
+
 import authRoutes from "./routes/auth";
 import userRoutes from "./routes/users";
 import memoryRoutes from "./routes/memories";
@@ -68,6 +70,8 @@ const PORT = parseInt(process.env.PORT || "5000", 10);
 
 async function main() {
   await connectDB();
+  await connectRedis();
+
 
   // Wrap Express in an HTTP server so socket.io can share the same port.
   const server = http.createServer(app);
