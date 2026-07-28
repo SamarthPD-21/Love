@@ -1,4 +1,4 @@
-/* ═══════════════════════════════════════════════════════════════════
+﻿/* ═══════════════════════════════════════════════════════════════════
    PRIVATE CINEMA HALL — Ultra-Dark Luxury Styling System
    Design: Deep blacks, warm rose (#E8587A) & gold (#D4A574) accents
    Glassmorphism · Romantic/Intimate · Premium Easing
@@ -1789,6 +1789,173 @@
   opacity: 1;
 }
 
+
+/* ─── Reply Preview Bar ─────────────────────────────────────────── */
+.cinema-reply-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  background: rgba(232, 88, 122, 0.05);
+  border-left: 3px solid var(--cinema-accent-rose);
+}
+
+.cinema-reply-preview .preview-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.cinema-reply-preview .preview-sender {
+  font-size: 0.625rem;
+  font-weight: 700;
+  color: var(--cinema-accent-rose);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.cinema-reply-preview .preview-text {
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cinema-reply-preview .preview-close {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.4);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+  border: none;
+}
+
+.cinema-reply-preview .preview-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+}
+
+/* ─── Reply Quote Bubble ────────────────────────────────────────── */
+.cinema-reply-quote {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 10px;
+  margin: 0 4px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border-left: 2px solid var(--cinema-accent-rose);
+  max-width: 100%;
+}
+
+.cinema-reply-quote .reply-sender {
+  font-size: 0.5625rem;
+  font-weight: 700;
+  color: var(--cinema-accent-rose);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.cinema-reply-quote .reply-text {
+  font-size: 0.65rem;
+  color: rgba(255, 255, 255, 0.35);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
+}
+
+/* ─── Message Status Indicator ──────────────────────────────────── */
+.cinema-msg-status {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  margin-left: 2px;
+}
+
+/* ─── Message Context Menu ──────────────────────────────────────── */
+.cinema-msg-context-menu {
+  position: fixed;
+  z-index: 100;
+  min-width: 150px;
+  background: rgba(10, 7, 20, 0.97);
+  backdrop-filter: blur(40px) saturate(200%);
+  -webkit-backdrop-filter: blur(40px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 6px;
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.6),
+    0 2px 8px rgba(0, 0, 0, 0.3),
+    0 0 0 1px rgba(255, 255, 255, 0.03);
+  animation: cinema-context-pop 0.18s var(--cinema-ease-spring);
+}
+
+.cinema-msg-context-menu button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.75rem;
+  font-weight: 600;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: left;
+}
+
+.cinema-msg-context-menu button:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: white;
+}
+
+.cinema-msg-context-menu button:active {
+  transform: scale(0.97);
+}
+
+.cinema-msg-context-menu .menu-icon {
+  width: 16px;
+  height: 16px;
+  opacity: 0.6;
+}
+
+/* ─── Copy Toast ────────────────────────────────────────────────── */
+.cinema-copy-toast {
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 30px;
+  background: rgba(16, 185, 129, 0.9);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  box-shadow: 0 8px 32px rgba(16, 185, 129, 0.3);
+  pointer-events: none;
+}
+
 /* ─── Message Hover Actions ─────────────────────────────────────── */
 .cinema-msg-hover-actions {
   position: absolute;
@@ -1872,5 +2039,15 @@
 
   .cinema-copy-toast {
     bottom: 100px;
+  }
+}
+
+/* ─── Mobile Cinema FAB Pulse ─────────────────────────────────── */
+@keyframes cinema-fab-pulse {
+  0%, 100% {
+    box-shadow: 0 4px 20px rgba(232, 88, 122, 0.4);
+  }
+  50% {
+    box-shadow: 0 4px 28px rgba(232, 88, 122, 0.6), 0 0 0 6px rgba(232, 88, 122, 0.08);
   }
 }

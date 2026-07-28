@@ -881,10 +881,15 @@ export default function CinemaPage() {
     const handleMouseMove = () => {
       showControlsTemporarily();
     };
+    const handleTouchStart = () => {
+      showControlsTemporarily();
+    };
     window.addEventListener("mousemove", handleMouseMove);
+    window.addEventListener("touchstart", handleTouchStart, { passive: true });
     showControlsTemporarily();
     return () => {
       window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("touchstart", handleTouchStart);
       if (controlsTimerRef.current) clearTimeout(controlsTimerRef.current);
     };
   }, [chatOpen, session?.showStarted]);
@@ -2063,6 +2068,41 @@ export default function CinemaPage() {
                 </div>
               )}
             </div>
+
+            {/* Mobile Touch Overlay — Sits above iframe to capture taps and show controls.
+                On first tap: shows controls. Subsequent taps pass through to iframe.
+                This is required because cross-origin iframes eat touch events. */}
+            <div
+              className={cn(
+                "absolute inset-0 z-30 sm:hidden",
+                controlsVisible ? "pointer-events-none" : "pointer-events-auto"
+              )}
+              onClick={() => showControlsTemporarily()}
+              onTouchStart={() => showControlsTemporarily()}
+            />
+
+            {/* Persistent Mobile FAB — Always visible on mobile so user always has a way to access controls */}
+            <button
+              className="sm:hidden fixed bottom-5 right-4 z-50 w-12 h-12 rounded-full bg-[#E8587A]/90 backdrop-blur-md text-white shadow-[0_4px_20px_rgba(232,88,122,0.4)] flex items-center justify-center active:scale-90 transition-all border border-white/10"
+              onClick={() => {
+                if (!controlsVisible) {
+                  showControlsTemporarily();
+                } else {
+                  toggleChat();
+                }
+              }}
+            >
+              {chatOpen ? (
+                <X className="w-5 h-5" />
+              ) : (
+                <MessageSquare className="w-5 h-5" />
+              )}
+              {!chatOpen && unreadChatCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-white text-[#E8587A] text-[9px] font-black w-5 h-5 rounded-full flex items-center justify-center shadow">
+                  {unreadChatCount}
+                </span>
+              )}
+            </button>
 
             {/* Auto-Hiding Control Bar */}
             <div
