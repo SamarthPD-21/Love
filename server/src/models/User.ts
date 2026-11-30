@@ -14,6 +14,10 @@ export interface IUser extends Document {
     lng: number;
     updatedAt: Date;
   };
+  // Partner-issued password reset code (stored hashed, short-lived)
+  resetCodeHash?: string;
+  resetCodeExpires?: Date;
+  resetCodeAttempts?: number;
   createdAt: Date;
   comparePassword(candidatePassword: string): Promise<boolean>;
 }
@@ -54,6 +58,9 @@ const userSchema = new Schema<IUser>({
     lng: { type: Number },
     updatedAt: { type: Date }
   },
+  resetCodeHash: { type: String, default: undefined },
+  resetCodeExpires: { type: Date, default: undefined },
+  resetCodeAttempts: { type: Number, default: 0 },
   createdAt: {
     type: Date,
     default: Date.now,
@@ -71,6 +78,9 @@ userSchema.set("toJSON", {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   transform(_doc: any, ret: any) {
     delete ret.passwordHash;
+    delete ret.resetCodeHash;
+    delete ret.resetCodeExpires;
+    delete ret.resetCodeAttempts;
     delete ret.__v;
     return ret;
   },

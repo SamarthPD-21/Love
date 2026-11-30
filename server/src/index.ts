@@ -3,10 +3,13 @@ dotenv.config();
 
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
 import http from "http";
+import mongoose from "mongoose";
 import { connectDB } from "./config/db";
 import { connectRedis } from "./config/redis";
-
+import { validateEnv, corsOrigin, isProduction } from "./config/env";
 import authRoutes from "./routes/auth";
 import userRoutes from "./routes/users";
 import memoryRoutes from "./routes/memories";
@@ -30,12 +33,32 @@ import locationRoutes from "./routes/location";
 import notificationRoutes from "./routes/notifications";
 import { initSockets } from "./sockets";
 
+validateEnv();
+
 const app = express();
 
+// Render (and most PaaS) terminate TLS at a proxy — trust it so req.ip and
+// rate limiting see the real client address.
+app.set("trust proxy", 1);
+app.disable("x-powered-by");
+
 // ── Middleware ───────────────────────────────────────────────
-app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
+app.use(cors({ origin: corsOrigin }));
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ extended: true, limit: "1mb" }));
+
+// Brute-force protection on login/signup.
+app.use(
+  "/api/auth",
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 50,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    message: { error: "Too many attempts, please try again later." },
+  })
+);
 
 // ── Routes ──────────────────────────────────────────────────
 app.use("/api/auth", authRoutes);
@@ -62,8 +85,29 @@ app.use("/api/notifications", notificationRoutes);
 
 // ── Health check ────────────────────────────────────────────
 app.get("/api/health", (_req, res) => {
-  res.json({ status: "ok", timestamp: new Date().toISOString() });
+  const dbUp = mongoose.connection.readyState === 1;
+  res.status(dbUp ? 200 : 503).json({
+    status: dbUp ? "ok" : "degraded",
+    database: dbUp ? "connected" : "disconnected",
+    uptime: Math.round(process.uptime()),
+    timestamp: new Date().toISOString(),
+  });
 });
+
+// ── 404 + error handlers ────────────────────────────────────
+app.use("/api", (_req, res) => {
+  res.status(404).json({ error: "Not found" });
+});
+
+app.use(
+  (err: Error & { status?: number; type?: string }, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    const status = err.status ?? 500;
+    if (status >= 500) console.error("Unhandled error:", err);
+    res.status(status).json({
+      error: status >= 500 && isProduction ? "Internal server error" : err.message,
+    });
+  }
+);
 
 // ── Start ───────────────────────────────────────────────────
 const PORT = parseInt(process.env.PORT || "5000", 10);
@@ -77,10 +121,22 @@ async function main() {
   const server = http.createServer(app);
   initSockets(server);
 
-  server.listen(PORT, () => {
-    console.log(`🚀 Server running on http://localhost:${PORT}`);
+  server.listen(PORT, "0.0.0.0", () => {
+    console.log(`🚀 Server running on port ${PORT} (${process.env.NODE_ENV || "development"})`);
     console.log(`🔌 Socket.io live on the same port`);
   });
+
+  // Graceful shutdown — Render sends SIGTERM on every deploy.
+  const shutdown = (signal: string) => {
+    console.log(`${signal} received, shutting down…`);
+    server.close(async () => {
+      await mongoose.connection.close();
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 10_000).unref();
+  };
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+  process.on("SIGINT", () => shutdown("SIGINT"));
 }
 
 main().catch((err) => {

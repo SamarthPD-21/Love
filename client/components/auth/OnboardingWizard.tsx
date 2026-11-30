@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Heart, Mail, Lock, Eye, EyeOff, User, KeyRound, Loader2, Copy, Check } from "lucide-react";
 import { useAuthStore } from "@/stores/useAuthStore";
-import { login, register, registerCreator } from "@/lib/auth";
+import { login, register, registerCreator, resetPassword } from "@/lib/auth";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 
-type WizardStep = "login" | "signup" | "invite" | "code_display";
+type WizardStep = "login" | "signup" | "invite" | "code_display" | "forgot";
 
 export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: WizardStep }) {
   const router = useRouter();
@@ -31,6 +31,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [inviteCode, setInviteCode] = useState("");
+  const [resetCode, setResetCode] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -57,6 +58,22 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
       router.push("/");
     } catch (err: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
       setError(err.response?.data?.error || err.message || "Invalid email or password");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setIsLoading(true);
+
+    try {
+      const data = await resetPassword({ email, code: resetCode, newPassword: password });
+      setAuth(data.user, data.token);
+      router.push("/");
+    } catch (err: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
+      setError(err.response?.data?.error || err.message || "Could not reset password");
     } finally {
       setIsLoading(false);
     }
@@ -192,7 +209,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
             <div className="glass rounded-3xl p-6 sm:p-8 flex flex-col justify-center relative overflow-hidden space-y-6">
               
               {/* Tab Switcher (Hide when showing final invite code display) */}
-              {step !== "code_display" && (
+              {step !== "code_display" && step !== "forgot" && (
                 <div className="w-full pb-2 border-b border-border/30">
                   <SegmentedControl
                     items={tabs}
@@ -264,6 +281,16 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                     )}
                   </button>
 
+                  <div className="text-center">
+                    <button
+                      type="button"
+                      onClick={() => navigateTo("forgot")}
+                      className="text-xs font-semibold text-muted-foreground hover:text-primary transition-colors cursor-pointer"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+
                   <div className="text-center pt-2">
                     <button
                       type="button"
@@ -271,6 +298,102 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                       className="text-xs font-semibold text-muted-foreground hover:text-primary transition-colors cursor-pointer"
                     >
                       New to this space? Create Space 🏠
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* FORGOT PASSWORD STEP */}
+              {step === "forgot" && (
+                <form onSubmit={handleResetPassword} className="space-y-4">
+                  <div className="space-y-1">
+                    <h2 className="text-lg font-bold text-foreground font-display">Reset your password</h2>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      Ask your partner to open <span className="font-semibold">Settings → Help Partner Sign In</span> and
+                      generate a reset code for you. Your memories stay exactly as they are.
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Your Email</label>
+                    <div className="relative">
+                      <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
+                      <input
+                        type="email"
+                        required
+                        autoComplete="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="you@example.com"
+                        className="w-full pl-10 pr-4 py-3 rounded-xl text-sm bg-muted/30 border border-border text-foreground transition-all duration-200 focus:border-primary focus:ring-1 focus:ring-primary focus:bg-background"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Reset Code</label>
+                    <div className="relative">
+                      <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
+                      <input
+                        type="text"
+                        required
+                        autoComplete="one-time-code"
+                        value={resetCode}
+                        onChange={(e) => setResetCode(e.target.value.toUpperCase())}
+                        placeholder="ABCD2345"
+                        className="w-full pl-10 pr-4 py-3 rounded-xl text-sm font-mono tracking-widest bg-muted/30 border border-border text-foreground transition-all duration-200 focus:border-primary focus:ring-1 focus:ring-primary focus:bg-background"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">New Password</label>
+                    <div className="relative">
+                      <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
+                      <input
+                        type={showPassword ? "text" : "password"}
+                        required
+                        minLength={6}
+                        autoComplete="new-password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="At least 6 characters"
+                        className="w-full pl-10 pr-12 py-3 rounded-xl text-sm bg-muted/30 border border-border text-foreground transition-all duration-200 focus:border-primary focus:ring-1 focus:ring-primary focus:bg-background"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground/50 hover:text-foreground transition-colors"
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  {error && (
+                    <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-xs text-rose-500 font-semibold text-center bg-rose-50 dark:bg-rose-950/20 py-1.5 px-3 rounded-lg border border-rose-100 dark:border-rose-900/30">
+                      {error}
+                    </motion.p>
+                  )}
+
+                  <button type="submit" disabled={isLoading} className="w-full btn-primary mt-2">
+                    {isLoading ? (
+                      <span className="flex items-center justify-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Resetting...
+                      </span>
+                    ) : (
+                      "Reset & Come Home ❤️"
+                    )}
+                  </button>
+
+                  <div className="text-center pt-2">
+                    <button
+                      type="button"
+                      onClick={() => navigateTo("login", -1)}
+                      className="text-xs font-semibold text-muted-foreground hover:text-primary transition-colors cursor-pointer"
+                    >
+                      ← Back to Sign In
                     </button>
                   </div>
                 </form>

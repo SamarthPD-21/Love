@@ -1,12 +1,13 @@
 {
   "name": "home-server",
   "version": "1.0.0",
-  "description": "Backend for Home — a private couple's app",
+  "description": "Backend for Home \u2014 a private couple's app",
   "main": "src/index.ts",
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@types/ioredis": "^4.28.10",
@@ -16,8 +17,10 @@
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
+    "express-rate-limit": "^8.7.5",
     "got-scraping": "^4.2.1",
     "ioredis": "^5.11.1",
+    "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.9.5",
     "multer": "^1.4.5-lts.1",
@@ -37,5 +40,8 @@
     "nodemon": "^3.1.9",
     "tsx": "^4.19.2",
     "typescript": "^5.7.3"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

@@ -67,3 +67,21 @@ export function logout(): void {
 export function isAuthenticated(): boolean {
   return !!getStoredToken();
 }
+
+export async function changePassword(payload: { currentPassword: string; newPassword: string }): Promise<void> {
+  await api.put("/auth/password", payload);
+}
+
+export async function createPartnerResetCode(): Promise<{ code: string; partnerEmail: string; expiresAt: string }> {
+  const { data } = await api.post<{ code: string; partnerEmail: string; expiresAt: string }>("/auth/partner-reset-code");
+  return data;
+}
+
+export async function resetPassword(payload: { email: string; code: string; newPassword: string }): Promise<AuthResponse> {
+  const { data } = await api.post<AuthResponse>("/auth/reset-password", payload);
+  if (typeof window !== "undefined") {
+    localStorage.setItem("home-token", data.token);
+    localStorage.setItem("home-user", JSON.stringify(data.user));
+  }
+  return data;
+}

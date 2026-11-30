@@ -1,6 +1,7 @@
 import { Router, Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import crypto from "crypto";
 import { z } from "zod";
 import { v4 as uuidv4 } from "uuid";
 import { User } from "../models/User";
@@ -22,6 +23,37 @@ const loginSchema = z.object({
   email: z.string().email("Invalid email"),
   password: z.string().min(1, "Password is required"),
 });
+
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, "Current password is required"),
+  newPassword: z.string().min(6, "New password must be at least 6 characters"),
+});
+
+const resetPasswordSchema = z.object({
+  email: z.string().email("Invalid email"),
+  code: z.string().min(1, "Reset code is required"),
+  newPassword: z.string().min(6, "New password must be at least 6 characters"),
+});
+
+const RESET_CODE_TTL_MS = 15 * 60 * 1000;
+const RESET_CODE_MAX_ATTEMPTS = 5;
+// No 0/O/1/I/L — easy to read aloud or over chat.
+const RESET_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+function generateResetCode(length = 8): string {
+  let code = "";
+  for (let i = 0; i < length; i++) {
+    code += RESET_CODE_ALPHABET[crypto.randomInt(RESET_CODE_ALPHABET.length)];
+  }
+  return code;
+}
+
+function hashResetCode(code: string): string {
+  return crypto
+    .createHash("sha256")
+    .update(code.trim().toUpperCase().replace(/[\s-]/g, ""))
+    .digest("hex");
+}
 
 // ── Helper ──────────────────────────────────────────────────
 
@@ -214,6 +246,118 @@ router.get("/me", authMiddleware, async (req: Request, res: Response) => {
     res.json({ user });
   } catch (error) {
     console.error("Get me error:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// ── PUT /password ───────────────────────────────────────────
+// Change your own password while logged in.
+router.put("/password", authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const parsed = changePasswordSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.errors[0].message });
+      return;
+    }
+
+    const user = await User.findById(req.userId);
+    if (!user) {
+      res.status(404).json({ error: "User not found" });
+      return;
+    }
+
+    if (!(await user.comparePassword(parsed.data.currentPassword))) {
+      res.status(401).json({ error: "Current password is incorrect" });
+      return;
+    }
+
+    user.passwordHash = await bcrypt.hash(parsed.data.newPassword, await bcrypt.genSalt(12));
+    await user.save();
+
+    res.json({ message: "Password updated" });
+  } catch (error) {
+    console.error("Change password error:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// ── POST /partner-reset-code ────────────────────────────────
+// A logged-in user generates a one-time code that lets their partner
+// reset a forgotten password (there is no email service).
+router.post("/partner-reset-code", authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const user = await User.findById(req.userId);
+    if (!user?.partnerId) {
+      res.status(400).json({ error: "You need a linked partner to do this" });
+      return;
+    }
+
+    const partner = await User.findById(user.partnerId);
+    if (!partner) {
+      res.status(404).json({ error: "Partner not found" });
+      return;
+    }
+
+    const code = generateResetCode();
+    partner.resetCodeHash = hashResetCode(code);
+    partner.resetCodeExpires = new Date(Date.now() + RESET_CODE_TTL_MS);
+    partner.resetCodeAttempts = 0;
+    await partner.save();
+
+    res.json({
+      code,
+      partnerEmail: partner.email,
+      expiresAt: partner.resetCodeExpires,
+    });
+  } catch (error) {
+    console.error("Partner reset code error:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// ── POST /reset-password ────────────────────────────────────
+// Reset a forgotten password with the code your partner generated.
+router.post("/reset-password", async (req: Request, res: Response) => {
+  try {
+    const parsed = resetPasswordSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.errors[0].message });
+      return;
+    }
+
+    const { email, code, newPassword } = parsed.data;
+    const invalid = () =>
+      res.status(400).json({ error: "Invalid or expired reset code. Ask your partner for a new one." });
+
+    const user = await User.findOne({ email: email.toLowerCase() });
+    if (
+      !user?.resetCodeHash ||
+      !user.resetCodeExpires ||
+      user.resetCodeExpires.getTime() < Date.now() ||
+      (user.resetCodeAttempts ?? 0) >= RESET_CODE_MAX_ATTEMPTS
+    ) {
+      invalid();
+      return;
+    }
+
+    const supplied = Buffer.from(hashResetCode(code), "hex");
+    const stored = Buffer.from(user.resetCodeHash, "hex");
+    if (supplied.length !== stored.length || !crypto.timingSafeEqual(supplied, stored)) {
+      user.resetCodeAttempts = (user.resetCodeAttempts ?? 0) + 1;
+      await user.save();
+      invalid();
+      return;
+    }
+
+    user.passwordHash = await bcrypt.hash(newPassword, await bcrypt.genSalt(12));
+    user.resetCodeHash = undefined;
+    user.resetCodeExpires = undefined;
+    user.resetCodeAttempts = 0;
+    await user.save();
+
+    res.json({ token: signToken(user._id.toString()), user: user.toJSON() });
+  } catch (error) {
+    console.error("Reset password error:", error);
     res.status(500).json({ error: "Internal server error" });
   }
 });

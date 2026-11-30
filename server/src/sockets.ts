@@ -3,6 +3,7 @@ import { Server as HttpServer } from "http";
 import jwt from "jsonwebtoken";
 import { User } from "./models/User";
 import { Movie } from "./models/Movie";
+import { corsOrigin } from "./config/env";
 
 interface JwtPayload {
   userId: string;
@@ -25,14 +26,9 @@ export function userRoom(userId: string): string {
  * Reuses the same JWT secret / verification logic as middleware/auth.ts.
  */
 export function initSockets(server: HttpServer): SocketServer {
-  const clientOrigin =
-    process.env.CLIENT_ORIGIN ||
-    process.env.CLIENT_URL ||
-    "http://localhost:3000";
-
   io = new SocketServer(server, {
     cors: {
-      origin: true,
+      origin: corsOrigin,
       methods: ["GET", "POST", "PATCH", "PUT", "DELETE"],
       credentials: true,
     },

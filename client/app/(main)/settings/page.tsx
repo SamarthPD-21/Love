@@ -8,6 +8,7 @@ import { useAuthStore } from "@/stores/useAuthStore";
 import { useToastStore } from "@/stores/useToastStore";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
+import { SecuritySettings } from "@/components/auth/SecuritySettings";
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -319,6 +320,8 @@ export default function SettingsPage() {
                 </div>
               )}
             </div>
+
+            <SecuritySettings hasPartner={relationshipStatus === "active"} partnerName={partnerName} />
 
             {/* Logout panel */}
             <div className="bg-card/80 border border-border/50 backdrop-blur-md rounded-3xl p-6 shadow-xl">

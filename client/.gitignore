@@ -45,3 +45,5 @@ next-env.d.ts
 *.pyc
 __pycache__/
 out.json
+# allow the example env file
+!.env.example
