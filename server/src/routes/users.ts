@@ -230,8 +230,8 @@ router.get("/hugs", async (req: Request, res: Response) => {
 // in a single request. Capped at 50 per call to prevent abuse.
 router.post("/hugs", async (req: Request, res: Response) => {
   try {
-    const rawCount = Number(req.body?.count) || 1;
-    const count = Math.max(1, Math.min(rawCount, 50)); // clamp 1–50
+    const rawCount = Math.trunc(Number(req.body?.count) || 1);
+    const count = Math.max(1, Math.min(rawCount, 50)); // whole number, 1–50
 
     const user = await User.findById(req.userId);
     if (!user || !user.relationshipId) {
@@ -244,7 +244,13 @@ router.post("/hugs", async (req: Request, res: Response) => {
       return;
     }
 
-    const relationship = await Relationship.findById(user.relationshipId);
+    const myId = user._id.toString();
+    // Incremented in the database so hugs sent at the same moment all count.
+    const relationship = await Relationship.findByIdAndUpdate(
+      user.relationshipId,
+      { $inc: { [`hugs.${myId}`]: count } },
+      { new: true }
+    );
     if (!relationship) {
       res.json({
         success: true,
@@ -254,11 +260,6 @@ router.post("/hugs", async (req: Request, res: Response) => {
       });
       return;
     }
-
-    const myId = user._id.toString();
-    const currentHugs = relationship.hugs.get(myId) || 0;
-    relationship.hugs.set(myId, currentHugs + count);
-    await relationship.save();
 
     const partnerId = user.partnerId ? user.partnerId.toString() : null;
     const partnerHugs = partnerId ? (relationship.hugs.get(partnerId) || 0) : 0;
@@ -278,7 +279,7 @@ router.post("/hugs", async (req: Request, res: Response) => {
 
     res.json({
       success: true,
-      myHugs: currentHugs + count,
+      myHugs: relationship.hugs.get(myId) || 0,
       partnerHugs,
     });
   } catch (error) {
