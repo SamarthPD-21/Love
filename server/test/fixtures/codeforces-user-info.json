@@ -1,0 +1,12 @@
+{
+  "status": "OK",
+  "result": [
+    {
+      "handle": "tourist_friend",
+      "rating": 1850,
+      "maxRating": 1920,
+      "rank": "expert",
+      "maxRank": "candidate master"
+    }
+  ]
+}

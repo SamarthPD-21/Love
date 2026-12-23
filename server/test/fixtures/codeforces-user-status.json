@@ -1,0 +1,26 @@
+{
+  "status": "OK",
+  "result": [
+    {
+      "id": 7331001,
+      "contestId": 2034,
+      "creationTimeSeconds": 1609459200,
+      "verdict": "OK",
+      "problem": { "contestId": 2034, "index": "A", "name": "Array Walk", "rating": 800 }
+    },
+    {
+      "id": 7331002,
+      "contestId": 2034,
+      "creationTimeSeconds": 1609462800,
+      "verdict": "OK",
+      "problem": { "contestId": 2034, "index": "A", "name": "Array Walk", "rating": 800 }
+    },
+    {
+      "id": 7331003,
+      "contestId": 2034,
+      "creationTimeSeconds": 1609466400,
+      "verdict": "WRONG_ANSWER",
+      "problem": { "contestId": 2034, "index": "B", "name": "Yet Another Task", "rating": 1200 }
+    }
+  ]
+}

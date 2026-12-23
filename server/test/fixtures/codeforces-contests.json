@@ -1,0 +1,21 @@
+{
+  "status": "OK",
+  "result": [
+    {
+      "id": 2034,
+      "name": "Codeforces Round 2034 (Div. 2)",
+      "type": "CF",
+      "phase": "BEFORE",
+      "durationSeconds": 7200,
+      "startTimeSeconds": 1798502400
+    },
+    {
+      "id": 2033,
+      "name": "Finished Round",
+      "type": "CF",
+      "phase": "FINISHED",
+      "durationSeconds": 7200,
+      "startTimeSeconds": 1798402400
+    }
+  ]
+}
