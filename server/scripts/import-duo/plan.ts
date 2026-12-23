@@ -1,0 +1,300 @@
+/** Compares the copy with what is stored and lists what an import would do. Only reads. */
+import { Types } from "mongoose";
+import { User, IUser } from "../../src/models/User";
+import { Relationship } from "../../src/models/Relationship";
+import { StudyTrack } from "../../src/models/StudyTrack";
+import { StudyTask, MAX_PINNED } from "../../src/models/StudyTask";
+import { PracticeHandle } from "../../src/models/PracticeHandle";
+import { PracticeSolve } from "../../src/models/PracticeSolve";
+import { PracticeContest } from "../../src/models/PracticeContest";
+import { PracticePlan } from "../../src/models/PracticePlan";
+import { PracticeTarget } from "../../src/models/PracticeTarget";
+import { isDay } from "../../src/services/studyDay";
+import { PEOPLE, Source, Who } from "./source";
+
+export const TABLES = ["tracks", "tasks", "handles", "stats", "solves", "plans", "target", "contests"] as const;
+export type Table = (typeof TABLES)[number];
+export type Owner = Who | "shared";
+
+export interface Item {
+  who: Owner;
+  table: Table;
+  label: string;
+  status: "add" | "present" | "skip";
+  reason?: string;
+  model: any;
+  key: Record<string, unknown>;
+  /** What to store. Stats have `fields` only: they are part of the handle's record. */
+  doc?: Record<string, unknown>;
+  fields?: Record<string, unknown>;
+}
+
+export interface Plan {
+  names: Record<Who, string>;
+  items: Item[];
+  /** Handles whose start must move earlier so older solves are counted. */
+  earlier: { who: Who; platform: string; userId: Types.ObjectId; since: Date }[];
+  notes: string[];
+}
+
+async function couple(emails: Record<Who, string>): Promise<Record<Who, IUser>> {
+  const find = async (who: Who) => {
+    const user = await User.findOne({ email: emails[who].trim().toLowerCase() });
+    if (!user) throw new Error(`No account matches the --${who} email.`);
+    return user;
+  };
+  const [samu, sansu] = [await find("samu"), await find("sansu")];
+  const same = (a: unknown, b: unknown) => !!a && !!b && String(a) === String(b);
+  const relationship = samu.relationshipId ? await Relationship.findById(samu.relationshipId) : null;
+  const members = relationship ? [String(relationship.user1), String(relationship.user2)] : [];
+  const linked =
+    !same(samu._id, sansu._id) &&
+    same(samu.partnerId, sansu._id) &&
+    same(sansu.partnerId, samu._id) &&
+    same(samu.relationshipId, sansu.relationshipId) &&
+    relationship?.status === "active" &&
+    members.includes(String(samu._id)) &&
+    members.includes(String(sansu._id));
+  if (!linked) {
+    throw new Error("The two emails must be two different accounts that are partners of each other.");
+  }
+  return { samu, sansu };
+}
+
+const legacy = (id: number) => `duo:${id}`;
+const other = (who: Who): Who => (who === "samu" ? "sansu" : "samu");
+
+/** Stops a second run with the emails exchanged from copying everything onto the other account. */
+async function refuseSwap(source: Source, users: Record<Who, IUser>) {
+  for (const who of PEOPLE) {
+    for (const [model, rows, text] of [
+      [StudyTrack, source.tracks, "name"],
+      [StudyTask, source.tasks, "title"],
+    ] as const) {
+      const theirs = rows.filter((row) => row.user_id === other(who));
+      const found = await (model as any)
+        .find({ userId: users[who]._id, legacyId: { $in: theirs.map((row) => legacy(row.id)) } })
+        .select("legacyId")
+        .lean();
+      if (found.length) {
+        throw new Error(
+          `The --${who} account already holds ${text === "name" ? "tracks" : "tasks"} imported for ${other(who)}. ` +
+            "Were the emails given the other way round?",
+        );
+      }
+    }
+  }
+}
+
+export async function makePlan(source: Source, emails: Record<Who, string>): Promise<Plan> {
+  const users = await couple(emails);
+  await refuseSwap(source, users);
+
+  const items: Item[] = [];
+  const earlier: Plan["earlier"] = [];
+  const notes: string[] = [];
+  const zone = process.env.STUDY_TZ || "Asia/Kolkata";
+  if (source.timezone && source.timezone !== zone) {
+    notes.push(`The planner kept days in ${source.timezone} but Love uses ${zone}; stored days are copied as they are.`);
+  }
+
+  /** Records `item` as present, unusable or to be added. */
+  const consider = async (item: Omit<Item, "status">): Promise<Item> => {
+    let status: Item["status"] = "add";
+    let reason = item.reason;
+    if (await item.model.exists(item.key)) status = "present";
+    else {
+      const invalid = new item.model(item.doc).validateSync();
+      if (invalid) {
+        status = "skip";
+        reason = `not a valid record (${Object.keys(invalid.errors).join(", ")})`;
+      }
+    }
+    const done = { ...item, status, reason };
+    items.push(done);
+    return done;
+  };
+  const skip = (who: Owner, table: Table, label: string, model: any, reason: string) =>
+    void items.push({ who, table, label, model, key: {}, status: "skip", reason });
+
+  for (const who of PEOPLE) {
+    const userId = users[who]._id;
+
+    const trackIds = new Map<number, Types.ObjectId>();
+    const mine = await StudyTrack.find({ userId }).lean();
+    for (const row of source.tracks.filter((t) => t.user_id === who)) {
+      const existing = mine.find((t) => t.legacyId === legacy(row.id));
+      const _id = existing?._id ?? new Types.ObjectId();
+      const twin = !existing && mine.some((t) => t.name.toLowerCase() === row.name.trim().toLowerCase());
+      if (twin) notes.push(`${who}: track ${legacy(row.id)} has the same name as a track already in Love; both are kept.`);
+      const item = await consider({
+        who, table: "tracks", label: `track ${legacy(row.id)}`, model: StudyTrack,
+        key: { userId, legacyId: legacy(row.id) },
+        doc: { _id, userId, name: row.name.trim(), emoji: row.emoji, color: row.color, sort: row.sort, legacyId: legacy(row.id) },
+      });
+      if (item.status !== "skip") trackIds.set(row.id, _id);
+    }
+
+    /** Pin places already used, per day. */
+    const taken = new Map<string, { count: number; slots: Set<number> }>();
+    const pinsOn = async (date: string) => {
+      let pins = taken.get(date);
+      if (!pins) {
+        const open = await StudyTask.find({ userId, date, pinned: true, done: false }).select("pinSlot").lean();
+        pins = { count: open.length, slots: new Set(open.map((t) => t.pinSlot!)) };
+        taken.set(date, pins);
+      }
+      return pins;
+    };
+    const pinnedFrom = Date.now();
+    // Rows arrive in the planner's order within a day, which is the order pins keep.
+    for (const [index, row] of source.tasks.filter((t) => t.user_id === who).entries()) {
+      const label = `task ${legacy(row.id)}`;
+      const key = { userId, legacyId: legacy(row.id) };
+      if (!isDay(row.date)) {
+        skip(who, "tasks", label, StudyTask, "its date is not a real day");
+        continue;
+      }
+      const trackId = row.track_id === null ? null : (trackIds.get(row.track_id) ?? null);
+      const item = await consider({
+        who, table: "tasks", label, model: StudyTask, key,
+        doc: {
+          userId, date: row.date, title: row.title.trim(), trackId, estMinutes: row.est_minutes,
+          priority: row.priority, pinned: false, pinnedAt: null, done: row.done === 1,
+          doneAt: row.done_at === null ? null : new Date(row.done_at),
+          legacyId: legacy(row.id), createdAt: new Date(row.created_at),
+        },
+      });
+      if (item.status !== "add") continue;
+      if (row.track_id !== null && trackId === null) item.reason = "imported without its track";
+      if (!row.pinned || row.done) continue;
+      const pins = await pinsOn(row.date);
+      const slot = Array.from({ length: MAX_PINNED }, (_, i) => i).find((i) => !pins.slots.has(i));
+      if (pins.count >= MAX_PINNED || slot === undefined) {
+        item.reason = `imported unpinned: ${row.date} already has ${MAX_PINNED} pinned tasks`;
+        continue;
+      }
+      pins.count++;
+      pins.slots.add(slot);
+      Object.assign(item.doc!, { pinned: true, pinSlot: slot, pinnedAt: new Date(pinnedFrom + index) });
+    }
+
+    const current = await PracticeHandle.find({ userId }).lean();
+    const platforms = new Set(
+      [...source.handles, ...source.stats, ...source.solves].filter((r) => r.user_id === who).map((r) => r.platform),
+    );
+    for (const platform of platforms) {
+      const of = (r: { user_id: Who; platform: string }) => r.user_id === who && r.platform === platform;
+      const handle = source.handles.find(of);
+      const stats = source.stats.find(of);
+      const solves = source.solves.filter(of);
+      const love = current.find((h) => h.platform === platform);
+      const blocked = !handle
+        ? "no handle is connected for it in the planner"
+        : love && love.handle.toLowerCase() !== handle.handle.toLowerCase()
+          ? "Love has a different handle, which is kept"
+          : null;
+      if (blocked) {
+        if (handle) skip(who, "handles", `${platform} handle`, PracticeHandle, blocked);
+        if (stats) skip(who, "stats", `${platform} numbers`, PracticeHandle, blocked);
+        for (const solve of solves) skip(who, "solves", `${platform} ${solve.problem_key}`, PracticeSolve, blocked);
+        continue;
+      }
+
+      const since = new Date(handle!.updated_at);
+      const key = { userId, platform };
+      const loaded = !!stats && stats.last_good_at !== null;
+      const numbers = stats && {
+        fetchedAt: new Date(stats.fetched_at),
+        lastGoodAt: stats.last_good_at === null ? null : new Date(stats.last_good_at),
+        ok: stats.ok === 1,
+        error: stats.error,
+        solved: loaded ? stats.solved : null,
+        easy: stats.easy,
+        medium: stats.medium,
+        hard: stats.hard,
+        rating: stats.rating,
+        maxRating: stats.max_rating,
+        rankLabel: stats.rank_label,
+        contests: stats.contests,
+        highWater: stats.high_water,
+      };
+      const added = await consider({
+        who, table: "handles", label: `${platform} handle`, model: PracticeHandle, key,
+        doc: { userId, platform, handle: handle!.handle, since, ...numbers },
+      });
+      if (numbers) {
+        items.push({
+          who, table: "stats", label: `${platform} numbers`, model: PracticeHandle, key,
+          status: added.status,
+          reason: added.status === "present" ? "Love keeps its own numbers" : added.reason,
+          fields: numbers,
+        });
+      }
+      if (added.status === "skip") {
+        for (const solve of solves) skip(who, "solves", `${platform} ${solve.problem_key}`, PracticeSolve, added.reason!);
+        continue;
+      }
+      if (love && love.since > since) {
+        earlier.push({ who, platform, userId, since });
+        notes.push(`${who}: the ${platform} history start in Love moves back to when the handle was set in the planner.`);
+      }
+      // True once Love has read this handle itself; its own estimates then cover the time it has tracked.
+      const independent = !!love?.lastGoodAt && love.lastGoodAt.getTime() !== stats?.last_good_at;
+      for (const solve of solves) {
+        const label = `${platform} ${solve.problem_key}`;
+        const solveKey = { userId, platform, problemKey: solve.problem_key };
+        if (
+          independent &&
+          platform === "codechef" &&
+          solve.problem_key.startsWith("delta:") &&
+          solve.solved_at >= love.since.getTime() &&
+          !(await PracticeSolve.exists(solveKey))
+        ) {
+          skip(who, "solves", label, PracticeSolve, "Love already counts CodeChef itself from that time");
+          continue;
+        }
+        await consider({
+          who, table: "solves", label, model: PracticeSolve, key: solveKey,
+          doc: {
+            ...solveKey, title: solve.title, url: solve.url, difficulty: solve.difficulty,
+            solvedAt: new Date(solve.solved_at), date: solve.date,
+          },
+        });
+      }
+    }
+
+    const target = source.targets.find((t) => t.user_id === who);
+    if (target) {
+      const kept = await PracticeTarget.findOne({ userId }).lean();
+      await consider({
+        who, table: "target", label: "daily target", model: PracticeTarget, key: { userId },
+        reason: kept && kept.target !== target.target ? "Love has a different target, which is kept" : undefined,
+        doc: { userId, target: target.target },
+      });
+    }
+  }
+
+  const contestIds = new Set<string>();
+  for (const row of source.contests) {
+    const item = await consider({
+      who: "shared", table: "contests", label: `contest ${row.id}`, model: PracticeContest, key: { _id: row.id },
+      doc: {
+        _id: row.id, platform: row.platform, name: row.name, url: row.url,
+        startsAt: new Date(row.starts_at), durationS: row.duration_s,
+      },
+    });
+    if (item.status !== "skip") contestIds.add(row.id);
+  }
+  for (const row of source.plans) {
+    const userId = users[row.user_id]._id;
+    const label = `plan ${row.contest_id}`;
+    if (!contestIds.has(row.contest_id)) skip(row.user_id, "plans", label, PracticePlan, "its contest is not imported");
+    else {
+      const key = { userId, contestId: row.contest_id };
+      await consider({ who: row.user_id, table: "plans", label, model: PracticePlan, key, doc: { ...key } });
+    }
+  }
+
+  return { names: { samu: users.samu.name, sansu: users.sansu.name }, items, earlier, notes };
+}
