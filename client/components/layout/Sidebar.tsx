@@ -10,6 +10,8 @@ import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { useToastStore } from "@/stores/useToastStore";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
+import { sidebarNavItems } from "@/lib/navigation";
+import { usePartnerPresence } from "@/hooks/usePartnerPresence";
 import {
   Heart,
   X,
@@ -19,16 +21,6 @@ import {
   RefreshCw,
 } from "lucide-react";
 
-const navItems = [
-  { label: "Home", href: "/", emoji: "🏠" },
-  { label: "Scrapbook", href: "/scrapbook", emoji: "📸" },
-  { label: "Letters", href: "/letters", emoji: "💌" },
-  { label: "Comfort", href: "/comfort", emoji: "🫂" },
-  { label: "Dreams", href: "/dreams", emoji: "🌙" },
-  { label: "Lounge", href: "/lounge", emoji: "🎵" },
-  { label: "Settings", href: "/settings", emoji: "⚙️" },
-];
-
 interface SidebarProps {
   isOpen: boolean;
   onClose: () => void;
@@ -37,6 +29,7 @@ interface SidebarProps {
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const pathname = usePathname();
   const { playSound } = useSoundEffects();
+  const partnerOnline = usePartnerPresence();
 
   const { data: profile } = useQuery({
     queryKey: ["user-me"],
@@ -124,8 +117,16 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                     {partner.name.slice(0, 2)}
                   </span>
                 )}
-                {/* Online pulse bubble */}
-                <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-background animate-pulse" />
+                {/* Presence indicator */}
+                <span
+                  className={cn(
+                    "absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-background",
+                    partnerOnline ? "bg-emerald-400 animate-pulse" : "bg-muted-foreground/50"
+                  )}
+                  role="img"
+                  aria-label={partnerOnline ? "Online" : "Offline"}
+                  title={partnerOnline ? "Online" : "Offline"}
+                />
               </div>
 
               {/* Partner Details */}
@@ -169,7 +170,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
 
         {/* Navigation */}
         <nav className="flex-1 overflow-y-auto py-3 px-3 space-y-1">
-          {navItems.map((item) => {
+          {sidebarNavItems.map((item) => {
             const isActive = pathname === item.href || 
               (item.href !== "/" && pathname.startsWith(item.href));
 
@@ -296,5 +297,3 @@ function ThemeToggle() {
     </button>
   );
 }
-
-export { navItems };

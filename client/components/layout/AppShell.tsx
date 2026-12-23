@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AnimatePresence } from "framer-motion";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { usePathname } from "next/navigation";
+import { AnimatePresence, useReducedMotion } from "framer-motion";
+import { useQuery } from "@tanstack/react-query";
 import { Sidebar } from "./Sidebar";
 import { BottomNav } from "./BottomNav";
 import { BottomSheet } from "./BottomSheet";
@@ -14,14 +15,11 @@ import { Confetti } from "@/components/animations/Confetti";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { useTimeOfDay } from "@/hooks/useTimeOfDay";
 import { useLiveNotifications } from "@/hooks/useNotifications";
+import { usePartnerPresence } from "@/hooks/usePartnerPresence";
 import { cn } from "@/lib/utils";
 import api from "@/lib/api";
-import { useSoundStore } from "@/stores/useSoundStore";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
-import { useToastStore } from "@/stores/useToastStore";
 import PersistentPlayer from "@/components/music/PersistentPlayer";
-import { useTheme } from "next-themes";
-import { useEffect } from "react";
 import { Heart } from "lucide-react";
 
 interface AppShellProps {
@@ -29,36 +27,16 @@ interface AppShellProps {
 }
 
 export function AppShell({ children }: AppShellProps) {
-  const { setTheme, resolvedTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    Promise.resolve().then(() => setMounted(true));
-  }, []);
-
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const { timeOfDay } = useTimeOfDay();
   const { playSound } = useSoundEffects();
-  const queryClient = useQueryClient();
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const showToast = useToastStore((s) => s.showToast);
+  const pathname = usePathname();
+  const partnerOnline = usePartnerPresence();
+  const prefersReducedMotion = useReducedMotion();
 
   // Live notification listener (socket.io) + unread polling
   useLiveNotifications();
-
-  const handleRefresh = async () => {
-    playSound("whoosh");
-    setIsRefreshing(true);
-    try {
-      await queryClient.invalidateQueries();
-      showToast("Space synchronized!", "success");
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setTimeout(() => setIsRefreshing(false), 800);
-    }
-  };
 
   const { data: profile } = useQuery({
     queryKey: ["user-me"],
@@ -70,6 +48,8 @@ export function AppShell({ children }: AppShellProps) {
 
   const partner = profile?.partnerId;
   const isNight = timeOfDay === "night" || timeOfDay === "evening";
+  const isStudyRoute = pathname === "/study" || pathname.startsWith("/study/");
+  const showAmbientParticles = !isStudyRoute && !prefersReducedMotion;
 
   const getTimeEmoji = () => {
     switch (timeOfDay) {
@@ -92,7 +72,7 @@ export function AppShell({ children }: AppShellProps) {
   return (
     <div className="flex min-h-dvh lg:h-screen lg:overflow-hidden">
       {/* Ambient background animation */}
-      {isNight ? (
+      {showAmbientParticles && (isNight ? (
         <>
           <Fireflies count={10} />
           <SparkleTrail count={12} />
@@ -102,7 +82,7 @@ export function AppShell({ children }: AppShellProps) {
           <FloatingHearts count={5} />
           <SparkleTrail count={15} />
         </>
-      )}
+      ))}
 
       {/* Global confetti layer */}
       <Confetti />
@@ -140,7 +120,15 @@ export function AppShell({ children }: AppShellProps) {
                     {partner.name.slice(0, 2)}
                   </span>
                 )}
-                <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white dark:border-zinc-950 animate-pulse" />
+                <span
+                  className={cn(
+                    "absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-zinc-950",
+                    partnerOnline ? "bg-emerald-500 animate-pulse" : "bg-muted-foreground/50"
+                  )}
+                  role="img"
+                  aria-label={partnerOnline ? "Online" : "Offline"}
+                  title={partnerOnline ? "Online" : "Offline"}
+                />
               </div>
               <div className="min-w-0">
                 <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold block leading-none group-hover:text-primary transition-colors">

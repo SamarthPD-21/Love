@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, ReactNode } from "react";
-import { motion, AnimatePresence, useMotionValue, useTransform, PanInfo } from "framer-motion";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
@@ -10,18 +9,12 @@ import { useToastStore } from "@/stores/useToastStore";
 import { useTheme } from "next-themes";
 import { useQueryClient } from "@tanstack/react-query";
 import { Volume2, VolumeX, RefreshCw, Sun, Moon } from "lucide-react";
+import { moreNavItems } from "@/lib/navigation";
 
 interface BottomSheetProps {
   open: boolean;
   onClose: () => void;
 }
-
-const secondaryItems = [
-  { label: "Dreams", href: "/dreams", emoji: "🌙" },
-  { label: "Lounge", href: "/lounge", emoji: "🎵" },
-  { label: "Profile", href: "/profile", emoji: "👤" },
-  { label: "Settings", href: "/settings", emoji: "⚙️" },
-];
 
 export function BottomSheet({ open, onClose }: BottomSheetProps) {
   const pathname = usePathname();
@@ -33,6 +26,7 @@ export function BottomSheet({ open, onClose }: BottomSheetProps) {
   const showToast = useToastStore((s) => s.showToast);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- existing mount-only theme hydration
     setMounted(true);
   }, []);
 
@@ -115,7 +109,7 @@ export function BottomSheet({ open, onClose }: BottomSheetProps) {
 
         {/* Secondary navigation tiles */}
         <div className="grid grid-cols-4 gap-3 px-5 py-2">
-          {secondaryItems.map((item) => (
+          {moreNavItems.map((item) => (
             <button
               key={item.href}
               onClick={() => handleNavigate(item.href)}

@@ -16,6 +16,7 @@ import { format, formatDistanceToNow } from "date-fns";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { useDistance } from "@/hooks/useDistance";
 import { useNotifications } from "@/hooks/useNotifications";
+import { StudyCard } from "@/components/study/StudyCard";
 import type { AppNotification, Countdown } from "@/types";
 
 const RELATIONSHIP_FALLBACK_START = "2024-10-01";
@@ -93,16 +94,20 @@ export default function HomePage() {
 
   const [nowTimestamp, setNowTimestamp] = useState(() => Date.now());
 
-  useEffect(() => {
-    Promise.resolve().then(() => setNowTimestamp(Date.now()));
-  }, [countdowns]);
-
   // Find nearest countdown in the future
   const upcomingCountdowns = useMemo(() => {
     return countdowns.filter((c: Countdown) => new Date(c.targetDate).getTime() > nowTimestamp);
   }, [countdowns, nowTimestamp]);
   const nearestCountdown = upcomingCountdowns[0]; // sorted by date in API
-  const countdownTimer = useCountdown(nearestCountdown?.targetDate || new Date());
+  const countdownTimer = useCountdown(nearestCountdown?.targetDate, nearestCountdown?.createdAt);
+
+  // Keep the clock moving so an expired countdown gives way to the next one.
+  const hasUpcomingCountdown = Boolean(nearestCountdown);
+  useEffect(() => {
+    if (!hasUpcomingCountdown) return;
+    const interval = setInterval(() => setNowTimestamp(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, [hasUpcomingCountdown]);
 
   // 3. Fetch Today's Message
   const { data: dailyMessageResponse } = useQuery({
@@ -123,7 +128,7 @@ export default function HomePage() {
   });
 
   // 5. Fetch Memories (for Memory of the Day)
-  const { data: memories = [] } = useQuery({
+  const { data: memories = [], isLoading: memoriesLoading } = useQuery({
     queryKey: ["memories-dashboard"],
     queryFn: async () => {
       const res = await api.get("/memories");
@@ -131,11 +136,7 @@ export default function HomePage() {
     },
   });
 
-  const memoryOfTheDay = memories[0] || {
-    title: "That sunset in Goa 🌅",
-    date: "Dec 2025",
-    _id: null,
-  };
+  const memoryOfTheDay = memories[0] ?? null;
 
   // Weather fetch using Geolocation + Open-Meteo API
   useEffect(() => {
@@ -174,7 +175,7 @@ export default function HomePage() {
         }
       },
       () => {
-        // user denied geolocation, fallback to mock weather
+        // location refused or unavailable
         setWeatherLoading(false);
       }
     );
@@ -253,6 +254,11 @@ export default function HomePage() {
             </motion.div>
           </div>
         </motion.div>
+
+        {/* ── Study ── */}
+        <div className="mb-8 empty:hidden">
+          <StudyCard />
+        </div>
 
         {/* ── Recent Activity Strip ── */}
         {recentNotifs.length > 0 && (
@@ -570,26 +576,56 @@ export default function HomePage() {
 
           {/* Memory of the Day */}
           <motion.div variants={item} className="card-cozy p-6 cursor-pointer group flex flex-col justify-between">
-            <Link
-              href={memoryOfTheDay._id ? `/scrapbook?id=${memoryOfTheDay._id}` : "/scrapbook"}
-              onClick={() => playSound("tap")}
-              className="flex flex-col h-full justify-between"
-            >
-              <div className="flex items-center gap-2 text-sm text-muted-foreground mb-3">
-                <Camera className="w-4 h-4 text-primary animate-pulse-soft" />
-                <span className="font-bold uppercase tracking-wider text-xs">Memory of the Day</span>
+            {memoriesLoading ? (
+              <div className="flex items-center justify-center h-full min-h-14">
+                <Loader2 className="w-5 h-5 text-primary animate-spin" />
               </div>
-              <div className="relative rounded-xl bg-muted/50 p-6 text-center overflow-hidden border border-border/20 group-hover:border-primary/20 transition-all duration-300">
-                <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-secondary/10" />
-                <div className="relative">
-                  <Sparkles className="w-8 h-8 text-primary/40 mx-auto mb-2 group-hover:rotate-12 transition-transform" />
-                  <p className="font-extrabold text-foreground text-sm truncate">{memoryOfTheDay.title}</p>
-                  <p className="text-[10px] text-muted-foreground mt-1">
-                    {memoryOfTheDay.date ? (typeof memoryOfTheDay.date === "string" ? memoryOfTheDay.date : format(new Date(memoryOfTheDay.date), "MMM yyyy")) : "Dec 2025"}
-                  </p>
+            ) : memoryOfTheDay ? (
+              <Link
+                href={`/scrapbook?id=${memoryOfTheDay._id}`}
+                onClick={() => playSound("tap")}
+                className="flex flex-col h-full justify-between"
+              >
+                <div className="flex items-center gap-2 text-sm text-muted-foreground mb-3">
+                  <Camera className="w-4 h-4 text-primary animate-pulse-soft" />
+                  <span className="font-bold uppercase tracking-wider text-xs">Memory of the Day</span>
+                </div>
+                <div className="relative rounded-xl bg-muted/50 p-6 text-center overflow-hidden border border-border/20 group-hover:border-primary/20 transition-all duration-300">
+                  <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-secondary/10" />
+                  <div className="relative">
+                    <Sparkles className="w-8 h-8 text-primary/40 mx-auto mb-2 group-hover:rotate-12 transition-transform" />
+                    <p className="font-extrabold text-foreground text-sm truncate">{memoryOfTheDay.title}</p>
+                    <p className="text-[10px] text-muted-foreground mt-1">
+                      {memoryOfTheDay.date
+                        ? format(new Date(memoryOfTheDay.date), "MMM yyyy")
+                        : "A saved memory"}
+                    </p>
+                  </div>
+                </div>
+              </Link>
+            ) : (
+              <div className="flex flex-col h-full justify-between">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground mb-3">
+                  <Camera className="w-4 h-4 text-primary animate-pulse-soft" />
+                  <span className="font-bold uppercase tracking-wider text-xs">Memory of the Day</span>
+                </div>
+                <div className="relative rounded-xl bg-muted/50 p-6 text-center overflow-hidden border border-border/20">
+                  <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-secondary/10" />
+                  <div className="relative">
+                    <Sparkles className="w-8 h-8 text-primary/40 mx-auto mb-2" />
+                    <p className="font-extrabold text-foreground text-sm">No memories yet</p>
+                    <p className="text-[10px] text-muted-foreground mt-1">Save your first moment in the scrapbook.</p>
+                    <Link
+                      href="/scrapbook"
+                      onClick={() => playSound("tap")}
+                      className="inline-block mt-3 text-[10px] font-bold text-primary hover:underline bg-primary/10 px-2 py-1 rounded-full"
+                    >
+                      Open scrapbook →
+                    </Link>
+                  </div>
                 </div>
               </div>
-            </Link>
+            )}
           </motion.div>
 
           {/* Dynamic Weather Widget */}
@@ -603,14 +639,18 @@ export default function HomePage() {
               <div className="flex items-center justify-center h-14">
                 <Loader2 className="w-5 h-5 text-primary animate-spin" />
               </div>
-            ) : (
+            ) : weather ? (
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-3xl font-black text-foreground">{weather ? `${weather.temp}°C` : "28°C"}</p>
-                  <p className="text-xs text-muted-foreground">{weather ? weather.text : "Clear sky"}</p>
+                  <p className="text-3xl font-black text-foreground">{weather.temp}°C</p>
+                  <p className="text-xs text-muted-foreground">{weather.text}</p>
                 </div>
-                <span className="text-4xl filter drop-shadow-sm animate-float">{weather ? weather.emoji : "☀️"}</span>
+                <span className="text-4xl filter drop-shadow-sm animate-float">{weather.emoji}</span>
               </div>
+            ) : (
+              <p className="flex items-center h-14 text-xs text-muted-foreground italic">
+                Weather needs your location
+              </p>
             )}
             <p className="text-[10px] text-muted-foreground mt-3 handwritten text-sm">
               We&apos;re under the same sky ✨

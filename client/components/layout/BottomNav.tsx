@@ -5,13 +5,7 @@ import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
-
-const bottomNavItems = [
-  { label: "Home", href: "/", emoji: "🏠" },
-  { label: "Scrapbook", href: "/scrapbook", emoji: "📸" },
-  { label: "Letters", href: "/letters", emoji: "💌" },
-  { label: "Comfort", href: "/comfort", emoji: "🫂" },
-];
+import { bottomNavItems } from "@/lib/navigation";
 
 interface BottomNavProps {
   onMenuOpen: () => void;

@@ -7,9 +7,34 @@ import { onNotification } from "@/lib/socket";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { useToastStore } from "@/stores/useToastStore";
 import { useCelebrationStore } from "@/stores/useCelebrationStore";
+import type { Query } from "@tanstack/react-query";
 import type { AppNotification } from "@/types";
 
 // ── Queries & Mutations ────────────────────────────────────
+
+function isNotificationListQuery(query: Query): boolean {
+  const key = query.queryKey;
+  return (
+    Array.isArray(key) &&
+    key.length === 2 &&
+    key[0] === "notifications" &&
+    typeof key[1] === "number"
+  );
+}
+
+function collectUnreadIds(
+  notifications: AppNotification[] | undefined,
+  ids: string[],
+  unreadIds: Set<string>
+): void {
+  if (!notifications) return;
+  const idSet = new Set(ids);
+  for (const notification of notifications) {
+    if (idSet.has(notification._id) && !notification.isRead) {
+      unreadIds.add(notification._id);
+    }
+  }
+}
 
 export function useUnreadCount() {
   return useQuery({
@@ -46,18 +71,17 @@ export function useMarkAllRead() {
       await queryClient.cancelQueries({ queryKey: ["notifications"] });
       const previousQueries = queryClient.getQueriesData({ queryKey: ["notifications"] });
 
-      queryClient.setQueryData(["notifications", "unread"], 0);
-      queryClient.setQueriesData({ queryKey: ["notifications"] }, (old: any, query: any) => {
-        const key = query.queryKey;
-        if (key.length === 2 && typeof key[1] === "number") {
-          return old?.map((n: any) => ({ ...n, isRead: true })) || [];
-        }
-        return old;
-      });
+      queryClient.setQueryData<number>(["notifications", "unread"], (old) =>
+        old === undefined ? undefined : 0
+      );
+      queryClient.setQueriesData<AppNotification[]>(
+        { predicate: isNotificationListQuery },
+        (old) => old?.map((notification) => ({ ...notification, isRead: true }))
+      );
 
       return { previousQueries };
     },
-    onError: (err, variables, context) => {
+    onError: (_err, _variables, context) => {
       if (context?.previousQueries) {
         context.previousQueries.forEach(([queryKey, queryData]) => {
           queryClient.setQueryData(queryKey, queryData);
@@ -79,23 +103,34 @@ export function useMarkOneRead() {
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey: ["notifications"] });
       const previousQueries = queryClient.getQueriesData({ queryKey: ["notifications"] });
+      const ids = id.split(",").filter(Boolean);
 
-      queryClient.setQueryData(["notifications", "unread"], (old: number | undefined) => {
-        if (old === undefined) return 0;
-        return Math.max(0, old - 1);
+      const cachedLists = queryClient.getQueriesData<AppNotification[]>({
+        predicate: isNotificationListQuery,
       });
-      queryClient.setQueriesData({ queryKey: ["notifications"] }, (old: any, query: any) => {
-        const key = query.queryKey;
-        if (key.length === 2 && typeof key[1] === "number") {
-          const ids = id.split(",");
-          return old?.map((n: any) => ids.includes(n._id) ? { ...n, isRead: true } : n) || [];
+      const unreadIds = new Set<string>();
+      for (const [, notifications] of cachedLists) {
+        collectUnreadIds(notifications, ids, unreadIds);
+      }
+
+      queryClient.setQueryData<number | undefined>(["notifications", "unread"], (old) => {
+        if (old === undefined) return undefined;
+        return Math.max(0, old - unreadIds.size);
+      });
+      queryClient.setQueriesData<AppNotification[]>(
+        { predicate: isNotificationListQuery },
+        (old) => {
+          if (!old) return old;
+          const idSet = new Set(ids);
+          return old.map((notification) =>
+            idSet.has(notification._id) ? { ...notification, isRead: true } : notification
+          );
         }
-        return old;
-      });
+      );
 
       return { previousQueries };
     },
-    onError: (err, variables, context) => {
+    onError: (_err, _variables, context) => {
       if (context?.previousQueries) {
         context.previousQueries.forEach(([queryKey, queryData]) => {
           queryClient.setQueryData(queryKey, queryData);
@@ -118,31 +153,29 @@ export function useDismissNotification() {
       await queryClient.cancelQueries({ queryKey: ["notifications"] });
       const previousQueries = queryClient.getQueriesData({ queryKey: ["notifications"] });
 
-      // Determine if dismissed notification was unread so we can update count
-      let wasUnread = false;
-
-      queryClient.setQueriesData({ queryKey: ["notifications"] }, (old: any, query: any) => {
-        const key = query.queryKey;
-        if (key.length === 2 && typeof key[1] === "number") {
-          const found = old?.find((n: any) => n._id === id);
-          if (found && !found.isRead) {
-            wasUnread = true;
-          }
-          return old?.filter((n: any) => n._id !== id) || [];
-        }
-        return old;
+      const cachedLists = queryClient.getQueriesData<AppNotification[]>({
+        predicate: isNotificationListQuery,
+      });
+      const wasUnread = cachedLists.some(([, notifications]) => {
+        const found = notifications?.find((notification) => notification._id === id);
+        return Boolean(found && !found.isRead);
       });
 
+      queryClient.setQueriesData<AppNotification[]>(
+        { predicate: isNotificationListQuery },
+        (old) => old?.filter((notification) => notification._id !== id)
+      );
+
       if (wasUnread) {
-        queryClient.setQueryData(["notifications", "unread"], (old: number | undefined) => {
-          if (old === undefined) return 0;
+        queryClient.setQueryData<number | undefined>(["notifications", "unread"], (old) => {
+          if (old === undefined) return undefined;
           return Math.max(0, old - 1);
         });
       }
 
       return { previousQueries };
     },
-    onError: (err, variables, context) => {
+    onError: (_err, _variables, context) => {
       if (context?.previousQueries) {
         context.previousQueries.forEach(([queryKey, queryData]) => {
           queryClient.setQueryData(queryKey, queryData);

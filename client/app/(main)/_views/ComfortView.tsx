@@ -7,6 +7,7 @@ import api from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { useCelebration } from "@/stores/useCelebrationStore";
+import { useToastStore } from "@/stores/useToastStore";
 
 const COMFORT_QUOTES = [
   "No matter how far we are, we are under the same sky and sharing the same moon. 🌙",
@@ -19,6 +20,11 @@ const COMFORT_QUOTES = [
   "I wish I was there to hug you, but for now, press the button below and feel my love!",
 ];
 
+const MAX_HUGS_PER_REQUEST = 50;
+const INITIAL_RETRY_DELAY_MS = 2000;
+const MAX_RETRY_DELAY_MS = 30000;
+const FLUSH_DELAY_MS = 1000;
+
 export default function ComfortPage() {
   const [myHugs, setMyHugs] = useState(0);
   const [partnerHugs, setPartnerHugs] = useState(0);
@@ -27,66 +33,126 @@ export default function ComfortPage() {
   const [showHeartBurst, setShowHeartBurst] = useState(false);
   const { playSound } = useSoundEffects();
   const celebrate = useCelebration();
+  const showToast = useToastStore((s) => s.showToast);
 
-  // ── Batched hug sending ──────────────────────────────────────
-  // Accumulate rapid taps and flush to a single POST after 600ms idle.
+  // Batched hug sending: keep pending taps across in-flight requests and retries.
   const pendingHugsRef = useRef(0);
   const flushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isFlushing = useRef(false);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inFlightHugsRef = useRef(0);
+  const retryDelayRef = useRef(INITIAL_RETRY_DELAY_MS);
+  const hasShownFailureToastRef = useRef(false);
+  const isMountedRef = useRef(true);
 
-  const flushHugs = useCallback(async () => {
-    const count = pendingHugsRef.current;
-    if (count === 0 || isFlushing.current) return;
-
-    pendingHugsRef.current = 0;
-    isFlushing.current = true;
-
-    try {
-      const res = await api.post("/users/hugs", { count });
-      if (res.data.success) {
-        setMyHugs(res.data.myHugs);
-        setPartnerHugs(res.data.partnerHugs);
-      }
-    } catch (e) {
-      console.error("Failed to flush batched hugs:", e);
-    } finally {
-      isFlushing.current = false;
-      // If more taps came in while flushing, schedule another flush
-      if (pendingHugsRef.current > 0) {
-        flushTimerRef.current = setTimeout(flushHugs, 1000);
-      }
+  const clearFlushTimer = useCallback(() => {
+    if (flushTimerRef.current) {
+      clearTimeout(flushTimerRef.current);
+      flushTimerRef.current = null;
     }
   }, []);
 
-  // Cleanup on unmount
+  const clearRetryTimer = useCallback(() => {
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+  }, []);
+
+  const flushHugsRef = useRef<() => Promise<void>>(async () => {});
+
+  const flushHugs = useCallback(async (): Promise<void> => {
+    if (!isMountedRef.current || inFlightHugsRef.current > 0) return;
+
+    const count = Math.min(pendingHugsRef.current, MAX_HUGS_PER_REQUEST);
+    if (count === 0) return;
+
+    pendingHugsRef.current -= count;
+    inFlightHugsRef.current = count;
+
+    try {
+      const res = await api.post("/users/hugs", { count });
+      if (!isMountedRef.current) return;
+
+      if (res.data.success) {
+        // Server count is authoritative for persisted hugs; keep local pending taps visible.
+        setMyHugs(res.data.myHugs + pendingHugsRef.current);
+        setPartnerHugs(res.data.partnerHugs);
+        retryDelayRef.current = INITIAL_RETRY_DELAY_MS;
+        hasShownFailureToastRef.current = false;
+      } else {
+        throw new Error("Hug request did not succeed");
+      }
+    } catch {
+      if (!isMountedRef.current) return;
+
+      pendingHugsRef.current += count;
+
+      if (!hasShownFailureToastRef.current) {
+        hasShownFailureToastRef.current = true;
+        showToast("Hugs will try again shortly.", "info");
+      }
+
+      const delay = retryDelayRef.current;
+      retryDelayRef.current = Math.min(retryDelayRef.current * 2, MAX_RETRY_DELAY_MS);
+      clearRetryTimer();
+      retryTimerRef.current = setTimeout(() => {
+        retryTimerRef.current = null;
+        void flushHugsRef.current();
+      }, delay);
+      return;
+    } finally {
+      inFlightHugsRef.current = 0;
+    }
+
+    if (pendingHugsRef.current > 0 && isMountedRef.current) {
+      if (!flushTimerRef.current && !retryTimerRef.current) {
+        flushTimerRef.current = setTimeout(() => {
+          flushTimerRef.current = null;
+          void flushHugsRef.current();
+        }, FLUSH_DELAY_MS);
+      }
+    }
+  }, [clearRetryTimer, showToast]);
+
   useEffect(() => {
+    flushHugsRef.current = flushHugs;
+  }, [flushHugs]);
+
+  useEffect(() => {
+    isMountedRef.current = true;
     return () => {
-      if (flushTimerRef.current) clearTimeout(flushTimerRef.current);
-      // Fire any remaining hugs before unmount
-      if (pendingHugsRef.current > 0) {
-        const count = pendingHugsRef.current;
-        pendingHugsRef.current = 0;
+      isMountedRef.current = false;
+      clearFlushTimer();
+      clearRetryTimer();
+      // One last send for hugs still waiting, so leaving the page doesn't drop them. No retries.
+      while (pendingHugsRef.current > 0) {
+        const count = Math.min(pendingHugsRef.current, MAX_HUGS_PER_REQUEST);
+        pendingHugsRef.current -= count;
         api.post("/users/hugs", { count }).catch(() => {});
       }
     };
-  }, []);
+  }, [clearFlushTimer, clearRetryTimer]);
 
   const fetchHugs = async () => {
     try {
       const res = await api.get("/users/hugs");
-      if (res.data.success) {
-        setMyHugs(res.data.myHugs);
+      if (res.data.success && isMountedRef.current) {
+        // This answer can be older than what is on screen, and counts only go up.
+        const known = res.data.myHugs + pendingHugsRef.current + inFlightHugsRef.current;
+        setMyHugs((prev) => Math.max(prev, known));
         setPartnerHugs(res.data.partnerHugs);
       }
     } catch (e) {
       console.error("Failed to load hugs count:", e);
     } finally {
-      setLoading(false);
+      if (isMountedRef.current) {
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
-    Promise.resolve().then(() => fetchHugs());
+    void fetchHugs();
   }, []);
 
   const handleHugClick = () => {
@@ -94,16 +160,19 @@ export default function ComfortPage() {
     setShowHeartBurst(true);
     setTimeout(() => setShowHeartBurst(false), 800);
 
-    // Optimistic local increment
-    setMyHugs((prev) => prev + 1);
     pendingHugsRef.current += 1;
+    setMyHugs((prev) => prev + 1);
 
     // Fire confetti on every tap
     celebrate("small", "🫂");
 
-    // Reset the debounce timer
-    if (flushTimerRef.current) clearTimeout(flushTimerRef.current);
-    flushTimerRef.current = setTimeout(flushHugs, 1000);
+    clearFlushTimer();
+    if (inFlightHugsRef.current === 0 && !retryTimerRef.current) {
+      flushTimerRef.current = setTimeout(() => {
+        flushTimerRef.current = null;
+        void flushHugsRef.current();
+      }, FLUSH_DELAY_MS);
+    }
   };
 
   const handleNextQuote = () => {
