@@ -18,6 +18,8 @@ export interface IUser extends Document {
   resetCodeHash?: string;
   resetCodeExpires?: Date;
   resetCodeAttempts?: number;
+  // Bumped on password change; tokens carrying an older value are refused
+  tokenVersion: number;
   createdAt: Date;
   comparePassword(candidatePassword: string): Promise<boolean>;
 }
@@ -61,6 +63,7 @@ const userSchema = new Schema<IUser>({
   resetCodeHash: { type: String, default: undefined },
   resetCodeExpires: { type: Date, default: undefined },
   resetCodeAttempts: { type: Number, default: 0 },
+  tokenVersion: { type: Number, default: 0 },
   createdAt: {
     type: Date,
     default: Date.now,
@@ -81,6 +84,7 @@ userSchema.set("toJSON", {
     delete ret.resetCodeHash;
     delete ret.resetCodeExpires;
     delete ret.resetCodeAttempts;
+    delete ret.tokenVersion;
     delete ret.__v;
     return ret;
   },

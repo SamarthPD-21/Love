@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Heart, Mail, Lock, Eye, EyeOff, User, KeyRound, Loader2, Copy, Check } from "lucide-react";
 import { useAuthStore } from "@/stores/useAuthStore";
-import { login, register, registerCreator, resetPassword } from "@/lib/auth";
+import { login, register, registerCreator, resetPassword, requestPasswordReset } from "@/lib/auth";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 
@@ -32,6 +32,8 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
   const [password, setPassword] = useState("");
   const [inviteCode, setInviteCode] = useState("");
   const [resetCode, setResetCode] = useState("");
+  const [usePartnerCode, setUsePartnerCode] = useState(false);
+  const [resetNotice, setResetNotice] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -74,6 +76,22 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
       router.push("/");
     } catch (err: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
       setError(err.response?.data?.error || err.message || "Could not reset password");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSendResetLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setResetNotice("");
+    setIsLoading(true);
+
+    try {
+      const message = await requestPasswordReset(email);
+      setResetNotice(`${message} Check your inbox (and spam) 💌`);
+    } catch (err: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
+      setError(err.response?.data?.error || err.message || "Couldn't send the reset email");
     } finally {
       setIsLoading(false);
     }
@@ -305,12 +323,19 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
 
               {/* FORGOT PASSWORD STEP */}
               {step === "forgot" && (
-                <form onSubmit={handleResetPassword} className="space-y-4">
+                <form onSubmit={usePartnerCode ? handleResetPassword : handleSendResetLink} className="space-y-4">
                   <div className="space-y-1">
                     <h2 className="text-lg font-bold text-foreground font-display">Reset your password</h2>
                     <p className="text-xs text-muted-foreground leading-relaxed">
-                      Ask your partner to open <span className="font-semibold">Settings → Help Partner Sign In</span> and
-                      generate a reset code for you. Your memories stay exactly as they are.
+                      {usePartnerCode ? (
+                        <>
+                          Ask your partner to open <span className="font-semibold">Settings → Help Partner Sign In</span> and
+                          generate a reset code for you.
+                        </>
+                      ) : (
+                        "We'll email you a link to choose a new password."
+                      )}{" "}
+                      Your memories stay exactly as they are.
                     </p>
                   </div>
 
@@ -330,6 +355,8 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                     </div>
                   </div>
 
+                  {usePartnerCode && (
+                    <>
                   <div className="space-y-1.5">
                     <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Reset Code</label>
                     <div className="relative">
@@ -370,6 +397,15 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                     </div>
                   </div>
 
+                    </>
+                  )}
+
+                  {resetNotice && (
+                    <p className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold text-center bg-emerald-50 dark:bg-emerald-950/20 py-2 px-3 rounded-lg border border-emerald-100 dark:border-emerald-900/30">
+                      {resetNotice}
+                    </p>
+                  )}
+
                   {error && (
                     <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-xs text-rose-500 font-semibold text-center bg-rose-50 dark:bg-rose-950/20 py-1.5 px-3 rounded-lg border border-rose-100 dark:border-rose-900/30">
                       {error}
@@ -380,12 +416,28 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                     {isLoading ? (
                       <span className="flex items-center justify-center gap-2">
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        Resetting...
+                        {usePartnerCode ? "Resetting..." : "Sending..."}
                       </span>
-                    ) : (
+                    ) : usePartnerCode ? (
                       "Reset & Come Home ❤️"
+                    ) : (
+                      "Email Me a Reset Link 💌"
                     )}
                   </button>
+
+                  <div className="text-center">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUsePartnerCode(!usePartnerCode);
+                        setError("");
+                        setResetNotice("");
+                      }}
+                      className="text-xs font-semibold text-muted-foreground hover:text-primary transition-colors cursor-pointer"
+                    >
+                      {usePartnerCode ? "Use email instead" : "Have a code from your partner?"}
+                    </button>
+                  </div>
 
                   <div className="text-center pt-2">
                     <button

@@ -1,5 +1,5 @@
 import api from "./api";
-import { disconnectSocket } from "./socket";
+import { disconnectSocket, refreshSocketToken } from "./socket";
 import type { AuthResponse, LoginPayload, RegisterPayload, User } from "@/types";
 
 export async function login(payload: LoginPayload): Promise<AuthResponse> {
@@ -69,7 +69,12 @@ export function isAuthenticated(): boolean {
 }
 
 export async function changePassword(payload: { currentPassword: string; newPassword: string }): Promise<void> {
-  await api.put("/auth/password", payload);
+  // Changing the password signs out every session; the reply carries a new token for this one.
+  const { data } = await api.put<{ message: string; token: string }>("/auth/password", payload);
+  if (typeof window !== "undefined") {
+    localStorage.setItem("home-token", data.token);
+    refreshSocketToken(data.token);
+  }
 }
 
 export async function createPartnerResetCode(): Promise<{ code: string; partnerEmail: string; expiresAt: string }> {
@@ -84,4 +89,9 @@ export async function resetPassword(payload: { email: string; code: string; newP
     localStorage.setItem("home-user", JSON.stringify(data.user));
   }
   return data;
+}
+
+export async function requestPasswordReset(email: string): Promise<string> {
+  const { data } = await api.post<{ message: string }>("/auth/forgot-password", { email });
+  return data.message;
 }

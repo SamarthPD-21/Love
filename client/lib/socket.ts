@@ -14,7 +14,18 @@ function getSocketUrl(): string {
   return apiBase.replace(/\/api\/?$/, "");
 }
 
+/** Sent by the server when it could not check the session, as opposed to refusing it. */
+const SERVER_BUSY = "Service temporarily unavailable";
+const RETRY_MS = 5000;
+
 let socket: Socket | null = null;
+
+// Another tab changed the password: carry on with the token it stored.
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key === "home-token" && event.newValue) refreshSocketToken(event.newValue);
+  });
+}
 
 /**
  * Get (or lazily create) the singleton socket. Authenticated with the JWT
@@ -40,6 +51,15 @@ export function getSocket(): Socket | null {
       reconnectionDelayMax: 10000,
       autoConnect: true,
     });
+
+    // socket.io never retries a refused handshake by itself, so retry when the refusal was temporary.
+    const current = socket;
+    current.on("connect_error", (error) => {
+      if (error.message !== SERVER_BUSY) return;
+      setTimeout(() => {
+        if (socket === current && !current.connected) current.connect();
+      }, RETRY_MS);
+    });
   }
 
   return socket;
@@ -51,6 +71,15 @@ export function getSocket(): Socket | null {
 export function reconnectSocket(): Socket | null {
   disconnectSocket();
   return getSocket();
+}
+
+/**
+ * Reconnect the existing socket with a new token, keeping everyone's listeners.
+ */
+export function refreshSocketToken(token: string): void {
+  if (!socket) return;
+  socket.auth = { token };
+  socket.disconnect().connect();
 }
 
 /**

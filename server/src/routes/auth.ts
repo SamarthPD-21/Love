@@ -4,9 +4,11 @@ import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import { z } from "zod";
 import { v4 as uuidv4 } from "uuid";
-import { User } from "../models/User";
+import { User, IUser } from "../models/User";
 import { Relationship } from "../models/Relationship";
 import { authMiddleware } from "../middleware/auth";
+import { isMailConfigured, sendMail } from "../services/mailer";
+import { disconnectUser } from "../sockets";
 
 const router = Router();
 
@@ -29,6 +31,16 @@ const changePasswordSchema = z.object({
   newPassword: z.string().min(6, "New password must be at least 6 characters"),
 });
 
+const forgotPasswordSchema = z.object({
+  email: z.string().email("Invalid email"),
+});
+
+/** Public site URL for links in emails — never derived from request headers. */
+function appUrl(): string | null {
+  const url = process.env.APP_URL || process.env.CLIENT_ORIGIN?.split(",")[0];
+  return url ? url.trim().replace(/\/$/, "") : null;
+}
+
 const resetPasswordSchema = z.object({
   email: z.string().email("Invalid email"),
   code: z.string().min(1, "Reset code is required"),
@@ -36,6 +48,7 @@ const resetPasswordSchema = z.object({
 });
 
 const RESET_CODE_TTL_MS = 15 * 60 * 1000;
+const RESET_LINK_TTL_MS = 30 * 60 * 1000;
 const RESET_CODE_MAX_ATTEMPTS = 5;
 // No 0/O/1/I/L — easy to read aloud or over chat.
 const RESET_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -57,10 +70,14 @@ function hashResetCode(code: string): string {
 
 // ── Helper ──────────────────────────────────────────────────
 
-function signToken(userId: string): string {
+function signToken(user: IUser): string {
   const secret = process.env.JWT_SECRET;
   if (!secret) throw new Error("JWT_SECRET not configured");
-  return jwt.sign({ userId }, secret, { expiresIn: "30d" });
+  return jwt.sign(
+    { userId: user._id.toString(), tokenVersion: user.tokenVersion ?? 0 },
+    secret,
+    { expiresIn: "30d" }
+  );
 }
 
 // ── POST /register ──────────────────────────────────────────
@@ -121,7 +138,7 @@ router.post("/register", async (req: Request, res: Response) => {
       await user.save();
     }
 
-    const token = signToken(user._id.toString());
+    const token = signToken(user);
 
     res.status(201).json({
       token,
@@ -156,7 +173,7 @@ router.post("/login", async (req: Request, res: Response) => {
       return;
     }
 
-    const token = signToken(user._id.toString());
+    const token = signToken(user);
 
     res.json({
       token,
@@ -217,7 +234,7 @@ router.post("/invite", async (req: Request, res: Response) => {
     user.relationshipId = relationship._id;
     await user.save();
 
-    const token = signToken(user._id.toString());
+    const token = signToken(user);
 
     res.status(201).json({
       token,
@@ -272,9 +289,11 @@ router.put("/password", authMiddleware, async (req: Request, res: Response) => {
     }
 
     user.passwordHash = await bcrypt.hash(parsed.data.newPassword, await bcrypt.genSalt(12));
+    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
     await user.save();
+    disconnectUser(user._id.toString());
 
-    res.json({ message: "Password updated" });
+    res.json({ message: "Password updated", token: signToken(user) });
   } catch (error) {
     console.error("Change password error:", error);
     res.status(500).json({ error: "Internal server error" });
@@ -283,7 +302,7 @@ router.put("/password", authMiddleware, async (req: Request, res: Response) => {
 
 // ── POST /partner-reset-code ────────────────────────────────
 // A logged-in user generates a one-time code that lets their partner
-// reset a forgotten password (there is no email service).
+// reset a forgotten password without email.
 router.post("/partner-reset-code", authMiddleware, async (req: Request, res: Response) => {
   try {
     const user = await User.findById(req.userId);
@@ -315,6 +334,57 @@ router.post("/partner-reset-code", authMiddleware, async (req: Request, res: Res
   }
 });
 
+// ── POST /forgot-password ───────────────────────────────────
+// Email a one-time reset link. Always answers the same way whether or not
+// the email exists, so the endpoint can't be used to discover accounts.
+router.post("/forgot-password", async (req: Request, res: Response) => {
+  try {
+    const parsed = forgotPasswordSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.errors[0].message });
+      return;
+    }
+
+    const baseUrl = appUrl();
+    if (!isMailConfigured() || !baseUrl) {
+      console.error("Forgot password: email provider or APP_URL not configured");
+      res.status(503).json({ error: "Password reset by email isn't set up yet. Ask your partner for a reset code." });
+      return;
+    }
+
+    const user = await User.findOne({ email: parsed.data.email.toLowerCase() });
+    if (user) {
+      const token = generateResetCode(32);
+      user.resetCodeHash = hashResetCode(token);
+      user.resetCodeExpires = new Date(Date.now() + RESET_LINK_TTL_MS);
+      user.resetCodeAttempts = 0;
+      await user.save();
+
+      const link = `${baseUrl}/reset-password?email=${encodeURIComponent(user.email)}&token=${token}`;
+      // Not awaited: a slow or failed send would reveal that the account exists.
+      void sendMail({
+        to: user.email,
+        subject: "Reset your Home password",
+        text: `Hi ${user.name},\n\nReset your password here (link works once, for 30 minutes):\n${link}\n\nIf you didn't ask for this, you can ignore this email.`,
+        html: `<div style="font-family:system-ui,sans-serif;max-width:480px;margin:auto;padding:24px;color:#2d2433">
+  <h2 style="margin:0 0 12px">Hi ${user.name.replace(/[<>&"]/g, "")} ❤️</h2>
+  <p>Tap the button below to choose a new password. The link works once and expires in 30 minutes.</p>
+  <p style="text-align:center;margin:28px 0">
+    <a href="${link}" style="background:#d9577a;color:#fff;padding:12px 24px;border-radius:12px;text-decoration:none;font-weight:600">Reset my password</a>
+  </p>
+  <p style="font-size:12px;color:#7a6f80">If the button doesn't work, paste this into your browser:<br>${link}</p>
+  <p style="font-size:12px;color:#7a6f80">If you didn't ask for this, you can ignore this email — your password stays the same.</p>
+</div>`,
+      }).catch((error) => console.error("Reset email failed:", error));
+    }
+
+    res.json({ message: "If that email is registered, a reset link is on its way." });
+  } catch (error) {
+    console.error("Forgot password error:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 // ── POST /reset-password ────────────────────────────────────
 // Reset a forgotten password with the code your partner generated.
 router.post("/reset-password", async (req: Request, res: Response) => {
@@ -327,7 +397,7 @@ router.post("/reset-password", async (req: Request, res: Response) => {
 
     const { email, code, newPassword } = parsed.data;
     const invalid = () =>
-      res.status(400).json({ error: "Invalid or expired reset code. Ask your partner for a new one." });
+      res.status(400).json({ error: "This reset link or code is invalid or has expired. Request a new one." });
 
     const user = await User.findOne({ email: email.toLowerCase() });
     if (
@@ -353,9 +423,11 @@ router.post("/reset-password", async (req: Request, res: Response) => {
     user.resetCodeHash = undefined;
     user.resetCodeExpires = undefined;
     user.resetCodeAttempts = 0;
+    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
     await user.save();
+    disconnectUser(user._id.toString());
 
-    res.json({ token: signToken(user._id.toString()), user: user.toJSON() });
+    res.json({ token: signToken(user), user: user.toJSON() });
   } catch (error) {
     console.error("Reset password error:", error);
     res.status(500).json({ error: "Internal server error" });

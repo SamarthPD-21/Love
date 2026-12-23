@@ -12,7 +12,7 @@ import { SecuritySettings } from "@/components/auth/SecuritySettings";
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { user, token, setAuth, clearAuth } = useAuthStore();
+  const { user, setUser, clearAuth } = useAuthStore();
   const showToast = useToastStore((s) => s.showToast);
 
   const [loading, setLoading] = useState(true);
@@ -101,7 +101,7 @@ export default function SettingsPage() {
       });
 
       if (response.data.user) {
-        setAuth(response.data.user, token || "");
+        setUser(response.data.user);
         showToast("Profile updated successfully!", "success");
       }
     } catch (err: any) { // eslint-disable-line @typescript-eslint/no-explicit-any

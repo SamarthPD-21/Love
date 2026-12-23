@@ -1,0 +1,240 @@
+import { after, afterEach, before, test } from "node:test";
+import assert from "node:assert/strict";
+import { setTimeout as delay } from "node:timers/promises";
+import { io, Socket } from "socket.io-client";
+import { makeCouple, start, stop, tokenFor } from "./helper";
+import { initSockets } from "../src/sockets";
+import { User } from "../src/models/User";
+import { Relationship } from "../src/models/Relationship";
+import { Movie } from "../src/models/Movie";
+
+let base = "";
+before(async () => {
+  base = await start((server) => void initSockets(server));
+});
+after(stop);
+
+type Client = Socket & { seen: { event: string; data: any }[] };
+const open: Client[] = [];
+afterEach(async () => {
+  open.splice(0).forEach((s) => s.disconnect());
+  await delay(100);
+});
+
+async function connect(userId: unknown): Promise<Client> {
+  const socket = io(base, {
+    auth: { token: tokenFor(userId) },
+    transports: ["websocket"],
+    reconnection: false,
+    forceNew: true,
+  }) as Client;
+  socket.seen = [];
+  socket.onAny((event, data) => socket.seen.push({ event, data }));
+  open.push(socket);
+  await new Promise<void>((done, fail) => {
+    socket.once("connect", () => done());
+    socket.once("connect_error", fail);
+  });
+  return socket;
+}
+
+const got = (s: Client, event: string) => s.seen.filter((e) => e.event === event).map((e) => e.data);
+
+async function until(check: () => boolean, what: string): Promise<void> {
+  for (let i = 0; i < 200; i++) {
+    if (check()) return;
+    await delay(10);
+  }
+  assert.fail(`timed out waiting for ${what}`);
+}
+
+/** Long enough for anything already emitted to have been handled. */
+const settle = () => delay(250);
+
+async function join(socket: Client, relationshipId: unknown): Promise<void> {
+  const count = got(socket, "cinema_session_state").length;
+  socket.emit("join_cinema", { relationshipId: String(relationshipId) });
+  await until(() => got(socket, "cinema_session_state").length > count, "session state");
+}
+
+const movie = (movieId: string) => ({ movieId, movieTitle: movieId, movieType: "movie" });
+
+test("another couple's room cannot be joined, read or changed", async () => {
+  const one = await makeCouple("room-one");
+  const two = await makeCouple("room-two");
+  const rel = String(one.relationship._id);
+  const [a, b, outsider] = [await connect(one.a._id), await connect(one.b._id), await connect(two.a._id)];
+  await join(a, rel);
+  await join(b, rel);
+
+  outsider.emit("join_cinema", { relationshipId: rel });
+  outsider.emit("start_cinema", { relationshipId: rel, ...movie("intruder") });
+  outsider.emit("cinema_select_movie", { relationshipId: rel, ...movie("intruder") });
+  outsider.emit("cinema_chat", { relationshipId: rel, text: "hi", senderName: "ana" });
+  outsider.emit("cinema_countdown", { relationshipId: rel });
+  outsider.emit("cinema_start_show", { relationshipId: rel });
+  outsider.emit("leave_cinema", { relationshipId: rel });
+  a.emit("cinema_chat", { relationshipId: rel, text: "private", senderName: "ana" });
+  await settle();
+
+  assert.equal(got(outsider, "cinema_chat_received").length, 0);
+  assert.equal(got(outsider, "cinema_session_state").length, 0);
+  assert.deepEqual(got(b, "cinema_chat_received").map((m) => m.text), ["private"]);
+  assert.equal(got(a, "cinema_chat_received").length, 0);
+  assert.equal(got(a, "cinema_countdown").length, 0);
+  assert.equal(got(a, "cinema_show_started").length, 0);
+  assert.equal(got(a, "partner_left_cinema").length, 0);
+  assert.equal(got(a, "cinema_session_state").at(-1).movieId, "");
+});
+
+test("a missing or empty join payload grants nothing and breaks nothing", async () => {
+  const { a: userA, relationship } = await makeCouple("no-payload");
+  const a = await connect(userA._id);
+
+  a.emit("join_cinema");
+  a.emit("join_cinema", {});
+  a.emit("start_cinema", movie("m1"));
+  a.emit("cinema_chat");
+  await settle();
+  assert.equal(got(a, "cinema_session_state").length, 0);
+
+  await join(a, relationship._id);
+});
+
+test("events sent straight after joining are kept, in order", async () => {
+  const { a: userA, b: userB, relationship } = await makeCouple("eager");
+  const rel = String(relationship._id);
+  const [a, b] = [await connect(userA._id), await connect(userB._id)];
+  await join(b, rel);
+
+  a.emit("join_cinema", { relationshipId: rel });
+  a.emit("start_cinema", { relationshipId: rel, ...movie("first") });
+  a.emit("cinema_select_movie", { relationshipId: rel, ...movie("second") });
+  a.emit("cinema_start_show", { relationshipId: rel });
+  await until(() => got(b, "cinema_show_started").length === 1, "show start");
+  await settle();
+
+  const last = got(b, "cinema_session_state").at(-1);
+  assert.equal(last.movieId, "second");
+  assert.equal(got(b, "cinema_started_alert").length, 1);
+  assert.equal(got(b, "partner_joined_cinema").length, 1);
+});
+
+test("a movie started from the watchlist, before joining, is waiting in the room", async () => {
+  const { a: userA, b: userB, relationship } = await makeCouple("watchlist");
+  const rel = String(relationship._id);
+  const [a, b] = [await connect(userA._id), await connect(userB._id)];
+
+  a.emit("start_cinema", { relationshipId: rel, ...movie("queued") });
+  await until(() => got(b, "cinema_started_alert").length === 1, "alert");
+  a.emit("join_cinema", { relationshipId: rel });
+  await until(() => got(a, "cinema_session_state").length > 0, "session state");
+
+  assert.equal(got(a, "cinema_session_state").at(-1).movieId, "queued");
+});
+
+test("leaving and rejoining at once ends up in the room", async () => {
+  const { a: userA, b: userB, relationship } = await makeCouple("rejoin");
+  const rel = String(relationship._id);
+  const [a, b] = [await connect(userA._id), await connect(userB._id)];
+  await join(a, rel);
+  await join(b, rel);
+
+  a.emit("leave_cinema", { relationshipId: rel });
+  a.emit("join_cinema", { relationshipId: rel });
+  await settle();
+
+  assert.equal(got(b, "cinema_session_state").at(-1).participants.length, 2);
+});
+
+test("a couple linked after the socket connected can use the room", async () => {
+  const user = await User.create({ name: "late", email: "late@example.test", passwordHash: "x" });
+  const socket = await connect(user._id);
+  socket.emit("cinema_reaction", { emoji: "x" });
+  await settle();
+
+  const relationship = await Relationship.create({ user1: user._id, inviteCode: "late" });
+  await User.updateOne({ _id: user._id }, { relationshipId: relationship._id });
+
+  await join(socket, relationship._id);
+});
+
+test("the sender name comes from the account, not the message", async () => {
+  const { a: userA, b: userB, relationship } = await makeCouple("names");
+  await User.updateOne({ _id: userA._id }, { name: "Ana Marie" });
+  const rel = String(relationship._id);
+  const [a, b] = [await connect(userA._id), await connect(userB._id)];
+  await join(a, rel);
+  await join(b, rel);
+
+  a.emit("cinema_chat", { relationshipId: rel, text: "hello", senderName: "Somebody", type: "sticker" });
+  a.emit("cinema_send_cuddle", { relationshipId: rel, senderName: "Somebody" });
+  await until(() => got(b, "cinema_cuddle_received").length === 1, "cuddle");
+
+  const [chat] = got(b, "cinema_chat_received");
+  assert.deepEqual(
+    { text: chat.text, senderName: chat.senderName, type: chat.type, userId: chat.userId },
+    { text: "hello", senderName: "Ana", type: "sticker", userId: String(userA._id) }
+  );
+  assert.equal(got(b, "cinema_cuddle_received")[0].senderName, "Ana Marie");
+});
+
+test("a resolved link only changes the couple's own movies", async () => {
+  const one = await makeCouple("links-one");
+  const two = await makeCouple("links-two");
+  const film = await Movie.create({ title: "Film", relationshipId: one.relationship._id, userId: one.a._id });
+  const linkOf = async (id: unknown) => (await Movie.findById(id))!.watchLink;
+
+  const outsider = await connect(two.a._id);
+  outsider.emit("cinema_resolve_link_response", { movieId: String(film._id), watchLink: "https://example.test/bad" });
+  await settle();
+  assert.equal(await linkOf(film._id), undefined);
+
+  const partner = await connect(one.b._id);
+  partner.emit("cinema_resolve_link_response", { movieId: String(film._id), watchLink: "https://example.test/ok" });
+  await until(() => got(partner, "movie_updated").length === 1, "movie update");
+  assert.equal(await linkOf(film._id), "https://example.test/ok");
+
+  const solo = await User.create({ name: "solo", email: "solo@example.test", passwordHash: "x" });
+  const own = await Movie.create({ title: "Own", relationshipId: solo._id, userId: solo._id });
+  const single = await connect(solo._id);
+  single.emit("cinema_resolve_link_response", { movieId: String(own._id), watchLink: "https://example.test/own" });
+  await until(() => got(single, "movie_updated").length === 1, "own movie update");
+  assert.equal(await linkOf(own._id), "https://example.test/own");
+});
+
+test("a partner stays online until their last device leaves", async () => {
+  const { a: userA, b: userB } = await makeCouple("presence");
+  const a = await connect(userA._id);
+  const states = () => got(a, "partner_presence").map((p) => p.online);
+  const ask = async () => {
+    const count = states().length;
+    a.emit("presence_check");
+    await until(() => states().length > count, "presence reply");
+    return states().at(-1);
+  };
+  assert.equal(await ask(), false);
+
+  const phone = await connect(userB._id);
+  await until(() => states().at(-1) === true, "online");
+  const laptop = await connect(userB._id);
+  await settle();
+  assert.deepEqual(states(), [false, true]);
+
+  phone.disconnect();
+  await settle();
+  assert.deepEqual(states(), [false, true]);
+  assert.equal(await ask(), true);
+
+  laptop.disconnect();
+  await until(() => states().at(-1) === false, "offline");
+  assert.deepEqual(states(), [false, true, true, false]);
+});
+
+test("someone without a partner is told nobody is online", async () => {
+  const user = await User.create({ name: "one", email: "one@example.test", passwordHash: "x" });
+  const socket = await connect(user._id);
+  socket.emit("presence_check");
+  await until(() => got(socket, "partner_presence").length === 1, "presence reply");
+  assert.deepEqual(got(socket, "partner_presence"), [{ online: false }]);
+});

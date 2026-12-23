@@ -1,15 +1,9 @@
 import { Server as SocketServer, Socket } from "socket.io";
 import { Server as HttpServer } from "http";
-import jwt from "jsonwebtoken";
 import { User } from "./models/User";
 import { Movie } from "./models/Movie";
 import { corsOrigin } from "./config/env";
-
-interface JwtPayload {
-  userId: string;
-  iat: number;
-  exp: number;
-}
+import { sessionUserId } from "./middleware/auth";
 
 let io: SocketServer | null = null;
 
@@ -34,8 +28,8 @@ export function initSockets(server: HttpServer): SocketServer {
     },
   });
 
-  // Auth middleware — verify the JWT passed in the handshake.
-  io.use((socket: Socket, next) => {
+  // Auth middleware — same session check as the REST API.
+  io.use(async (socket: Socket, next) => {
     try {
       const token =
         (socket.handshake.auth?.token as string) ||
@@ -53,11 +47,15 @@ export function initSockets(server: HttpServer): SocketServer {
         return next(new Error("No token provided"));
       }
 
-      const decoded = jwt.verify(token, secret) as JwtPayload;
-      (socket as any).userId = decoded.userId;
+      const userId = await sessionUserId(token, secret);
+      if (!userId) {
+        return next(new Error("Invalid or expired token"));
+      }
+      (socket as any).userId = userId;
       next();
     } catch (err) {
-      next(new Error("Invalid or expired token"));
+      console.error("Socket session check error:", err);
+      next(new Error("Service temporarily unavailable"));
     }
   });
 
@@ -112,6 +110,30 @@ const getRelId = (rel: any): string => {
     : rel.toString();
 };
 
+const isOnline = (userId: string): boolean =>
+  !!io?.sockets.adapter.rooms.get(userRoom(userId))?.size;
+
+const partnerOf = async (userId: string): Promise<string> => {
+  const user = await User.findById(userId).select("partnerId").lean();
+  return user?.partnerId?.toString() ?? "";
+};
+
+const nameOf = async (userId: string): Promise<string> => {
+  const user = await User.findById(userId).select("name").lean();
+  return user?.name ?? "";
+};
+
+/** Tells a user's partner whether they are online. */
+const announcePresence = async (userId: string): Promise<void> => {
+  try {
+    const partnerId = await partnerOf(userId);
+    // Read after the lookup, so a quick reconnect can't be reported as offline.
+    if (partnerId) emitToUser(partnerId, "partner_presence", { online: isOnline(userId) });
+  } catch (err) {
+    console.error("presence error:", err);
+  }
+};
+
   io.on("connection", (socket: Socket) => {
     const userId = (socket as any).userId as string;
     if (!userId) {
@@ -120,13 +142,53 @@ const getRelId = (rel: any): string => {
     }
 
     socket.join(userRoom(userId));
+    if (io?.sockets.adapter.rooms.get(userRoom(userId))?.size === 1) {
+      void announcePresence(userId);
+    }
 
-    socket.on("join_cinema", async (payload: { relationshipId: any }) => {
+    // The couple's room id always comes from the account, never from a payload.
+    let coupleId = "";
+    // Set once this socket has entered the cinema room.
+    let joinedId = "";
+
+    const loadCoupleId = async (): Promise<string> => {
+      const user = await User.findById(userId).select("relationshipId").lean();
+      coupleId = getRelId(user?.relationshipId);
+      return coupleId;
+    };
+    const myCoupleId = async (): Promise<string> => coupleId || (await loadCoupleId());
+
+    /** A fresh lookup, granted only when the client names its own couple. */
+    const claimedCoupleId = async (claimed: unknown): Promise<string> => {
+      const mine = await loadCoupleId();
+      return mine && getRelId(claimed) === mine ? mine : "";
+    };
+
+    // Handlers run one at a time, in the order the events arrived.
+    let queue: Promise<unknown> = Promise.resolve();
+    const on = <T>(event: string, handler: (payload: T) => unknown) => {
+      socket.on(event, (payload: T) => {
+        queue = queue
+          .then(() => handler(payload))
+          .catch((err) => console.error(`${event} error:`, err));
+      });
+    };
+
+    socket.on("presence_check", async () => {
       try {
-        const relationshipId = getRelId(payload.relationshipId);
-        if (!relationshipId) return;
+        const partnerId = await partnerOf(userId);
+        socket.emit("partner_presence", { online: !!partnerId && isOnline(partnerId) });
+      } catch (err) {
+        console.error("presence_check error:", err);
+      }
+    });
 
-        (socket as any).relationshipId = relationshipId;
+    on("join_cinema", async (payload: { relationshipId: any }) => {
+      try {
+        const relationshipId = await claimedCoupleId(payload?.relationshipId);
+        if (!relationshipId || socket.disconnected) return;
+
+        joinedId = relationshipId;
         await socket.join(`cinema:${relationshipId}`);
 
         let session = activeCinemaSessions.get(relationshipId);
@@ -157,11 +219,12 @@ const getRelId = (rel: any): string => {
       }
     });
 
-    socket.on("start_cinema", async (payload: { relationshipId: any; movieId: string; movieTitle: string; movieType: string; watchLink?: string }) => {
+    on("start_cinema", async (payload: { relationshipId: any; movieId: string; movieTitle: string; movieType: string; watchLink?: string }) => {
       try {
-        const relationshipId = getRelId(payload.relationshipId);
+        const relationshipId = await claimedCoupleId(payload?.relationshipId);
+        if (!relationshipId) return;
         const { movieId, movieTitle, movieType, watchLink } = payload;
-        if (!relationshipId || !movieId) return;
+        if (!movieId) return;
 
         const session: CinemaSession = {
           movieId,
@@ -191,8 +254,8 @@ const getRelId = (rel: any): string => {
       }
     });
 
-    socket.on("cinema_state_change", (payload: { relationshipId: any; status: "playing" | "paused"; currentTime: number }) => {
-      const relationshipId = getRelId(payload.relationshipId);
+    on("cinema_state_change", async (payload: { relationshipId: any; status: "playing" | "paused"; currentTime: number }) => {
+      const relationshipId = await myCoupleId();
       const { status, currentTime } = payload;
       if (!relationshipId) return;
 
@@ -210,16 +273,16 @@ const getRelId = (rel: any): string => {
       }
     });
 
-    socket.on("cinema_countdown", (payload: { relationshipId: any }) => {
-      const relationshipId = getRelId(payload.relationshipId);
+    on("cinema_countdown", async (payload: { relationshipId: any }) => {
+      const relationshipId = await myCoupleId();
       if (!relationshipId) return;
 
       io?.to(`cinema:${relationshipId}`).emit("cinema_countdown", { relationshipId, userId });
       io?.to(`cinema:${relationshipId}`).emit("cinema_countdown_trigger", { userId });
     });
 
-    socket.on("cinema_focus_change", (payload: { relationshipId: any; isFocused?: boolean; hasFocus?: boolean }) => {
-      const relationshipId = getRelId(payload.relationshipId);
+    on("cinema_focus_change", async (payload: { relationshipId: any; isFocused?: boolean; hasFocus?: boolean }) => {
+      const relationshipId = await myCoupleId();
       if (!relationshipId) return;
 
       const isFocused = payload.isFocused !== undefined ? payload.isFocused : (payload.hasFocus ?? true);
@@ -240,10 +303,12 @@ const getRelId = (rel: any): string => {
       socket.emit("cinema_heartbeat_pong", { timestamp, serverTime: Date.now() });
     });
 
-    socket.on("cinema_chat", (payload: { relationshipId: any; text: string; senderName: string; type?: string }) => {
-      const relationshipId = getRelId(payload.relationshipId);
-      const { text, senderName } = payload;
+    on("cinema_chat", async (payload: { relationshipId: any; text: string; type?: string }) => {
+      const relationshipId = await myCoupleId();
+      const { text } = payload;
       if (!relationshipId) return;
+      // The first name, as the chat shows it.
+      const senderName = (await nameOf(userId)).split(" ")[0];
 
       socket.to(`cinema:${relationshipId}`).emit("cinema_chat_received", {
         text,
@@ -254,8 +319,8 @@ const getRelId = (rel: any): string => {
       });
     });
 
-    socket.on("cinema_typing", (payload: { relationshipId: any; isTyping: boolean }) => {
-      const relationshipId = getRelId(payload.relationshipId);
+    on("cinema_typing", async (payload: { relationshipId: any; isTyping: boolean }) => {
+      const relationshipId = await myCoupleId();
       if (!relationshipId) return;
       socket.to(`cinema:${relationshipId}`).emit("cinema_typing_status", {
         isTyping: payload.isTyping,
@@ -263,8 +328,8 @@ const getRelId = (rel: any): string => {
       });
     });
 
-    socket.on("cinema_reaction", (payload: { relationshipId: any; emoji: string }) => {
-      const relationshipId = getRelId(payload.relationshipId);
+    on("cinema_reaction", async (payload: { relationshipId: any; emoji: string }) => {
+      const relationshipId = await myCoupleId();
       const { emoji } = payload;
       if (!relationshipId) return;
 
@@ -274,8 +339,8 @@ const getRelId = (rel: any): string => {
       });
     });
 
-    socket.on("cinema_start_show", (payload: { relationshipId: any }) => {
-      const relationshipId = getRelId(payload.relationshipId);
+    on("cinema_start_show", async (payload: { relationshipId: any }) => {
+      const relationshipId = await myCoupleId();
       if (!relationshipId) return;
 
       const session = activeCinemaSessions.get(relationshipId);
@@ -285,8 +350,8 @@ const getRelId = (rel: any): string => {
       }
     });
 
-    socket.on("cinema_select_movie", (payload: { relationshipId: any; movieId: string; movieTitle: string; movieType: string; watchLink?: string }) => {
-      const relationshipId = getRelId(payload.relationshipId);
+    on("cinema_select_movie", async (payload: { relationshipId: any; movieId: string; movieTitle: string; movieType: string; watchLink?: string }) => {
+      const relationshipId = await myCoupleId();
       if (!relationshipId) return;
 
       const session = activeCinemaSessions.get(relationshipId);
@@ -305,8 +370,8 @@ const getRelId = (rel: any): string => {
     });
 
     // Source change mid-show — only updates watchLink, preserves show state
-    socket.on("cinema_change_source", (payload: { relationshipId: any; watchLink: string; sourceKey: string }) => {
-      const relationshipId = getRelId(payload.relationshipId);
+    on("cinema_change_source", async (payload: { relationshipId: any; watchLink: string; sourceKey: string }) => {
+      const relationshipId = await myCoupleId();
       if (!relationshipId) return;
 
       const session = activeCinemaSessions.get(relationshipId);
@@ -319,8 +384,8 @@ const getRelId = (rel: any): string => {
       }
     });
 
-    socket.on("cinema_change_server", (payload: { relationshipId: any; server: string }) => {
-      const relationshipId = getRelId(payload.relationshipId);
+    on("cinema_change_server", async (payload: { relationshipId: any; server: string }) => {
+      const relationshipId = await myCoupleId();
       if (!relationshipId) return;
 
       const session = activeCinemaSessions.get(relationshipId);
@@ -331,8 +396,8 @@ const getRelId = (rel: any): string => {
       }
     });
 
-    socket.on("cinema_ready_toggle", (payload: { relationshipId: any; ready: boolean }) => {
-      const relationshipId = getRelId(payload.relationshipId);
+    on("cinema_ready_toggle", async (payload: { relationshipId: any; ready: boolean }) => {
+      const relationshipId = await myCoupleId();
       if (!relationshipId) return;
 
       const session = activeCinemaSessions.get(relationshipId);
@@ -357,41 +422,41 @@ const getRelId = (rel: any): string => {
       }
     });
 
-    socket.on("cinema_dim_lights", (payload: { relationshipId: any; dimmed: boolean }) => {
-      const relationshipId = getRelId(payload.relationshipId);
+    on("cinema_dim_lights", async (payload: { relationshipId: any; dimmed: boolean }) => {
+      const relationshipId = await myCoupleId();
       const { dimmed } = payload;
       if (!relationshipId) return;
       socket.to(`cinema:${relationshipId}`).emit("cinema_dim_lights_changed", { dimmed, userId });
     });
 
-    socket.on("cinema_throw_popcorn", (payload: { relationshipId: any }) => {
-      const relationshipId = getRelId(payload.relationshipId);
+    on("cinema_throw_popcorn", async (payload: { relationshipId: any }) => {
+      const relationshipId = await myCoupleId();
       if (!relationshipId) return;
       socket.to(`cinema:${relationshipId}`).emit("cinema_popcorn_thrown", { userId });
     });
 
-    socket.on("cinema_send_cuddle", (payload: { relationshipId: any; senderName: string }) => {
-      const relationshipId = getRelId(payload.relationshipId);
-      const { senderName } = payload;
+    on("cinema_send_cuddle", async () => {
+      const relationshipId = await myCoupleId();
       if (!relationshipId) return;
+      const senderName = await nameOf(userId);
       socket.to(`cinema:${relationshipId}`).emit("cinema_cuddle_received", { senderName, userId });
     });
 
-    socket.on("cinema_sync_snacks", (payload: { relationshipId: any; snacks: Record<string, boolean> }) => {
-      const relationshipId = getRelId(payload.relationshipId);
+    on("cinema_sync_snacks", async (payload: { relationshipId: any; snacks: Record<string, boolean> }) => {
+      const relationshipId = await myCoupleId();
       const { snacks } = payload;
       if (!relationshipId) return;
       socket.to(`cinema:${relationshipId}`).emit("cinema_snacks_synced", { snacks, userId });
     });
 
-    socket.on("cinema_sync_language", (payload: { relationshipId: any; subtitleLang: string; audioLang: string }) => {
-      const relationshipId = getRelId(payload.relationshipId);
+    on("cinema_sync_language", async (payload: { relationshipId: any; subtitleLang: string; audioLang: string }) => {
+      const relationshipId = await myCoupleId();
       const { subtitleLang, audioLang } = payload;
       if (!relationshipId) return;
       socket.to(`cinema:${relationshipId}`).emit("cinema_language_synced", { subtitleLang, audioLang, userId });
     });
 
-    socket.on("extension_url_change", async (payload: { url: string }) => {
+    on("extension_url_change", async (payload: { url: string }) => {
       try {
         const user = await User.findById(userId);
         if (user && user.partnerId) {
@@ -402,7 +467,7 @@ const getRelId = (rel: any): string => {
       }
     });
 
-    socket.on("extension_video_control", async (payload: { action: string; time: number; language?: string }) => {
+    on("extension_video_control", async (payload: { action: string; time: number; language?: string }) => {
       try {
         console.log("Server: Received extension_video_control:", payload, "from userId:", userId);
         const user = await User.findById(userId);
@@ -419,23 +484,25 @@ const getRelId = (rel: any): string => {
       }
     });
 
-    socket.on("cinema_resolve_link_response", async (payload: { movieId: string; watchLink: string }) => {
+    on("cinema_resolve_link_response", async (payload: { movieId: string; watchLink: string }) => {
       try {
         console.log("Server: Received resolved watchLink from extension:", payload);
-        const movie = await Movie.findById(payload.movieId);
+        const user = await User.findById(userId);
+        if (!user) return;
+        const movie = await Movie.findOne({
+          _id: payload.movieId,
+          $or: [{ relationshipId: user.relationshipId || user._id }, { userId: user._id }],
+        });
         if (movie) {
           movie.watchLink = payload.watchLink;
           await movie.save();
           console.log(`Server: Saved watchLink for movie "${movie.title}": ${payload.watchLink}`);
-          
-          const user = await User.findById(userId);
-          if (user) {
-            const relationshipId = getRelId(user.relationshipId);
-            let session = activeCinemaSessions.get(relationshipId);
-            if (session && session.movieId === payload.movieId) {
-              session.watchLink = payload.watchLink;
-              io?.to(`cinema:${relationshipId}`).emit("cinema_session_state", session);
-            }
+
+          const relationshipId = getRelId(user.relationshipId);
+          const session = activeCinemaSessions.get(relationshipId);
+          if (session && session.movieId === payload.movieId) {
+            session.watchLink = payload.watchLink;
+            io?.to(`cinema:${relationshipId}`).emit("cinema_session_state", session);
           }
           
           // Also emit general movie_updated to reload watchlist
@@ -450,8 +517,8 @@ const getRelId = (rel: any): string => {
       }
     });
 
-    socket.on("leave_cinema", async (payload: { relationshipId: any }) => {
-      const relationshipId = getRelId(payload.relationshipId);
+    on("leave_cinema", async (payload: { relationshipId: any }) => {
+      const relationshipId = await myCoupleId();
       if (!relationshipId) return;
 
       await socket.leave(`cinema:${relationshipId}`);
@@ -460,10 +527,12 @@ const getRelId = (rel: any): string => {
     });
 
     socket.on("disconnect", () => {
-      const relId = (socket as any).relationshipId as string;
-      if (relId) {
-        updateCinemaRoomParticipants(relId);
-        socket.to(`cinema:${relId}`).emit("partner_left_cinema", { userId });
+      if (joinedId) {
+        updateCinemaRoomParticipants(joinedId);
+        socket.to(`cinema:${joinedId}`).emit("partner_left_cinema", { userId });
+      }
+      if (!isOnline(userId)) {
+        void announcePresence(userId);
       }
     });
   });
@@ -483,6 +552,11 @@ export function emitToUser(userId: string, event: string, payload: unknown): voi
   } catch (err) {
     console.warn("emitToUser failed:", err);
   }
+}
+
+/** Drop every live connection a user has, e.g. after a password change. */
+export function disconnectUser(userId: string): void {
+  io?.in(userRoom(userId)).disconnectSockets(true);
 }
 
 export function getIO(): SocketServer | null {

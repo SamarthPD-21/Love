@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { KeyRound, Loader2, Copy, Check, LifeBuoy } from "lucide-react";
-import { changePassword, createPartnerResetCode } from "@/lib/auth";
+import { changePassword, createPartnerResetCode, requestPasswordReset } from "@/lib/auth";
+import { useAuthStore } from "@/stores/useAuthStore";
 import { useToastStore } from "@/stores/useToastStore";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -28,6 +29,9 @@ export function SecuritySettings({
   const [confirmPassword, setConfirmPassword] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const email = useAuthStore((s) => s.user?.email);
+  const [sendingLink, setSendingLink] = useState(false);
+  const [linkNotice, setLinkNotice] = useState("");
 
   const [resetCode, setResetCode] = useState<{ code: string; partnerEmail: string; expiresAt: string } | null>(null);
   const [generating, setGenerating] = useState(false);
@@ -47,11 +51,26 @@ export function SecuritySettings({
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-      showToast("Password updated!", "success");
+      showToast("Password updated! Other devices are signed out.", "success");
     } catch (err: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
       setError(err.response?.data?.error || "Failed to update password");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleForgotCurrent = async () => {
+    if (!email) return;
+    setError("");
+    setLinkNotice("");
+    setSendingLink(true);
+    try {
+      await requestPasswordReset(email);
+      setLinkNotice(`A reset link is on its way to ${email}. It works once, for 30 minutes.`);
+    } catch (err: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
+      setError(err.response?.data?.error || "Couldn't send the reset email");
+    } finally {
+      setSendingLink(false);
     }
   };
 
@@ -124,6 +143,20 @@ export function SecuritySettings({
               "Update Password"
             )}
           </button>
+
+          <button
+            type="button"
+            onClick={handleForgotCurrent}
+            disabled={sendingLink || !email}
+            className="w-full py-2 text-xs font-semibold text-muted-foreground hover:text-primary disabled:opacity-60 transition-colors cursor-pointer"
+          >
+            {sendingLink ? "Sending..." : "Forgot your current password? Email me a link"}
+          </button>
+          {linkNotice && (
+            <p role="status" className="text-xs text-foreground text-center">
+              {linkNotice}
+            </p>
+          )}
         </form>
       </div>
 

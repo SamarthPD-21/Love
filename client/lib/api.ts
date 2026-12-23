@@ -26,6 +26,10 @@ api.interceptors.response.use(
   (error) => {
     const isAuthRoute = error.config?.url?.includes("/auth/");
     if (error.response?.status === 401 && !isAuthRoute && typeof window !== "undefined") {
+      // A request sent just before the token was replaced says nothing about the new one.
+      const token = localStorage.getItem("home-token");
+      const sent = error.config?.headers?.Authorization;
+      if (token && sent && sent !== `Bearer ${token}`) return Promise.reject(error);
       localStorage.removeItem("home-token");
       localStorage.removeItem("home-user");
       window.location.href = "/login";
