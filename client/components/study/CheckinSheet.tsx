@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Sheet } from "@/components/ui/Sheet";
 import { errorText, useSaveCheckin, type Checkin } from "@/lib/study";
+import { Fields } from "./Fields";
 import { button, field, label, meta, primaryButton } from "./styles";
 
 const SCALES = [
@@ -40,12 +41,12 @@ export function CheckinSheet({
   const [form, setForm] = useState(was);
   const save = useSaveCheckin(date);
   const set = (patch: Partial<typeof was>) => setForm((old) => ({ ...old, ...patch }));
+  // The field reads as empty when what is in it is not a number: that is not a request to clear it.
+  const [junk, setJunk] = useState(false);
   // Only what changed here is sent, so words saved from another device survive.
-  const changed = (Object.keys(was) as (keyof typeof was)[]).filter(
-    (key) => form[key] !== was[key] && !(key === "hours" && form.hours === ""),
-  );
-  const hours = Number(form.hours);
-  const badHours = form.hours !== "" && !(hours >= 0 && hours <= 24);
+  const changed = (Object.keys(was) as (keyof typeof was)[]).filter((key) => form[key] !== was[key]);
+  const hours = form.hours === "" ? null : Number(form.hours);
+  const badHours = junk || (hours !== null && !(hours >= 0 && hours <= 24));
   const suggestion = Math.min(24, Math.round(((focusMinutes || doneMinutes) / 60) * 4) / 4);
 
   function submit(e: React.FormEvent) {
@@ -58,7 +59,8 @@ export function CheckinSheet({
 
   return (
     <Sheet title={title} onClose={onClose}>
-      <form onSubmit={submit} noValidate className="space-y-4">
+      <form onSubmit={submit} noValidate>
+        <Fields saving={save.isPending} className="space-y-4">
         <p className={meta}>
           {partner ? `Only you can see this. ${partner} sees that you checked in.` : "Only you can see this."}
         </p>
@@ -82,9 +84,9 @@ export function CheckinSheet({
           <div className="flex flex-wrap items-center gap-2">
             <input id="checkin-hours" type="number" inputMode="decimal" min={0} max={24} step="any"
               className={`${field} w-28!`} value={form.hours} aria-invalid={badHours}
-              onChange={(e) => set({ hours: e.target.value })} />
+              onChange={(e) => { setJunk(e.target.validity.badInput); set({ hours: e.target.value }); }} />
             {suggestion > 0 && form.hours !== String(suggestion) ? (
-              <button type="button" className={button} onClick={() => set({ hours: String(suggestion) })}>
+              <button type="button" className={button} onClick={() => { setJunk(false); set({ hours: String(suggestion) }); }}>
                 Use {suggestion} h from {focusMinutes ? "focus time" : "finished tasks"}
               </button>
             ) : null}
@@ -109,6 +111,7 @@ export function CheckinSheet({
             {save.isPending ? "Saving…" : "Save check-in"}
           </button>
         </div>
+        </Fields>
       </form>
     </Sheet>
   );

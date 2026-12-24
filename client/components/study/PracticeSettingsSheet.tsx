@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { errorText, useSaveHandle, useSaveTarget, type Platform, type PracticePerson, type StudyPractice } from "@/lib/study";
 import { Sheet } from "@/components/ui/Sheet";
+import { Fields } from "./Fields";
 import { field, label, meta, platformName, primaryButton } from "./styles";
 
 const PLATFORMS: Platform[] = ["leetcode", "codeforces", "codechef"];
@@ -70,7 +71,8 @@ export function PracticeSettingsSheet({ me, onClose }: { me: PracticePerson; onC
 
   return (
     <Sheet title="Accounts and daily goal" onClose={onClose}>
-      <form onSubmit={(e) => void submit(e)} className="space-y-3">
+      <form onSubmit={(e) => void submit(e)}>
+        <Fields saving={busy} className="space-y-3">
         <div>
           <label className={label} htmlFor="daily-target">Daily target (1 to 20)</label>
           <input id="daily-target" type="number" min={1} max={20} step={1} required className={field}
@@ -100,6 +102,7 @@ export function PracticeSettingsSheet({ me, onClose }: { me: PracticePerson; onC
             {busy ? "Saving…" : confirming && replaced.length > 0 ? "Delete history and save" : "Save"}
           </button>
         </div>
+        </Fields>
       </form>
     </Sheet>
   );

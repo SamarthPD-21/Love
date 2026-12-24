@@ -49,7 +49,9 @@ function useChatOnScreen() {
 
 export default function ChatView() {
   const me = useAuthStore((s) => s.user?._id);
-  const { data, error, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useMessages();
+  const {
+    data, error, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage, isFetchNextPageError,
+  } = useMessages();
   const outbox = useChatStore((s) => s.outbox);
   const showToast = useToastStore((s) => s.showToast);
   const visible = useChatOnScreen();
@@ -58,6 +60,8 @@ export default function ChatView() {
   /** The bubble on screen that must stay put while older ones load above it. */
   const anchor = useRef<{ id: string; offset: number } | null>(null);
   const newestSeen = useRef<string | null>(null);
+  /** When the newest message held was sent; null until they have loaded. */
+  const newestAt = useRef<string | null>(null);
   const [atBottom, setAtBottom] = useState(true);
   const [waiting, setWaiting] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -100,7 +104,16 @@ export default function ChatView() {
     // A delete also changes the newest one; only something later than before counts as new.
     const older = messages.slice(0, -1).some((m) => keyOf(m) === before);
     if (pinned.current || (own && older) || !before) toBottom();
-    else if (older && !own) queueMicrotask(() => setWaiting(newestKey));
+  });
+
+  // Watched apart from the above: a message of mine still waiting to be sent stays last.
+  useLayoutEffect(() => {
+    if (!data) return;
+    const before = newestAt.current;
+    newestAt.current = newest?.createdAt ?? "";
+    if (before === null || pinned.current) return;
+    const arrived = [...messages].reverse().find((m) => m.senderId !== me);
+    if (arrived && arrived.createdAt > before) queueMicrotask(() => setWaiting(keyOf(arrived)));
   });
 
   // The box changes height as the composer grows or the keyboard opens.
@@ -121,6 +134,10 @@ export default function ChatView() {
     if (first) anchor.current = { id: first.dataset.bubble!, offset: first.offsetTop - el.scrollTop };
     void fetchNextPage();
   };
+  // A live update drops a page that is on its way: ask again while the reader is still at the top.
+  useEffect(() => {
+    if (!isFetchNextPageError && !pinned.current) older();
+  });
 
   const unseen = [...messages].reverse().find((m) => m.senderId !== me && !m.seenAt)?._id;
   useEffect(() => {
@@ -195,6 +212,7 @@ export default function ChatView() {
                     mine={mine}
                     text={m.text}
                     onSelect={mine ? () => setSelected((s) => (s === m._id ? null : m._id)) : undefined}
+                    open={selected === m._id}
                   />
                   {selected === m._id && (
                     <button type="button" className={linkButton} onClick={() => remove(m._id)}>

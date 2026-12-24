@@ -106,7 +106,8 @@ router.post(
           : null;
       if (!stored) throw error;
       // An earlier try got through although its answer was lost.
-      const same = stored.title === input.title && stored.body === (input.body ?? "");
+      const same =
+        stored.title === input.title && stored.body === (input.body ?? "") && stored.pinned === (input.pinned ?? false);
       if (same) res.json({ success: true, data: noteView(stored) });
       else res.status(409).json({ error: "This note was already saved", note: noteView(stored) });
       return;

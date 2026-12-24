@@ -98,6 +98,7 @@ function GoalCard({
   const track = data.tracks.find((t) => t._id === goal.trackId);
   const steps = goal.milestones;
   const done = steps.filter((s) => s.done).length;
+  const [blocked, setBlocked] = useState(false);
   return (
     <motion.li
       layout="position"
@@ -158,13 +159,28 @@ function GoalCard({
           );
         })}
       </ul>
-      {onEdit && !goal.done ? <StepAdd goalId={goal._id} goalTitle={goal.title} /> : null}
+      {onEdit && !goal.done ? (
+        <div onInput={() => setBlocked(false)} onSubmit={() => setBlocked(false)}>
+          <StepAdd goalId={goal._id} goalTitle={goal.title} />
+        </div>
+      ) : null}
       {onFinish && !goal.done && steps.length > 0 && done === steps.length ? (
         <div role="status" className="panel-enter mt-2 flex flex-wrap items-center gap-3">
           <p className="text-base text-foreground">Every step is done.</p>
-          <button type="button" className={button} onClick={onFinish}>
+          <button type="button" className={button} onClick={(e) => {
+            // Finishing moves the card away, which would lose a step still being typed.
+            const unfinished = e.currentTarget.closest("li")?.querySelector<HTMLInputElement>('[data-unsaved="true"] input');
+            if (!unfinished) return onFinish();
+            unfinished.focus();
+            setBlocked(true);
+          }}>
             Mark goal as done
           </button>
+          {blocked ? (
+            <p role="alert" className="w-full text-sm text-destructive">
+              A step is not saved yet. Press Add or clear it, then mark the goal as done.
+            </p>
+          ) : null}
         </div>
       ) : null}
     </motion.li>

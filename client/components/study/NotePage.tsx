@@ -7,7 +7,7 @@ import api from "@/lib/api";
 import { LoadError, Loading, StaleNote } from "@/components/ui/States";
 import { errorText } from "@/lib/study";
 import {
-  currentIn, isDirty, keepDraft, NOTE_BODY, NOTE_TITLE, noteKey, notesKey, readDraft, statusOf, useNote,
+  currentIn, draftSlot, isDirty, NOTE_BODY, NOTE_TITLE, noteKey, noteOf, notesKey, statusOf, useNote,
   type Draft, type Note, type OneNote,
 } from "@/lib/notes";
 import { ConfirmDelete } from "./ConfirmDelete";
@@ -39,14 +39,16 @@ function Body({ text }: { text: string }) {
   );
 }
 
-export function NotePage({ id }: { id: string }) {
+export function NotePage({ id: asked }: { id: string }) {
+  const id = noteOf(asked);
+  const [slot] = useState(() => draftSlot(asked));
   const client = useQueryClient();
   // Not asked for while my own delete is on its way, which would only find it gone.
   const [removing, setRemoving] = useState(false);
   const query = useNote(id, !removing);
   const note = query.data?.note;
   const [draft, setDraft] = useState<Draft | null>(
-    () => readDraft(id) ?? (id === "new" ? { title: "", body: "", base: null } : null),
+    () => slot.first ?? (id === "new" ? { title: "", body: "", base: null } : null),
   );
   const [conflict, setConflict] = useState<Note | null>(null);
   const [deleted, setDeleted] = useState(false);
@@ -59,6 +61,14 @@ export function NotePage({ id }: { id: string }) {
   const text = useRef<HTMLTextAreaElement>(null);
   const editButton = useRef<HTMLButtonElement>(null);
   const closed = useRef(false);
+
+  /** Puts this editor's own draft in the address, so a refresh opens exactly it. */
+  const place = () => {
+    const at = new URLSearchParams(window.location.search).get("note");
+    if (at && at !== slot.mine && noteOf(at) === id) replace(noteUrl(slot.mine));
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => slot.hold(place), [slot]);
 
   const editing = draft !== null;
   const gone = id !== "new" && (deleted || statusOf(query.error) === 404);
@@ -82,9 +92,12 @@ export function NotePage({ id }: { id: string }) {
 
   function change(patch: Partial<Draft>) {
     const next = { ...draft!, ...patch };
+    const kept = slot.keep(next);
+    setUnkept(!kept);
+    if (!isDirty(next)) replace(noteUrl(id));
+    else if (kept) place();
     setDraft(next);
     setLeaving(null);
-    setUnkept(!keepDraft(id, next));
   }
 
   const remember = (saved: Note) => {
@@ -94,19 +107,20 @@ export function NotePage({ id }: { id: string }) {
 
   /** Ends the edit; what was typed is no longer kept. */
   function done() {
-    keepDraft(id, null);
+    slot.end();
     closed.current = true;
     setConflict(null);
     setProblem(null);
     setLeaving(null);
-    if (id === "new" || gone) replace(NOTES_URL);
-    else setDraft(null);
+    if (id === "new" || gone) return replace(NOTES_URL);
+    setDraft(null);
+    replace(noteUrl(id));
   }
 
   function saved(result: Note) {
     remember(result);
     if (result._id === id) return done();
-    keepDraft(id, null);
+    slot.end();
     replace(noteUrl(result._id));
   }
 
@@ -203,6 +217,18 @@ export function NotePage({ id }: { id: string }) {
     </Jump>
   );
 
+  if (slot.missing) {
+    return (
+      <div className="space-y-3">
+        {back}
+        <div role="status" className={card}>
+          <h2 ref={title} tabIndex={-1} className={`${heading} focus:outline-none!`}>That draft is no longer here</h2>
+          <p className={meta}>It may have been saved or discarded somewhere else.</p>
+        </div>
+      </div>
+    );
+  }
+
   if (!editing) {
     if (!note || !names || gone) {
       return (
@@ -244,7 +270,8 @@ export function NotePage({ id }: { id: string }) {
             <button type="button" className={button} disabled={busy} onClick={() => void pin()}>
               {note.pinned ? "Unpin" : "Pin"}
             </button>
-            <ConfirmDelete what="note" busy={busy} onDelete={() => void remove()} />
+            {/* A newer version cancels an open confirmation: it was asked about the older text. */}
+            <ConfirmDelete key={note.version} what="note" busy={busy} onDelete={() => void remove()} />
           </div>
         </article>
       </div>
@@ -265,7 +292,11 @@ export function NotePage({ id }: { id: string }) {
         {moved ? `${note.updatedBy === names!.me._id ? "You" : them} changed this note${note.updatedBy === names!.me._id ? " elsewhere" : ""}.` : ""}
       </p>
       <div className={theirs && !gone ? "grid gap-3 lg:grid-cols-2" : ""}>
-        <form noValidate className={`${card} space-y-3`} onSubmit={(e) => { e.preventDefault(); void save(theirs?.version); }}>
+        <form noValidate className={`${card} space-y-3`} onSubmit={(e) => {
+          e.preventDefault();
+          // With their version on screen, only "Use mine" may replace it.
+          if (!theirs || gone) void save();
+        }}>
           {theirs && !gone ? <h3 className="text-base font-semibold text-foreground">Yours</h3> : null}
           <div>
             <label className={label} htmlFor="note-title-field">Title</label>
@@ -308,7 +339,8 @@ export function NotePage({ id }: { id: string }) {
           <section aria-labelledby="note-theirs" className={`${card} space-y-3 border-primary!`}>
             <div role="alert">
               <h3 id="note-theirs" className="text-base font-semibold text-foreground">
-                {theirs.updatedBy === names!.me._id ? "You saved this note elsewhere first" : `${them} saved this note first`}
+                {!names ? "This note was saved somewhere else first"
+                  : theirs.updatedBy === names.me._id ? "You saved this note elsewhere first" : `${them} saved this note first`}
               </h3>
               <p className={meta}>Nothing of yours is lost. Their version · {formatMoment(theirs.updatedAt)}</p>
             </div>

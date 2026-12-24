@@ -29,8 +29,17 @@ export function FocusPill({ uid }: { uid: string }) {
 
   useEffect(() => {
     if (!timer || timer.since === null || timer.goal === null) return;
-    const check = () => {
+    const ring = () => {
       if (settleFocus(uid)) playSound("chime");
+    };
+    // Held a moment, so a second tab whose alarm fires at the same time stays quiet.
+    const check = () => {
+      if (!navigator.locks) return ring();
+      void navigator.locks.request(`love.focus.${uid}`, { ifAvailable: true }, async (lock) => {
+        if (!lock || !isUp(timer)) return;
+        ring();
+        await new Promise((done) => setTimeout(done, 2000));
+      });
     };
     const left = timer.goal * 1000 - timer.banked - (Date.now() - timer.since);
     const alarm = setTimeout(check, Math.max(0, left) + 50);

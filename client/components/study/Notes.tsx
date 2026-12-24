@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { ChevronLeft, Pin } from "lucide-react";
 import { LoadError, Loading, StaleNote } from "@/components/ui/States";
 import { errorText } from "@/lib/study";
-import { drafts, useNotes, type NoteList, type NoteSummary } from "@/lib/notes";
+import { drafts, noteOf, useNotes, type NoteList, type NoteSummary } from "@/lib/notes";
 import { button, card, field, formatMoment, heading, label, linkButton, meta } from "./styles";
 
 export const NOTES_URL = "/study?tab=week&notes=all";
@@ -65,7 +65,7 @@ function Row({ note, data, unsaved }: { note: NoteSummary; data: NoteList; unsav
 function LooseDrafts({ kept }: { kept: { id: string; title: string }[] }) {
   return kept.map((draft) => (
     <li key={draft.id}>
-      <Jump href={noteUrl(draft.id)} className={rowStyle}>
+      <Jump href={noteUrl(draft.id.includes("~") ? draft.id : `${draft.id}~`)} className={rowStyle}>
         <span className="block break-words text-base text-foreground">{draft.title || "Untitled note"}</span>
         <span className="block text-sm font-semibold text-primary">Unsaved draft</span>
       </Jump>
@@ -77,7 +77,7 @@ function List({ data, notes, searching }: { data: NoteList; notes: NoteSummary[]
   const kept = drafts();
   const listed = new Set(data.notes.map((n) => n._id));
   const all = data.notes.length === data.total;
-  const loose = searching || !data.joined ? [] : kept.filter((d) => d.id === "new" || (all && !listed.has(d.id)));
+  const loose = searching || !data.joined ? [] : kept.filter((d) => noteOf(d.id) === "new" || (all && !listed.has(noteOf(d.id))));
   if (!notes.length && !loose.length) {
     return (
       <p className="py-2 text-base text-muted-foreground">
@@ -89,7 +89,7 @@ function List({ data, notes, searching }: { data: NoteList; notes: NoteSummary[]
     <ul className="divide-y divide-border">
       <LooseDrafts kept={loose} />
       {notes.map((note) => (
-        <Row key={note._id} note={note} data={data} unsaved={kept.some((d) => d.id === note._id)} />
+        <Row key={note._id} note={note} data={data} unsaved={kept.some((d) => noteOf(d.id) === note._id)} />
       ))}
     </ul>
   );
@@ -154,7 +154,7 @@ export function AllNotes() {
           <h2 id="all-notes" ref={title} tabIndex={-1} className={`${heading} focus:outline-none!`}>All notes</h2>
           {data?.joined ? <Add /> : null}
         </div>
-        {data && (data.total > SEARCH_AFTER || typed) ? (
+        {typed || q || (data && data.total > SEARCH_AFTER) ? (
           <div className="mt-2">
             <label className={label} htmlFor="note-search">Search titles and text</label>
             <input id="note-search" type="search" className={field} value={typed} maxLength={200}

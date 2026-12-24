@@ -14,7 +14,7 @@ import { isMember } from "../../services/couple";
 import { addDays, daySchema, isEvening, mondayOf, studyClock, studyToday, weekdayOf } from "../../services/studyDay";
 import { deadlineView, goalView, home } from "./goals";
 import {
-  Refusal, announce, checkinView, handle, notFound, objectId, parse, parseChange, people, recordId,
+  Refusal, announce, checkinView, dropLostTrack, handle, notFound, objectId, parse, parseChange, people, recordId,
   requireTrack, text, tracksOf,
 } from "./today";
 import { focusMinutes } from "../../services/studyFocus";
@@ -31,7 +31,7 @@ const checkinChange = z
   .object({
     energy: z.number().int().min(1).max(5),
     mood: z.number().int().min(1).max(5),
-    hours: z.number().min(0).max(24),
+    hours: z.number().min(0).max(24).nullable(),
     wins: prose(2000),
     blockers: prose(2000),
     tomorrow: prose(2000),
@@ -184,6 +184,7 @@ router.post(
     inOrder(input);
     await requireTrack(me._id, input.trackId);
     const record = await StudyBlock.create({ ...input, relationshipId: me.relationshipId, userId: me._id });
+    await dropLostTrack(StudyBlock, record);
     announce(me, partner, "week");
     res.status(201).json({ success: true, data: blockView(record, me) });
   })
@@ -217,6 +218,7 @@ router.patch(
       }
       throw endFirst();
     }
+    await dropLostTrack(StudyBlock, record);
     announce(me, partner, "week");
     res.json({ success: true, data: blockView(record, me) });
   })

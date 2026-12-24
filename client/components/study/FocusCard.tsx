@@ -114,7 +114,7 @@ function Clock({ timer }: { timer: FocusTimer }) {
   );
 }
 
-function Running({ uid, timer, about }: { uid: string; timer: FocusTimer; about: string }) {
+function Running({ uid, timer, about, today }: { uid: string; timer: FocusTimer; about: string; today: string }) {
   const { problem } = useSaveState(uid, "pending");
   const paused = timer.since === null;
   const up = paused && isUp(timer);
@@ -139,9 +139,9 @@ function Running({ uid, timer, about }: { uid: string; timer: FocusTimer; about:
           <>
             {up ? (
               <button type="button" className={primaryButton} onClick={then(() => {
-                const { date, trackId, taskId } = timer;
+                const { trackId, taskId } = timer;
                 discardFocus(uid);
-                startFocus(uid, { date, trackId, taskId, goal: ROUND.focus * 60, round: next });
+                startFocus(uid, { date: today, trackId, taskId, goal: ROUND.focus * 60, round: next });
               })}>
                 Start round {next}
               </button>
@@ -275,6 +275,7 @@ function ByHandSheet({ uid, day, onClose }: { uid: string; day: StudyToday; onCl
   const [minutes, setMinutes] = useState("25");
   const [trackId, setTrackId] = useState("");
   const [note, setNote] = useState("");
+  const [taken, setTaken] = useState(false);
   const count = Number(minutes);
   const badMinutes = !(Number.isInteger(count) && count >= 1 && count <= 1440);
   const badDate = !date || date > day.today;
@@ -284,8 +285,9 @@ function ByHandSheet({ uid, day, onClose }: { uid: string; day: StudyToday; onCl
         e.preventDefault();
         if (badMinutes || badDate) return;
         // The card shows it saving, and keeps it if that fails.
-        void addByHand(uid, { date, minutes: count, trackId: trackId || null, taskId: null, note: note.trim() });
-        onClose();
+        const entry = { date, minutes: count, trackId: trackId || null, taskId: null, note: note.trim() };
+        if (addByHand(uid, entry)) onClose();
+        else setTaken(true);
       }}>
         <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
           <div>
@@ -313,6 +315,12 @@ function ByHandSheet({ uid, day, onClose }: { uid: string; day: StudyToday; onCl
         </div>
         {badDate ? <p role="alert" className="text-sm text-destructive">Pick today or an earlier day.</p> : null}
         {badMinutes ? <p role="alert" className="text-sm text-destructive">Minutes: a whole number from 1 to 1440.</p> : null}
+        {taken ? (
+          <p role="alert" className="text-sm text-destructive">
+            Not added: time added earlier is still waiting to be saved. Yours is still here. Try again in a moment,
+            or retry or discard the earlier one on the Focus card.
+          </p>
+        ) : null}
         <div className="flex justify-end">
           <button type="submit" className={primaryButton} disabled={badMinutes || badDate}>Add</button>
         </div>
@@ -372,7 +380,7 @@ export function FocusCard({ uid, day }: { uid: string; day: StudyToday }) {
         {day.me.focusMinutes ? <p className={meta}>{focusText(day.me.focusMinutes)} today</p> : null}
       </div>
       {pending ? <UnsavedEntry uid={uid} slot="pending" entry={pending} />
-        : timer ? <Running uid={uid} timer={timer} about={about} />
+        : timer ? <Running uid={uid} timer={timer} about={about} today={day.today} />
         : offer ? <RoundOffer uid={uid} offer={offer} today={day.today} />
         : <StartForm uid={uid} day={day} />}
       {manual ? <UnsavedEntry uid={uid} slot="manual" entry={manual} /> : null}

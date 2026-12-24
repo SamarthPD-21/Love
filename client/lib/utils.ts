@@ -92,7 +92,7 @@ export function getDailySubGreeting(): string {
  * Helper to safely extract the relationship ID string.
  * Handles both plain strings and populated Relationship objects.
  */
-export function getRelationshipId(rel: any): string {
+export function getRelationshipId(rel: string | { _id?: string; id?: string } | null | undefined): string {
   if (!rel) return "";
   return typeof rel === "object" ? (rel._id || rel.id || "") : rel;
 }

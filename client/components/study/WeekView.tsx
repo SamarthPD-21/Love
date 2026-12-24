@@ -14,6 +14,7 @@ import {
 import { focusText } from "@/lib/focus";
 import { CheckinSheet } from "./CheckinSheet";
 import { EntryList } from "./FocusCard";
+import { noteOf } from "@/lib/notes";
 import { NotePage } from "./NotePage";
 import { AllNotes, NotesSection } from "./Notes";
 import { BlockSheet, ClassSheet } from "./PlanSheets";
@@ -31,7 +32,7 @@ type Item = {
   href?: string;
   open?: () => void;
 };
-type Editing = { block?: Block } | { slot?: ClassSlot; weekday: number } | { checkin: string } | { focus: string };
+type Editing = { block?: Block } | { slot?: ClassSlot; weekday: number } | { checkin: WeekDay } | { focus: string };
 
 const long = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 const short = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
@@ -140,7 +141,7 @@ function CheckinLine({ day, data, edit }: { day: WeekDay; data: StudyWeek; edit:
       {open ? (
         <button type="button" className={`${linkButton} justify-start! px-0!`}
           aria-label={`${day.checkin ? "View check-in" : "Check in"} for ${long.format(noon(day.date))}`}
-          onClick={() => edit({ checkin: day.date })}>
+          onClick={() => edit({ checkin: day })}>
           {day.checkin ? "View check-in" : "Check in"}
         </button>
       ) : null}
@@ -245,7 +246,8 @@ function Recap({ data }: { data: StudyWeek }) {
 export function WeekView() {
   const params = useSearchParams();
   const note = params.get("note");
-  if (note) return <NotePage key={note} id={note} />;
+  // Keyed by the note alone: an editor adds its own draft's name to the address as you type.
+  if (note) return <NotePage key={noteOf(note)} id={note} />;
   return params.get("notes") === "all" ? <AllNotes /> : <WeekPlan />;
 }
 
@@ -271,7 +273,6 @@ function WeekPlan() {
     window.history.pushState(null, "", `/study?tab=week${from ? `&from=${from}` : ""}`);
   const lists = data.days.map((d) => itemsOf(d, data, setEditing));
   const items = lists[weekday - 1];
-  const editDay = editing && "checkin" in editing ? inWeek(editing.checkin) : undefined;
   const nothing = lists.every((list) => list.length === 0);
   const range = `${formatDay(data.from)} – ${formatDay(addDays(data.from, 6))} ${addDays(data.from, 6).slice(0, 4)}`;
   const close = () => setEditing(null);
@@ -356,10 +357,11 @@ function WeekPlan() {
         <Recap data={data} />
       </div>
 
-      {editing && "checkin" in editing && editDay ? (
-        <CheckinSheet key={editDay.date} date={editDay.date} title={`Check-in, ${formatDay(editDay.date)}`}
-          checkin={editDay.checkin} doneMinutes={editDay.tasks.me.doneMinutes}
-          focusMinutes={editDay.focus.me}
+      {/* The day as it was when opened: a new week on screen must not take the sheet away. */}
+      {editing && "checkin" in editing ? (
+        <CheckinSheet date={editing.checkin.date} title={`Check-in, ${formatDay(editing.checkin.date)}`}
+          checkin={editing.checkin.checkin} doneMinutes={editing.checkin.tasks.me.doneMinutes}
+          focusMinutes={editing.checkin.focus.me}
           partner={data.partner?.name ?? null} onClose={close} />
       ) : null}
       {editing && "weekday" in editing ? (

@@ -1,4 +1,5 @@
 import { Server as SocketServer, Socket } from "socket.io";
+import jwt from "jsonwebtoken";
 import { Server as HttpServer } from "http";
 import { User } from "./models/User";
 import { Movie } from "./models/Movie";
@@ -29,6 +30,11 @@ export function initSockets(server: HttpServer): SocketServer {
     },
   });
 
+  // A password reset from outside this process can only be seen by looking.
+  const recheck = setInterval(() => void revalidateSessions(), 60_000);
+  recheck.unref();
+  server.on("close", () => clearInterval(recheck));
+
   // Auth middleware — same session check as the REST API.
   io.use(async (socket: Socket, next) => {
     try {
@@ -53,6 +59,9 @@ export function initSockets(server: HttpServer): SocketServer {
         return next(new Error("Invalid or expired token"));
       }
       (socket as any).userId = userId;
+      socket.data.userId = userId;
+      // Verified just above; kept to notice when the account moves past it.
+      socket.data.tokenVersion = (jwt.decode(token) as { tokenVersion?: number }).tokenVersion ?? 0;
       next();
     } catch (err) {
       console.error("Socket session check error:", err);
@@ -466,14 +475,6 @@ const announcePresence = async (userId: string): Promise<void> => {
       socket.to(`cinema:${relationshipId}`).emit("cinema_language_synced", { subtitleLang, audioLang, userId });
     });
 
-    on("extension_url_change", async (payload: { url: string }) => {
-      try {
-        await tellPartner(userId, "extension_url_changed", { url: payload.url });
-      } catch (err) {
-        console.error("extension_url_change error:", err);
-      }
-    });
-
     on("extension_video_control", async (payload: { action: string; time: number; language?: string }) => {
       try {
         console.log("Server: Received extension_video_control:", payload, "from userId:", userId);
@@ -566,6 +567,23 @@ export function emitToUser(userId: string, event: string, payload: unknown): voi
 export function chatIsOpen(userId: string): boolean {
   const ids = io?.sockets.adapter.rooms.get(userRoom(userId)) ?? [];
   return [...ids].some((id) => io?.sockets.sockets.get(id)?.data.chatOpen);
+}
+
+/** Disconnects sockets whose account is gone or whose token predates a password change. */
+export async function revalidateSessions(): Promise<void> {
+  const sockets = [...(io?.sockets.sockets.values() ?? [])];
+  if (!sockets.length) return;
+  try {
+    const users = await User.find({ _id: { $in: sockets.map((socket) => socket.data.userId) } })
+      .select("tokenVersion")
+      .lean();
+    const versions = new Map(users.map((user) => [String(user._id), user.tokenVersion ?? 0]));
+    for (const socket of sockets) {
+      if (versions.get(socket.data.userId) !== socket.data.tokenVersion) socket.disconnect(true);
+    }
+  } catch (error) {
+    console.error("Socket session recheck error:", error);
+  }
 }
 
 /** Drop every live connection a user has, e.g. after a password change. */

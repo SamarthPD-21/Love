@@ -35,6 +35,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   setUser: (user) => {
+    // An answer that arrives after someone else signed in belongs to nobody here.
+    if (get().user?._id !== user._id || accountOf(getStoredToken()) !== user._id) return;
     if (typeof window !== "undefined") {
       localStorage.setItem("home-user", JSON.stringify(user));
     }
@@ -49,9 +51,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   initialize: () => {
     const user = getStoredUser();
     const token = getStoredToken();
-    if (user && token) {
+    if (user && token && accountOf(token) === user._id) {
       set({ user, token, isAuthenticated: true, isLoading: false });
     } else {
+      // A stored user from another account is not trusted: sign out, so the next sign-in starts clean.
+      if (user && token) endSession();
       set({ isLoading: false });
     }
   },

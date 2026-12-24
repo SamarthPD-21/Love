@@ -231,7 +231,7 @@ export function useDeleteFocus() {
 export const useSaveTrack = () =>
   useStudyMutation(
     "today",
-    ({ id, ...input }: TrackInput & { id?: string }) =>
+    ({ id, ...input }: Partial<TrackInput> & { id?: string }) =>
       id ? api.patch(`/study/tracks/${id}`, input) : api.post("/study/tracks", input),
     "Couldn't save the track.",
   );

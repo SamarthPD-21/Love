@@ -14,6 +14,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { ROUND, startFocus, useFocusStore } from "@/lib/focus";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { FOCUS_ID } from "./FocusCard";
+import { Fields } from "./Fields";
 import { button, checkbox, field, label, primaryButton, trackLabel } from "./styles";
 
 export function TaskEditSheet({
@@ -47,6 +48,10 @@ export function TaskEditSheet({
   const tooLate = task.done && date > today && date !== task.date;
   // Earlier days are not shown anywhere, so a task can only keep one, not move to one.
   const tooEarly = date < today && date !== task.date;
+  const edited =
+    title.trim() !== task.title || date !== task.date || minutes !== String(task.estMinutes) ||
+    priority !== task.priority || (trackId || null) !== task.trackId || (!task.done && pinned !== task.pinned);
+  const [blocked, setBlocked] = useState(false);
 
   function save(e: React.FormEvent) {
     e.preventDefault();
@@ -70,7 +75,8 @@ export function TaskEditSheet({
   return (
     <Sheet title="Edit task" onClose={onClose} fallbackFocusId={fallbackFocusId}>
       {/* The browser's own check would refuse an unchanged earlier date, which is below min. */}
-      <form onSubmit={save} noValidate className="space-y-3">
+      <form onSubmit={save} noValidate>
+        <Fields saving={busy} className="space-y-3">
         <div>
           <label className={label} htmlFor="edit-title">Title</label>
           <input id="edit-title" type="text" className={field} value={title} maxLength={200} required
@@ -116,6 +122,8 @@ export function TaskEditSheet({
         {task.done ? null : (
           <button type="button" className={`${button} w-full`} disabled={timing}
             onClick={() => {
+              // Starting closes the sheet, which would lose what was changed here.
+              if (edited) return setBlocked(true);
               startFocus(uid, { date: today, taskId: task._id, trackId: task.trackId, goal: ROUND.focus * 60 });
               onClose();
               // After the sheet has handed focus back to the row.
@@ -124,6 +132,11 @@ export function TaskEditSheet({
             {timing ? "A focus timer is already open" : `Focus ${ROUND.focus} min on this`}
           </button>
         )}
+        {blocked && edited ? (
+          <p role="alert" className="text-sm text-destructive">
+            Your changes are not saved yet. Press Save, or undo them, then start focus.
+          </p>
+        ) : null}
         {tooLate ? (
           <p role="alert" className="text-sm text-destructive">
             A finished task can&apos;t move to a later day. Mark it as not done first.
@@ -154,6 +167,7 @@ export function TaskEditSheet({
             {update.isPending ? "Saving…" : "Save"}
           </button>
         </div>
+        </Fields>
       </form>
     </Sheet>
   );

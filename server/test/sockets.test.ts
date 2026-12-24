@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
 import { io, Socket } from "socket.io-client";
 import { makeCouple, start, stop, tokenFor } from "./helper";
-import { initSockets } from "../src/sockets";
+import { initSockets, revalidateSessions } from "../src/sockets";
 import { User } from "../src/models/User";
 import { Relationship } from "../src/models/Relationship";
 import { Movie } from "../src/models/Movie";
@@ -257,4 +257,31 @@ test("leaving the cinema is announced once, when the last device leaves", async 
   laptop.disconnect();
   await settle();
   assert.equal(left(), 1);
+});
+
+test("a session revoked directly in the database is dropped; a database error drops nobody", async (t) => {
+  const { a: userA, b: userB } = await makeCouple("revoked");
+  const [a, b] = [await connect(userA._id), await connect(userB._id)];
+
+  const broken = t.mock.method(User, "find", () => { throw new Error("database down"); });
+  t.mock.method(console, "error", () => {});
+  await revalidateSessions();
+  await settle();
+  assert.deepEqual([a.connected, b.connected], [true, true]);
+  broken.mock.restore();
+
+  await User.collection.updateOne({ _id: userA._id }, { $inc: { tokenVersion: 1 } });
+  await revalidateSessions();
+  await until(() => !a.connected, "disconnect");
+  assert.equal(b.connected, true);
+});
+
+test("nothing moves a partner's tab, while playback events still pass", async () => {
+  const { a: userA, b: userB } = await makeCouple("tabs");
+  const [a, b] = [await connect(userA._id), await connect(userB._id)];
+  a.emit("extension_url_change", { url: "https://example.test/elsewhere" });
+  a.emit("extension_video_control", { action: "play", time: 1 });
+  await until(() => got(b, "extension_video_controlled").length === 1, "playback");
+  await settle();
+  assert.equal(got(b, "extension_url_changed").length, 0);
 });

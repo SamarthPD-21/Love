@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Sheet } from "@/components/ui/Sheet";
 import { errorText, useGoalChange, type Deadline, type StudyGoals } from "@/lib/study";
 import { ConfirmDelete } from "./ConfirmDelete";
+import { Fields } from "./Fields";
 import { checkbox, field, label, primaryButton } from "./styles";
 
 export function DeadlineSheet({
@@ -43,7 +44,8 @@ export function DeadlineSheet({
 
   return (
     <Sheet title={deadline ? "Edit deadline" : "New deadline"} onClose={onClose} fallbackFocusId={fallbackFocusId}>
-      <form onSubmit={submit} className="space-y-3">
+      <form onSubmit={submit}>
+        <Fields saving={busy} className="space-y-3">
         <div>
           <label className={label} htmlFor="deadline-title">What is due</label>
           <input id="deadline-title" type="text" className={field} value={form.title} maxLength={200} required
@@ -83,6 +85,7 @@ export function DeadlineSheet({
             {save.isPending ? "Saving…" : "Save"}
           </button>
         </div>
+        </Fields>
       </form>
     </Sheet>
   );

@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { errorText, useGoalChange, type Goal, type Milestone, type Track } from "@/lib/study";
 import { ConfirmDelete } from "./ConfirmDelete";
+import { Fields } from "./Fields";
 import { button, checkbox, field, label, linkButton, primaryButton, trackLabel } from "./styles";
 
 /** The one-line "add a step" box, on the card and in the sheet. */
@@ -125,10 +126,18 @@ export function GoalSheet({
   const failure = save.error ?? remove.error;
   const changed = (Object.keys(was) as (keyof typeof was)[]).filter((key) => form[key] !== was[key]);
   const set = (patch: Partial<typeof was>) => setForm((old) => ({ ...old, ...patch }));
+  const steps = useRef<HTMLDivElement>(null);
+  const [blocked, setBlocked] = useState(false);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!form.title.trim() || busy) return;
+    // Saving closes the sheet, which would lose a step still being typed.
+    const unfinished = steps.current?.querySelector<HTMLInputElement>('[data-unsaved="true"] input');
+    if (unfinished) {
+      unfinished.focus();
+      return setBlocked(true);
+    }
     const value = { ...form, title: form.title.trim(), trackId: form.trackId || null, targetDay: form.targetDay || null };
     if (goal && changed.length === 0) return onClose();
     // Only changed fields are sent, so edits made elsewhere are not overwritten.
@@ -143,6 +152,7 @@ export function GoalSheet({
 
   return (
     <Sheet title={goal ? "Edit goal" : "New goal"} onClose={onClose} fallbackFocusId={fallbackFocusId}>
+      <Fields saving={save.isPending}>
       <form id="goal-form" onSubmit={submit} data-unsaved={changed.length > 0} className="space-y-3">
         <div>
           <label className={label} htmlFor="goal-title">Goal</label>
@@ -177,7 +187,16 @@ export function GoalSheet({
           </label>
         ) : null}
       </form>
-      {goal ? <div className="mt-3"><Steps goal={goal} /></div> : null}
+      {goal ? (
+        <div ref={steps} className="mt-3" onInput={() => setBlocked(false)} onSubmit={() => setBlocked(false)}>
+          <Steps goal={goal} />
+        </div>
+      ) : null}
+      {blocked ? (
+        <p role="alert" className="mt-2 text-sm text-destructive">
+          A step is not saved yet. Press Add or Save step, or clear it, then save the goal.
+        </p>
+      ) : null}
       {failure ? <p role="alert" className="mt-2 text-sm text-destructive">{errorText(failure)}</p> : null}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         {goal ? (
@@ -188,6 +207,7 @@ export function GoalSheet({
           {save.isPending ? "Saving…" : "Save"}
         </button>
       </div>
+      </Fields>
     </Sheet>
   );
 }

@@ -6,6 +6,7 @@ import {
   errorText, useWeekChange, type Block, type BlockKind, type ClassSlot, type StudyWeek,
 } from "@/lib/study";
 import { ConfirmDelete } from "./ConfirmDelete";
+import { Fields } from "./Fields";
 import { checkbox, field, label, meta, primaryButton, trackLabel } from "./styles";
 
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -93,10 +94,11 @@ export function ClassSheet({ slot, weekday, data, onClose }: {
   const { form, set } = plan;
   return (
     <Sheet title={slot ? "Edit class" : "Add class"} onClose={onClose}>
-      <form noValidate className="space-y-3" onSubmit={(e) => {
+      <form noValidate onSubmit={(e) => {
         e.preventDefault();
         if (timed(form)) plan.submit((v) => ("who" in v ? { ...v, who: v.who || null } : v));
       }}>
+        <Fields saving={plan.busy} className="space-y-3">
         <p className={meta}>Repeats every week.{slot ? " Changes apply to the whole series." : ""}</p>
         <div>
           <label className={label} htmlFor="class-title">Class</label>
@@ -131,6 +133,7 @@ export function ClassSheet({ slot, weekday, data, onClose }: {
             onChange={(e) => set({ note: e.target.value })} />
         </div>
         <Footer what="class" editing={!!slot} ready={timed(form)} plan={plan} />
+        </Fields>
       </form>
     </Sheet>
   );
@@ -149,10 +152,11 @@ export function BlockSheet({ block, date, data, onClose }: {
   const later = form.date > data.today;
   return (
     <Sheet title={block ? "Edit block" : "Add block"} onClose={onClose}>
-      <form noValidate className="space-y-3" onSubmit={(e) => {
+      <form noValidate onSubmit={(e) => {
         e.preventDefault();
         if (ready) plan.submit((v) => ("trackId" in v ? { ...v, trackId: v.trackId || null } : v));
       }}>
+        <Fields saving={plan.busy} className="space-y-3">
         <div>
           <label className={label} htmlFor="block-title">What you will do</label>
           <input id="block-title" type="text" className={field} value={form.title} maxLength={200} required
@@ -191,6 +195,7 @@ export function BlockSheet({ block, date, data, onClose }: {
           </label>
         ) : null}
         <Footer what="block" editing={!!block} ready={ready} plan={plan} />
+        </Fields>
       </form>
     </Sheet>
   );

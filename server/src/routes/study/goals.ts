@@ -8,7 +8,7 @@ import { IUser } from "../../models/User";
 import { isMember } from "../../services/couple";
 import { dayEnd, daySchema, studyToday } from "../../services/studyDay";
 import {
-  Refusal, announce, handle, notFound, objectId, parse, parseChange, people, recordId, requireTrack, text, tracksOf,
+  Refusal, announce, dropLostTrack, handle, notFound, objectId, parse, parseChange, people, recordId, requireTrack, text, tracksOf,
 } from "./today";
 
 const router = Router();
@@ -127,6 +127,7 @@ router.post(
       study: true,
       milestones: [],
     });
+    await dropLostTrack(Dream, goal);
     await changed(me, partner);
     res.status(201).json({ success: true, data: goalView(goal) });
   })
@@ -161,6 +162,7 @@ router.patch(
       { new: true }
     );
     if (!goal) throw notFound();
+    await dropLostTrack(Dream, goal);
     await changed(me, partner);
     res.json({ success: true, data: goalView(goal) });
   })
@@ -185,12 +187,17 @@ router.post(
     const id = recordId(req.params.id);
     const title = parse(z.object({ title: stepTitle }), req.body).title;
     const { me, partner } = await home(req.userId!);
-    const before = await Dream.findOne(mine(me, id));
-    if (!before) throw notFound();
-    const sort = Math.max(-1, ...(before.milestones ?? []).map((step) => step.sort)) + 1;
+    if (!(await Dream.exists(mine(me, id)))) throw notFound();
+    // The place is worked out inside the update, so two steps added together cannot share it.
+    const step = {
+      _id: new Types.ObjectId(),
+      title: { $literal: title },
+      done: false,
+      sort: { $add: [{ $ifNull: [{ $max: "$milestones.sort" }, -1] }, 1] },
+    };
     const goal = await Dream.findOneAndUpdate(
       { ...mine(me, id), [`milestones.${MAX_MILESTONES - 1}`]: { $exists: false } },
-      { $push: { milestones: { _id: new Types.ObjectId(), title, done: false, sort } } },
+      [{ $set: { milestones: { $concatArrays: [{ $ifNull: ["$milestones", []] }, [step]] } } }],
       { new: true }
     );
     if (!goal) throw new Refusal(409, `A goal can have up to ${MAX_MILESTONES} steps`);
@@ -205,16 +212,22 @@ router.put(
     const id = recordId(req.params.id);
     const { ids } = parse(stepOrder, req.body);
     const { me, partner } = await home(req.userId!);
+    if (new Set(ids).size !== ids.length) throw new Refusal(400, "Each step can be listed only once");
     const set: Record<string, number> = {};
     ids.forEach((_, i) => void (set[`milestones.$[s${i}].sort`] = i));
+    // Only when the list still names exactly the steps the goal has.
+    const whole = { ...mine(me, id), milestones: { $size: ids.length }, ...(ids.length && { "milestones._id": { $all: ids } }) };
     const goal = ids.length
       ? await Dream.findOneAndUpdate(
-          mine(me, id),
+          whole,
           { $set: set },
           { new: true, arrayFilters: ids.map((step, i) => ({ [`s${i}._id`]: new Types.ObjectId(step) })) }
         )
-      : await Dream.findOne(mine(me, id));
-    if (!goal) throw notFound();
+      : await Dream.findOne(whole);
+    if (!goal) {
+      if (!(await Dream.exists(mine(me, id)))) throw notFound();
+      throw new Refusal(409, "The steps were changed somewhere else. Check them and try again.");
+    }
     await changed(me, partner);
     res.json({ success: true, data: goalView(goal) });
   })

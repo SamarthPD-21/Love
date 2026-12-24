@@ -153,3 +153,37 @@ test("records saved before study fields existed are served and changed as before
   assert.equal((await call("DELETE", `/api/dreams/${dream}`, p.ben)).status, 200);
   assert.equal((await call("DELETE", `/api/countdowns/${countdown}`, p.ben)).status, 200);
 });
+
+test("a track removed while a goal is being saved is not left on it", async (t) => {
+  const p = await couple();
+  const track = async (name: string) => String((await StudyTrack.create({ userId: p.a._id, name }))._id);
+  const [first, second] = [await track("first"), await track("second")];
+  const goal = await goalOf(p.ana);
+  const create = Dream.create.bind(Dream);
+  t.mock.method(Dream, "create", (async (doc: any) => {
+    await StudyTrack.deleteOne({ _id: first });
+    return create(doc);
+  }) as any);
+  assert.equal((await goalOf(p.ana, { trackId: first })).trackId, null);
+  const update = Dream.findOneAndUpdate.bind(Dream);
+  t.mock.method(Dream, "findOneAndUpdate", ((...args: any[]) =>
+    StudyTrack.deleteOne({ _id: second }).then(() => (update as any)(...args))) as any);
+  const moved = await call("PATCH", `/api/study/goals/${goal._id}`, p.ana, { trackId: second });
+  assert.equal(moved.body.data.trackId, null);
+  assert.equal(await Dream.countDocuments({ trackId: { $in: [first, second] } }), 0);
+});
+
+test("steps added together get their own places, and a reorder names every step once", async () => {
+  const p = await couple();
+  const goal = await goalOf(p.ana);
+  const g = `/api/study/goals/${goal._id}`;
+  await Promise.all(["a", "b", "c", "d"].map((title) => stepOf(p.ana, goal._id, title)));
+  const steps = (await list(p.ana)).goals[0].milestones;
+  assert.deepEqual(steps.map((s: any) => s.sort), [0, 1, 2, 3]);
+  const ids = steps.map((s: any) => s._id);
+  for (const wrong of [ids.slice(1), [ids[0], ids[0], ids[1], ids[2]], [...ids.slice(1), goal._id], []]) {
+    const res = await call("PUT", `${g}/milestones/order`, p.ana, { ids: wrong });
+    assert.ok([400, 409].includes(res.status), `${res.status} for ${wrong.length}`);
+  }
+  assert.equal((await call("PUT", `${g}/milestones/order`, p.ana, { ids: [...ids].reverse() })).status, 200);
+});

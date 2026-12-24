@@ -122,7 +122,16 @@ router.post(
     }
     tell(couple, "chat_new", view(message));
     if (!chatIsOpen(couple.partner)) {
-      void createNotification({ actorId: me, type: "cheer_received", entityType: "Chat", entityId: String(relationshipId) });
+      const unread = { relationshipId, senderId: me, seenAt: null };
+      void createNotification({
+        actorId: me,
+        type: "cheer_received",
+        entityType: "Chat",
+        entityId: String(relationshipId),
+        // Both are asked late: the message may have been read while this was on its way.
+        seen: async () => !(await Message.exists({ ...unread, _id: message._id })),
+        allSeen: async () => !(await Message.exists(unread)),
+      });
     }
     res.status(201).json({ success: true, data: view(message) });
   })
@@ -142,13 +151,18 @@ router.post(
     if (modifiedCount) {
       tell(couple, "chat_seen", { by: couple.me, upTo: { _id: String(last._id), createdAt: last.createdAt }, seenAt });
     }
-    // The bell has nothing left to say once the chat has been read.
-    const read = await Notification.updateMany(
-      { recipientUserId: couple.me, type: "cheer_received", isRead: false },
-      { $set: { isRead: true } }
-    );
-    if (read.modifiedCount) await invalidateCacheKeys(buildCacheKey("notif-unread", couple.me));
-    res.json({ success: true, count: await Message.countDocuments(unreadFilter(couple)) });
+    // The bell has nothing left to say once the whole chat has been read. Anything
+    // that arrives after this moment keeps its notification.
+    const asOf = new Date();
+    const count = await Message.countDocuments(unreadFilter(couple));
+    if (!count) {
+      const read = await Notification.updateMany(
+        { recipientUserId: couple.me, type: "cheer_received", isRead: false, createdAt: { $lte: asOf } },
+        { $set: { isRead: true } }
+      );
+      if (read.modifiedCount) await invalidateCacheKeys(buildCacheKey("notif-unread", couple.me));
+    }
+    res.json({ success: true, count });
   })
 );
 

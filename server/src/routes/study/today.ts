@@ -1,5 +1,5 @@
 import { Router, Request, Response, NextFunction } from "express";
-import mongoose, { Types } from "mongoose";
+import mongoose, { Types, Model } from "mongoose";
 import { z } from "zod";
 import { invalidateCachePattern } from "../../config/cache";
 import { Dream } from "../../models/Dream";
@@ -184,14 +184,17 @@ const lostRace = (error: any) =>
   error instanceof mongoose.Error.DocumentNotFoundError ||
   (error?.code === 11000 && Boolean(error.keyPattern?.pinSlot));
 
-/** A track deleted while the task was being saved must not stay on it. */
-async function dropLostTrack(task: IStudyTask): Promise<IStudyTask> {
-  const { _id, userId, trackId } = task;
+/** A track deleted while a record was being saved must not stay on it. */
+export async function dropLostTrack<T extends { _id: unknown; userId?: unknown; trackId?: unknown }>(
+  model: Model<any>,
+  record: T
+): Promise<T> {
+  const { _id, userId, trackId } = record;
   if (trackId && !(await StudyTrack.exists({ _id: trackId, userId }))) {
-    await StudyTask.updateOne({ _id, trackId }, { $set: { trackId: null } });
-    task.trackId = null;
+    await model.updateOne({ _id, trackId }, { $set: { trackId: null } });
+    record.trackId = null;
   }
-  return task;
+  return record;
 }
 
 /**
@@ -221,7 +224,7 @@ async function writeTask(
       task.pinnedAt = new Date();
     }
     try {
-      return await dropLostTrack(await task.save());
+      return await dropLostTrack(StudyTask, await task.save());
     } catch (error) {
       if (!lostRace(error)) throw error;
     }

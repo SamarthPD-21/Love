@@ -117,6 +117,8 @@ test("a new note sent again is made once, and changed text is told what was save
   assert.equal(new Set(tries.map((res) => res.body.data._id)).size, 1);
   const changed = await send(p.ana, "y");
   assert.deepEqual([changed.status, changed.body.note.body], [409, "x"]);
+  const pinned = await call("POST", "/api/study/notes", p.ana, { title: "Once", body: "x", requestId, pinned: true });
+  assert.equal(pinned.status, 409, "a different pin state is not the same note");
   // The partner's own request with the same id is a separate note.
   assert.equal((await send(p.ben, "x")).status, 201);
   assert.equal((await list(p.ana)).total, 2);

@@ -14,6 +14,10 @@ interface CreateNotificationInput {
    * Falls back to the friendly copy below when not provided.
    */
   meta?: Record<string, string>;
+  /** True once what this is about has been seen; then nothing is made. */
+  seen?: () => Promise<boolean>;
+  /** True once nothing it stands for is unseen; then it is left read and not announced. */
+  allSeen?: () => Promise<boolean>;
 }
 
 /**
@@ -97,6 +101,8 @@ export async function createNotification(
     const firstName = actor.name?.split(" ")[0] || "Your partner";
     const title = renderTitle(copy.text, firstName, input.meta?.detail);
 
+    if (await input.seen?.()) return null;
+
     let notification: INotification | null = null;
 
     if (COALESCE_TYPES.includes(input.type)) {
@@ -112,6 +118,8 @@ export async function createNotification(
         existing.title = incrementTitleCount(existing.title);
         existing.createdAt = new Date();
         existing.isRead = false;
+        // Written even if it was read since it was loaded.
+        existing.markModified("isRead");
         notification = await existing.save();
       }
     }
@@ -130,8 +138,15 @@ export async function createNotification(
       });
     }
 
+    const stale = await input.allSeen?.();
+    // Only as this call wrote it: a newer message may have joined it since.
+    const { _id, createdAt, title: written } = notification;
+    if (stale) await Notification.updateOne({ _id, createdAt, title: written }, { $set: { isRead: true } });
+
     // Invalidate unread notification count cache for partner
     await invalidateCacheKeys(buildCacheKey("notif-unread", actor.partnerId.toString()));
+
+    if (stale) return notification;
 
     // Push to the partner in real time. Include a flag so the client
     // knows whether to fire the confetti.

@@ -141,11 +141,11 @@ test("live events reach only the two, and one merged notification unless the cha
 
     ben.socket.emit("chat_open", { open: true });
     await delay(100);
-    await send(p.ana, "c");
+    const last = (await send(p.ana, "c")).body.data;
     await delay(200);
     assert.match((await notes())[0].title, /\(x2\)$/);
 
-    await call("POST", "/api/messages/seen", p.ben, { upTo: first._id });
+    await call("POST", "/api/messages/seen", p.ben, { upTo: last._id });
     await call("DELETE", `/api/messages/${first._id}`, p.ana);
     await until(() => ben.events.includes("chat_deleted"), "the delete");
     assert.equal(ben.events.filter((e) => e === "chat_new").length, 3);
@@ -155,4 +155,67 @@ test("live events reach only the two, and one merged notification unless the cha
   } finally {
     sockets.forEach((s) => s.disconnect());
   }
+});
+
+const bell = (userId: unknown) => Notification.countDocuments({ recipientUserId: userId, type: "cheer_received", isRead: false });
+
+test("reading up to an older message keeps the bell for the newer one", async () => {
+  const p = await pair("cursor");
+  const one = (await send(p.ana, "one")).body.data;
+  await delay(5);
+  await send(p.ana, "two");
+  await delay(200);
+  await call("POST", "/api/messages/seen", p.ben, { upTo: one._id });
+  assert.ok((await bell(p.b._id)) >= 1);
+  const [two] = (await list(p.ben)).data;
+  await call("POST", "/api/messages/seen", p.ben, { upTo: two._id });
+  assert.equal(await bell(p.b._id), 0);
+});
+
+test("a notification written after its message was read does not show as unread", async (t) => {
+  const p = await pair("late");
+  let release = () => {};
+  const gate = new Promise<void>((done) => (release = done));
+  let waiting = false;
+  const create = Notification.create.bind(Notification);
+  t.mock.method(Notification, "create", (async (doc: any) => {
+    waiting = true;
+    await gate;
+    return create(doc);
+  }) as any);
+  const sent = (await send(p.ana, "quick")).body.data;
+  await until(() => waiting, "the notification to be on its way");
+  await call("POST", "/api/messages/seen", p.ben, { upTo: sent._id });
+  release();
+  await delay(200);
+  assert.equal(await bell(p.b._id), 0);
+});
+
+test("tidying a read message's notification leaves a newer one that joined it", async (t) => {
+  const p = await pair("joined");
+  let release = () => {};
+  const gate = new Promise<void>((done) => (release = done));
+  let waiting = false;
+  const create = Notification.create.bind(Notification);
+  t.mock.method(Notification, "create", (async (doc: any) => {
+    waiting = true;
+    await gate;
+    return create(doc);
+  }) as any);
+  let tidied = false;
+  const update = Notification.updateOne.bind(Notification);
+  t.mock.method(Notification, "updateOne", ((filter: any, change: any) => {
+    tidied = true;
+    // A newer message's notification joins this one just before it is tidied away.
+    return Notification.collection
+      .updateOne({ recipientUserId: p.b._id }, { $set: { createdAt: new Date(Date.now() + 1000), title: "newer (x2)" } })
+      .then(() => update(filter, change));
+  }) as any);
+  const sent = (await send(p.ana, "quick")).body.data;
+  await until(() => waiting, "the notification to be on its way");
+  await call("POST", "/api/messages/seen", p.ben, { upTo: sent._id });
+  release();
+  await until(() => tidied, "the tidying");
+  await delay(200);
+  assert.equal(await bell(p.b._id), 1);
 });

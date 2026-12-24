@@ -96,6 +96,7 @@ test("a check-in saves only what is sent, and parallel saves all survive", async
   // What was never chosen is not made up.
   const bare = (await checkIn(p.ben, { wins: "x" })).body.data;
   assert.deepEqual([bare.energy, bare.mood, bare.hours], [null, null, null]);
+  assert.equal((await checkIn(p.ana, { hours: null })).body.data.hours, null, "saved hours can be cleared");
 });
 
 test("check-ins are for today and past days, within range", async () => {
@@ -214,4 +215,25 @@ test("the week gathers tasks, deadlines, goal days and classes on their days", a
   const day = await dayOf(p.ben);
   assert.deepEqual(day.tasks.partner, { total: 1, done: 1, doneMinutes: 30 });
   assert.deepEqual([day.deadlines[0].title, day.goals[0].title], ["Exam", "Finish"]);
+});
+
+test("a track removed while a block is being saved is not left on it", async (t) => {
+  const p = await couple();
+  const { StudyTrack } = await import("../src/models/StudyTrack");
+  const { StudyBlock } = await import("../src/models/StudyWeek");
+  const track = async (name: string) => String((await StudyTrack.create({ userId: p.a._id, name }))._id);
+  const [first, second] = [await track("first"), await track("second")];
+  const plain = (await addBlock(p.ana)).body.data;
+  const create = StudyBlock.create.bind(StudyBlock);
+  t.mock.method(StudyBlock, "create", (async (doc: any) => {
+    await StudyTrack.deleteOne({ _id: first });
+    return create(doc);
+  }) as any);
+  assert.equal((await addBlock(p.ana, { trackId: first })).body.data.trackId, null);
+  const update = StudyBlock.findOneAndUpdate.bind(StudyBlock);
+  t.mock.method(StudyBlock, "findOneAndUpdate", ((...args: any[]) =>
+    StudyTrack.deleteOne({ _id: second }).then(() => (update as any)(...args))) as any);
+  const moved = await call("PATCH", `/api/study/blocks/${plain._id}`, p.ana, { trackId: second });
+  assert.equal(moved.body.data.trackId, null);
+  assert.equal(await StudyBlock.countDocuments({ trackId: { $in: [first, second] } }), 0);
 });

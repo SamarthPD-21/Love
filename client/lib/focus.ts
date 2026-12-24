@@ -90,11 +90,22 @@ export function startFocus(
 ): boolean {
   const { timer, pending } = readFocus(uid);
   if (timer || pending) return false;
-  write(uid, {
-    timer: { round: null, rest: false, ...input, requestId: crypto.randomUUID(), banked: 0, since: Date.now() },
-    offer: null,
-  });
+  const requestId = crypto.randomUUID();
+  write(uid, { timer: { round: null, rest: false, ...input, requestId, banked: 0, since: Date.now() }, offer: null });
+  void confirmDay(uid, requestId);
   return true;
+}
+
+/**
+ * The day on screen can still be yesterday's just after midnight. The timer starts at once;
+ * then the server is asked what day it is. If it can't be reached, the day on screen stays.
+ */
+async function confirmDay(uid: string, requestId: string) {
+  try {
+    const { today } = (await api.get<{ data: { today: string } }>("/study/today")).data.data;
+    const { timer, pending } = readFocus(uid);
+    if (timer?.requestId === requestId && !pending && today > timer.date) write(uid, { timer: { ...timer, date: today } });
+  } catch {}
 }
 
 export function pauseFocus(uid: string) {
@@ -198,10 +209,12 @@ export function saveTimer(uid: string): Promise<void> {
   return send(uid, "pending");
 }
 
-export function addByHand(uid: string, input: FocusInput): Promise<void> {
-  if (readFocus(uid).manual) return Promise.resolve();
+/** False when earlier hand-added time is still waiting to be saved, so this one was not taken. */
+export function addByHand(uid: string, input: FocusInput): boolean {
+  if (readFocus(uid).manual) return false;
   write(uid, { manual: { ...input, requestId: crypto.randomUUID() } });
-  return send(uid, "manual");
+  void send(uid, "manual");
+  return true;
 }
 
 /** Sends an unsaved entry again, changed only as far as the last answer asked for. */

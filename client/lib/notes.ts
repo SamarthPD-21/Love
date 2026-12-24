@@ -70,15 +70,97 @@ export function readDraft(id: string): Draft | null {
   }
 }
 
-/** False when the browser would not keep it. */
-export function keepDraft(id: string, draft: Draft | null): boolean {
+/** A draft is kept under its note's id and, after "~", the editor that wrote it. Older ones have the id alone. */
+export const noteOf = (draftId: string) => draftId.split("~")[0];
+
+/**
+ * One editor's place for its unsaved text: it only ever writes there. The draft it opened is moved in
+ * unless a live editor still holds it (it holds a lock on its place), and then it is left as it is.
+ */
+export function draftSlot(asked: string) {
+  const note = noteOf(asked);
+  const mine = `${note}~${crypto.randomUUID()}`;
+  // Which draft this tab had last, for the plain address of a note.
+  const last = () => `love.slot.${prefix()}${note}`;
+  const stored = (at: string) => {
+    try {
+      return localStorage.getItem(prefix() + at);
+    } catch {
+      return null;
+    }
+  };
+  let previous: string | null = null;
   try {
-    if (draft && isDirty(draft)) localStorage.setItem(prefix() + id, JSON.stringify(draft));
-    else localStorage.removeItem(prefix() + id);
-    return true;
-  } catch {
-    return false;
-  }
+    previous = sessionStorage.getItem(last());
+  } catch {}
+  // An address with "~" names one draft ("new~" is the old draft kept under "new" alone).
+  const named = asked === note ? null : asked.replace(/~$/, "");
+  const from =
+    (named ?? [previous, note, ...drafts().map((d) => d.id).filter((id) => noteOf(id) === note)].find((id) => id && readDraft(id))) ||
+    null;
+  const first = from ? readDraft(from) : null;
+  const text = from ? stored(from) : null;
+  let moved = false;
+  let written = false;
+  const remember = () => {
+    try {
+      sessionStorage.setItem(last(), mine);
+    } catch {}
+  };
+  return {
+    mine,
+    first,
+    /** The address named one draft and it has gone: no other is shown in its place. */
+    missing: named !== null && !first,
+    /** After a save or a discard. */
+    end() {
+      try {
+        localStorage.removeItem(prefix() + mine);
+        // With no locks the opened draft was copied, not moved.
+        if (!navigator.locks && from && text !== null && stored(from) === text) localStorage.removeItem(prefix() + from);
+      } catch {}
+    },
+    /** Holds this editor's place while it is on screen and takes over the opened draft if it is free. */
+    hold(onMoved: () => void) {
+      if (!navigator.locks) return;
+      let release = () => {};
+      void navigator.locks.request(prefix() + mine, () => new Promise<void>((done) => { release = done; }));
+      if (from && !moved) {
+        void navigator.locks.request(prefix() + from, { ifAvailable: true }, (lock) => {
+          if (!lock || text === null || stored(from) !== text) return;
+          try {
+            if (!written) localStorage.setItem(prefix() + mine, text);
+            localStorage.removeItem(prefix() + from);
+          } catch {
+            return;
+          }
+          moved = true;
+          if (!written) {
+            remember();
+            onMoved();
+          }
+        });
+      }
+      return () => release();
+    },
+    /** False when the browser would not keep it. */
+    keep(draft: Draft): boolean {
+      written = true;
+      try {
+        if (!isDirty(draft)) {
+          localStorage.removeItem(prefix() + mine);
+          return true;
+        }
+        // The opened draft is still someone else's: two texts must not be saved as one new note.
+        if (!moved && draft.requestId && draft.requestId === first?.requestId) delete draft.requestId;
+        localStorage.setItem(prefix() + mine, JSON.stringify(draft));
+        remember();
+        return true;
+      } catch {
+        return false;
+      }
+    },
+  };
 }
 
 export function drafts(): { id: string; title: string }[] {
