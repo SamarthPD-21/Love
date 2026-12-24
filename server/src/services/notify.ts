@@ -38,6 +38,7 @@ const COPY: Record<NotificationType, { emoji: string; text: string }> = {
   map_pin_added: { emoji: "📍", text: "{name} pinned a new place on the map!" },
   profile_updated: { emoji: "✨", text: "{name} refreshed their profile." },
   movie_added: { emoji: "🎬", text: "{name} added a movie to the watchlist!" },
+  cheer_received: { emoji: "💛", text: "{name} sent you a message." },
 };
 
 /**
@@ -75,7 +76,7 @@ function incrementTitleCount(currentTitle: string): string {
   return `${currentTitle} (x2)`;
 }
 
-const COALESCE_TYPES: NotificationType[] = ["hug_sent", "profile_updated"];
+const COALESCE_TYPES: NotificationType[] = ["hug_sent", "profile_updated", "cheer_received"];
 
 export async function createNotification(
   input: CreateNotificationInput

@@ -483,6 +483,8 @@ input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [t
 @keyframes panel-enter { from { opacity: 0.75; } }
 .page-enter { animation: page-enter var(--dur-normal) var(--ease-out-soft) backwards; }
 .panel-enter { animation: panel-enter var(--dur-fast) var(--ease-out-soft) backwards; }
+@keyframes msg-enter { from { opacity: 0; transform: translateY(6px); } }
+.msg-enter { animation: msg-enter var(--dur-normal) var(--ease-out-soft) backwards; }
 
 /* Sheets: up from the bottom on a phone, centred on a desktop. */
 .sheet::backdrop { background: rgb(0 0 0 / 0.4); }

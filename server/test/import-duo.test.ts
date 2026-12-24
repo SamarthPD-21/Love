@@ -18,8 +18,10 @@ import { PracticeSolve } from "../src/models/PracticeSolve";
 import { PracticeContest, PracticeFeed } from "../src/models/PracticeContest";
 import { PracticePlan } from "../src/models/PracticePlan";
 import { PracticeTarget } from "../src/models/PracticeTarget";
+import { Message } from "../src/models/Message";
+import { Notification } from "../src/models/Notification";
 
-const MODELS = [StudyTrack, StudyTask, PracticeHandle, PracticeSolve, PracticeContest, PracticePlan, PracticeTarget];
+const MODELS = [StudyTrack, StudyTask, PracticeHandle, PracticeSolve, PracticeContest, PracticePlan, PracticeTarget, Message];
 
 const root = mkdtempSync(path.join(tmpdir(), "duo-import-"));
 const schema = readFileSync(path.join(__dirname, "fixtures/duo-schema-v7.sql"), "utf8");
@@ -346,6 +348,37 @@ test("a record that did not land is reported as a mismatch", async () => {
   } finally {
     lost.mock.restore();
   }
+});
+
+test("cheers become chat messages once, with their times and whether they were read", async () => {
+  const p = await couple();
+  const file = duoFile((db) => {
+    const add = db.prepare("INSERT INTO cheers(from_user,to_user,message,created_at,seen) VALUES(?,?,?,?,?)");
+    add.run("samu", "sansu", "made-up cheer one", DONE_AT, 1);
+    add.run("sansu", "samu", "made-up cheer two", DONE_AT + 1000, 0);
+  });
+
+  const dry = await importInto(file, p, false);
+  assert.deepEqual(dry.counts.samu.cheers, { found: 1, added: 1, present: 0, skipped: 0 });
+  assert.equal(await Message.countDocuments({ relationshipId: p.a.relationshipId }), 0);
+  assert.doesNotMatch(dry.out, /made-up cheer/);
+
+  const first = await importInto(file, p);
+  assert.equal(first.ok, true, first.out);
+  const stored = await Message.find({ relationshipId: p.a.relationshipId }).sort({ createdAt: 1 }).lean();
+  assert.deepEqual(
+    stored.map((m) => [String(m.senderId), m.text, m.createdAt.getTime(), m.seenAt?.getTime() ?? null, m.importKey]),
+    [
+      [String(p.a._id), "made-up cheer one", DONE_AT, DONE_AT, "duo:1"],
+      [String(p.b._id), "made-up cheer two", DONE_AT + 1000, null, "duo:2"],
+    ],
+  );
+  assert.equal(await Notification.countDocuments({ relationshipId: p.a.relationshipId }), 0);
+
+  const again = await importInto(file, p);
+  assert.equal(again.ok, true, again.out);
+  assert.deepEqual(again.counts.samu.cheers, { found: 1, added: 0, present: 1, skipped: 0 });
+  assert.equal(await Message.countDocuments({ relationshipId: p.a.relationshipId }), 2);
 });
 
 test("the command leaves the database untouched unless told to apply", async () => {

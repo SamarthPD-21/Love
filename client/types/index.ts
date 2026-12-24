@@ -219,6 +219,7 @@ export type NotificationType =
   | "voice_created"
   | "jar_note_created"
   | "hug_sent"
+  | "cheer_received"
   | "countdown_created"
   | "gratitude_added"
   | "milestone_added"

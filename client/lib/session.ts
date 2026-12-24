@@ -2,6 +2,7 @@ import { queryClient } from "@/lib/queryClient";
 import { disconnectSocket } from "@/lib/socket";
 import { useAudioPlayerStore } from "@/stores/useAudioPlayerStore";
 import { useCelebrationStore } from "@/stores/useCelebrationStore";
+import { useChatStore } from "@/stores/useChatStore";
 import { useToastStore } from "@/stores/useToastStore";
 
 /** The id of the account a token was issued to. */
@@ -25,6 +26,7 @@ export function dropAccountState(): void {
   player.setPlayerInstance(null);
   useToastStore.setState({ toasts: [] });
   useCelebrationStore.setState({ bursts: [] });
+  useChatStore.setState({ draft: "", outbox: [] });
 }
 
 /** Signs this browser out. */

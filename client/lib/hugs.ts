@@ -60,7 +60,7 @@ export function pendingHugs(userId: string): number {
   return waiting(userId).reduce((sum, [, batch]) => sum + batch.count, 0);
 }
 
-function newId(): string {
+export function newId(): string {
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
   // randomUUID is missing on pages served over plain http.
   const bytes = crypto.getRandomValues(new Uint8Array(16));

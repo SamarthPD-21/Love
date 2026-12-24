@@ -21,6 +21,7 @@ export const NOTIFICATION_TYPES = [
   "map_pin_added",
   "profile_updated",
   "movie_added",
+  "cheer_received",
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];

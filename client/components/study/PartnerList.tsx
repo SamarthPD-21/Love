@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { CheerSheet } from "./CheerSheet";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Circle } from "lucide-react";
 import { duration, ease } from "@/lib/motion";
 import { doneTasks, liveJustNow, openTasks, type StudyPartner } from "@/lib/study";
-import { card, heading, meta, person, trackLabel } from "./styles";
+import { card, heading, linkButton, meta, person, trackLabel } from "./styles";
 
 /** What the partner has just added or finished, while the change is still news. */
 function useLiveChanges(partner: StudyPartner | null) {
@@ -34,6 +35,7 @@ function useLiveChanges(partner: StudyPartner | null) {
 
 export function PartnerList({ partner }: { partner: StudyPartner | null }) {
   const news = useLiveChanges(partner);
+  const [cheering, setCheering] = useState(false);
   if (!partner) {
     return (
       <section className={card}>
@@ -54,7 +56,13 @@ export function PartnerList({ partner }: { partner: StudyPartner | null }) {
       <h2 id="partner-tasks" tabIndex={-1} className={`${heading} scroll-mt-20 break-words`}>
         <span className={person.partner.text}>{partner.name}</span>
       </h2>
-      <p className={meta}>{total === 0 ? "No tasks planned" : `${done} of ${total} done`}</p>
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <p className={meta}>{total === 0 ? "No tasks planned" : `${done} of ${total} done`}</p>
+        <button type="button" className={linkButton} onClick={() => setCheering(true)}>
+          Send a cheer
+        </button>
+      </div>
+      {cheering ? <CheerSheet name={partner.name} onClose={() => setCheering(false)} /> : null}
       {total > 0 ? (
         <div aria-hidden="true" className="my-2 h-2 overflow-hidden rounded-full bg-muted">
           <div className={`h-full w-full origin-left transition-transform duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${person.partner.fill}`}

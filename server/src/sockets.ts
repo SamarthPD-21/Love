@@ -197,6 +197,11 @@ const announcePresence = async (userId: string): Promise<void> => {
       }
     });
 
+    // Whether this connection has the chat on screen, so a message being read raises no notification.
+    socket.on("chat_open", (payload: { open?: boolean }) => {
+      socket.data.chatOpen = payload?.open === true;
+    });
+
     on("join_cinema", async (payload: { relationshipId: any }) => {
       try {
         const relationshipId = await claimedCoupleId(payload?.relationshipId);
@@ -555,6 +560,12 @@ export function emitToUser(userId: string, event: string, payload: unknown): voi
   } catch (err) {
     console.warn("emitToUser failed:", err);
   }
+}
+
+/** Whether any of this person's connections has the chat on screen. */
+export function chatIsOpen(userId: string): boolean {
+  const ids = io?.sockets.adapter.rooms.get(userRoom(userId)) ?? [];
+  return [...ids].some((id) => io?.sockets.sockets.get(id)?.data.chatOpen);
 }
 
 /** Drop every live connection a user has, e.g. after a password change. */

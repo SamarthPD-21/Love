@@ -9,10 +9,11 @@ import { PracticeSolve } from "../../src/models/PracticeSolve";
 import { PracticeContest } from "../../src/models/PracticeContest";
 import { PracticePlan } from "../../src/models/PracticePlan";
 import { PracticeTarget } from "../../src/models/PracticeTarget";
+import { Message } from "../../src/models/Message";
 import { isDay, studyToday } from "../../src/services/studyDay";
 import { PEOPLE, Source, Who } from "./source";
 
-export const TABLES = ["tracks", "tasks", "handles", "stats", "solves", "plans", "target", "contests"] as const;
+export const TABLES = ["tracks", "tasks", "handles", "stats", "solves", "plans", "target", "contests", "cheers"] as const;
 export type Table = (typeof TABLES)[number];
 export type Owner = Who | "shared";
 
@@ -326,6 +327,24 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
       const key = { userId, contestId: row.contest_id };
       await consider({ who: row.user_id, table: "plans", label, model: PracticePlan, key, doc: { ...key } });
     }
+  }
+
+  // Old cheers join the chat with their own times; nobody is notified about them.
+  const relationshipId = users.samu.relationshipId;
+  for (const row of source.cheers) {
+    const importKey = legacy(row.id);
+    const createdAt = new Date(row.created_at);
+    const senderId = users[row.from_user]._id;
+    await consider({
+      who: row.from_user, table: "cheers", label: `cheer ${importKey}`, model: Message,
+      key: { relationshipId, importKey },
+      compare: ["senderId", "text"],
+      // The planner kept no time of reading, so a read cheer counts as read when it was sent.
+      doc: {
+        relationshipId, senderId, importKey, text: row.message.trim(), createdAt,
+        seenAt: row.seen ? createdAt : null,
+      },
+    });
   }
 
   return { names: { samu: users.samu.name, sansu: users.sansu.name }, items, handles, notes };

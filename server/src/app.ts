@@ -26,6 +26,7 @@ import statsRoutes from "./routes/stats";
 import locationRoutes from "./routes/location";
 import notificationRoutes from "./routes/notifications";
 import studyRoutes from "./routes/study";
+import messageRoutes from "./routes/messages";
 
 export const app = express();
 
@@ -75,6 +76,7 @@ app.use("/api/stats", statsRoutes);
 app.use("/api/location", locationRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/study", studyRoutes);
+app.use("/api/messages", messageRoutes);
 
 // ── Health check ────────────────────────────────────────────
 app.get("/api/health", (_req, res) => {

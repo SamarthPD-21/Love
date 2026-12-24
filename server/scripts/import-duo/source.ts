@@ -11,7 +11,7 @@ const VERSION = 7;
 
 /** Tables that are only counted. Their contents are never read. */
 const KEPT = [
-  "goals", "milestones", "deadlines", "cheers", "blocks", "classes",
+  "goals", "milestones", "deadlines", "blocks", "classes",
   "notes", "focus", "checkins", "intentions", "problem_log", "marks",
 ] as const;
 
@@ -58,6 +58,7 @@ export interface Source {
   }[];
   contests: { id: string; platform: string; name: string; url: string; starts_at: number; duration_s: number }[];
   plans: { user_id: Who; contest_id: string }[];
+  cheers: { id: number; from_user: Who; message: string; created_at: number; seen: number }[];
   kept: [table: string, rows: number][];
 }
 
@@ -87,6 +88,7 @@ export function readSource(dbPath: string): Source {
       solves: all("SELECT * FROM judge_solves ORDER BY user_id,platform,solved_at,problem_key"),
       contests: all("SELECT id,platform,name,url,starts_at,duration_s FROM contests ORDER BY starts_at,id"),
       plans: all("SELECT user_id,contest_id FROM contest_plans ORDER BY user_id,contest_id"),
+      cheers: all("SELECT id,from_user,message,created_at,seen FROM cheers ORDER BY created_at,id"),
       kept: KEPT.map((table) => [table, Number(db.prepare(`SELECT count(*) AS n FROM ${table}`).get()?.n)]),
     };
   } finally {

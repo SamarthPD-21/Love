@@ -9,6 +9,8 @@ export interface SegmentItem {
   id: string;
   label: string;
   icon?: React.ElementType;
+  /** How many things wait behind this tab. */
+  count?: number;
 }
 
 interface SegmentedControlProps {
@@ -62,6 +64,12 @@ export function SegmentedControl({ items, activeId, onChange, className, quiet }
             <span className="relative z-20 flex items-center gap-2">
               {Icon && <Icon className={cn("hidden w-4 h-4 sm:block", isActive ? "text-primary" : "text-muted-foreground")} />}
               {item.label}
+              {!!item.count && (
+                <span className="-ml-1 min-w-5 rounded-full bg-primary px-1 text-center text-xs font-bold leading-5 text-primary-foreground">
+                  {item.count > 99 ? "99+" : item.count}
+                  <span className="sr-only"> unread</span>
+                </span>
+              )}
             </span>
           </button>
         );

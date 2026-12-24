@@ -8,6 +8,7 @@ import { duration, ease } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { bottomNavItems, isActivePath } from "@/lib/navigation";
+import { useUnreadMessages } from "@/lib/chat";
 
 interface BottomNavProps {
   onMenuOpen: () => void;
@@ -17,6 +18,7 @@ interface BottomNavProps {
 export function BottomNav({ onMenuOpen, menuOpen }: BottomNavProps) {
   const pathname = usePathname();
   const { playSound } = useSoundEffects();
+  const unread = useUnreadMessages();
   // The indicator moves on the tap, without waiting for the next page to be ready.
   const [tapped, setTapped] = useState<string | null>(null);
   const [seen, setSeen] = useState(pathname);
@@ -80,6 +82,11 @@ export function BottomNav({ onMenuOpen, menuOpen }: BottomNavProps) {
               )}>
                 {item.emoji}
               </span>
+              {item.href === "/comfort" && unread > 0 && (
+                <span className="absolute left-1/2 top-1.5 ml-2.5 h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-card">
+                  <span className="sr-only">Unread messages</span>
+                </span>
+              )}
               <span className={cn(
                 "text-xs font-semibold leading-none",
                 isActive && "font-bold"

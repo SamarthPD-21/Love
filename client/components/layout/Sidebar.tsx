@@ -13,6 +13,7 @@ import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/ui/Logo";
 import { sidebarNavItems, isActivePath } from "@/lib/navigation";
+import { useUnreadMessages } from "@/lib/chat";
 import { usePartnerPresence } from "@/hooks/usePartnerPresence";
 import {
   X,
@@ -29,6 +30,7 @@ interface SidebarProps {
 
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const pathname = usePathname();
+  const unread = useUnreadMessages();
   const { playSound } = useSoundEffects();
   const partnerOnline = usePartnerPresence();
 
@@ -204,6 +206,11 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                 )}
                 <span className="text-base group-hover:scale-110 transition-transform duration-200">{item.emoji}</span>
                 <span>{item.label}</span>
+                {item.href === "/comfort" && unread > 0 && (
+                  <span className="ml-auto h-2.5 w-2.5 rounded-full bg-primary">
+                    <span className="sr-only">Unread messages</span>
+                  </span>
+                )}
               </Link>
             );
           })}

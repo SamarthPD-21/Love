@@ -15,6 +15,7 @@ import { useLiveNotifications } from "@/hooks/useNotifications";
 import { usePartnerPresence } from "@/hooks/usePartnerPresence";
 import { cn } from "@/lib/utils";
 import api from "@/lib/api";
+import { useChatLive } from "@/lib/chat";
 import { startHugSync } from "@/lib/hugs";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
@@ -35,6 +36,7 @@ export function AppShell({ children }: AppShellProps) {
 
   // Live notification listener (socket.io) + unread polling
   useLiveNotifications();
+  useChatLive();
 
   // Hugs still waiting from earlier go out from whichever page is open.
   const userId = useAuthStore((s) => s.user?._id);
