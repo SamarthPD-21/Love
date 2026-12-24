@@ -81,6 +81,10 @@ interface CinemaSession {
   readyUsers: string[]; // array of userIds
   updatedAt: number;
   activeServer?: string;
+  /** The episode chosen by name, for a player that loads later. */
+  episode?: string;
+  /** When a player last moved on to the next episode by itself. */
+  autoAt?: number;
   /** Where the embedded film is, for a player that loads later. Cleared when the source changes. */
   film?: { status: "playing" | "paused"; currentTime: number; at: number; length?: number } | null;
   /** Whether a video the app plays itself has been touched in this showing. */
@@ -90,7 +94,8 @@ interface CinemaSession {
 }
 
 /** A new source, film or episode: both playback records start over. Room and readiness stay. */
-const startOver = (session: CinemaSession) => {
+const startOver = (session: CinemaSession, episode?: string) => {
+  session.episode = episode;
   session.status = "paused";
   session.currentTime = 0;
   session.film = null;
@@ -414,7 +419,6 @@ const announcePresence = async (userId: string): Promise<void> => {
         if (session.watchLink !== payload.watchLink) startOver(session);
         session.watchLink = payload.watchLink;
         // Broadcast to ALL clients in the room (including sender) so everyone syncs
-        io?.to(`cinema:${relationshipId}`).emit("cinema_session_state", session);
         io?.to(`cinema:${relationshipId}`).emit("cinema_source_changed", { sourceKey: payload.sourceKey, watchLink: payload.watchLink });
         // And where the new one starts, for both.
         io?.to(`cinema:${relationshipId}`).emit("cinema_session_state", session);
@@ -493,13 +497,19 @@ const announcePresence = async (userId: string): Promise<void> => {
       socket.to(`cinema:${relationshipId}`).emit("cinema_language_synced", { subtitleLang, audioLang, userId });
     });
 
-    on("extension_video_control", async (payload: { action: string; time: number; language?: string; episode?: string; length?: number; playing?: boolean }) => {
+    let automaticStart: CinemaSession["film"];
+    on("extension_video_control", async (payload: { action: string; time: number; language?: string; episode?: string; length?: number; playing?: boolean; retainOnly?: boolean }) => {
       try {
         console.log("Server: Received extension_video_control:", payload, "from userId:", userId);
-        const { action, time } = payload;
-        const length = Number.isFinite(payload.length) ? payload.length : undefined;
+        if (!payload) return;
+        const { action, time, episode, length, playing, retainOnly } = payload;
+        if (length !== undefined && (!Number.isFinite(length) || length <= 0)) return;
+        if (retainOnly !== undefined && (retainOnly !== true || action !== "play")) return;
+        if (playing !== undefined && (typeof playing !== "boolean" || action !== "switch_episode" || episode !== "auto")) return;
+        if (action !== "switch_episode" && episode !== undefined) return;
+        if (action !== "switch_language" && payload.language !== undefined) return;
         if (action === "switch_episode") {
-          if (typeof payload.episode !== "string" || payload.episode.length > 20) return;
+          if (typeof episode !== "string" || !/^(Ep [0-9]{1,4}|Next ▸|◂ Prev|auto)$/.test(episode)) return;
           const relationshipId = await myCoupleId();
           const session = activeCinemaSessions.get(relationshipId);
           // A player that moved on by itself ("auto") cannot be repeated by name on the other side. It goes as an
@@ -507,14 +517,33 @@ const announcePresence = async (userId: string): Promise<void> => {
           const auto = payload.episode === "auto";
           if (auto) socket.to(`cinema:${relationshipId}`).emit("extension_new_showing", { userId, length });
           if (session) {
-            startOver(session);
-            if (auto) session.film = { status: payload.playing === true ? "playing" : "paused", currentTime: 0, at: Date.now(), length };
+            const number = Number(session.episode?.slice(3)) + (episode === "◂ Prev" ? -1 : 1);
+            // Both players moving on at about the same time is one step, not two.
+            const same = auto && Date.now() - (session.autoAt ?? 0) < 60000;
+            const next = same ? session.episode : number > 0 && number <= 9999 ? `Ep ${number}` : undefined;
+            session.autoAt = auto ? Date.now() : 0;
+            startOver(session, episode.startsWith("Ep ") ? `Ep ${Number(episode.slice(3))}` : next);
+            if (auto) {
+              session.film = { status: playing === true ? "playing" : "paused", currentTime: 0, at: Date.now(), length };
+              automaticStart = session.film;
+            }
             io?.to(`cinema:${relationshipId}`).emit("cinema_session_state", session);
           }
           if (auto) return;
-        } else if (action !== "switch_language") {
-          if (!Number.isFinite(time)) return;
-          const session = activeCinemaSessions.get(await myCoupleId());
+        } else if (action === "switch_language") {
+          // An older extension sends the button's own word, such as "english".
+          if (typeof payload.language !== "string" || payload.language.length > 20) return;
+        } else {
+          if (!["play", "pause", "seek"].includes(action) || !Number.isFinite(time) || time < 0) return;
+          const relationshipId = await myCoupleId();
+          const session = activeCinemaSessions.get(relationshipId);
+          if (retainOnly) {
+            // Only the declaring socket can finish this automatic start, before any newer position.
+            if (!session || !automaticStart || session.film !== automaticStart || time >= 15) return;
+            session.film = { ...automaticStart, status: "playing", currentTime: time, at: Date.now() };
+            io?.to(`cinema:${relationshipId}`).emit("cinema_session_state", session);
+            return;
+          }
           if (session) {
             const status = action === "seek" ? (session.film?.status ?? "paused") : action === "play" ? "playing" : "paused";
             session.film = { status, currentTime: time, at: Date.now(), length: length ?? session.film?.length };
@@ -550,7 +579,6 @@ const announcePresence = async (userId: string): Promise<void> => {
           if (session && session.movieId === payload.movieId) {
             if (session.watchLink !== payload.watchLink) startOver(session);
             session.watchLink = payload.watchLink;
-            io?.to(`cinema:${relationshipId}`).emit("cinema_session_state", session);
             io?.to(`cinema:${relationshipId}`).emit("cinema_session_state", session);
           }
           

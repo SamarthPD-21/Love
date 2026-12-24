@@ -2152,7 +2152,7 @@ export default function CinemaPage() {
               )}
 
               {/* Extension Inactive Warning Overlay */}
-              {!isExtensionActive && (
+              {playerIframe.type === "iframe" && !isExtensionActive && (
                 <div className="absolute top-20 left-6 right-6 sm:left-auto sm:right-6 max-w-sm p-4.5 rounded-2xl bg-zinc-950/95 border border-white/5 text-zinc-400 text-xs font-semibold leading-relaxed flex flex-col gap-2.5 z-30 shadow-2xl backdrop-blur-md">
                   <div className="flex items-center gap-2 font-bold text-white text-xs">
                     <Info className="w-4 h-4 text-[#D4A574]" />

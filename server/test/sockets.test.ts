@@ -191,9 +191,15 @@ test("a resolved link only changes the couple's own movies", async () => {
   assert.equal(await linkOf(film._id), undefined);
 
   const partner = await connect(one.b._id);
+  const rel = String(one.relationship._id);
+  await join(partner, rel);
+  partner.emit("start_cinema", { relationshipId: rel, ...movie(String(film._id)) });
+  await until(() => got(partner, "cinema_session_state").length === 2, "film selected");
   partner.emit("cinema_resolve_link_response", { movieId: String(film._id), watchLink: "https://example.test/ok" });
   await until(() => got(partner, "movie_updated").length === 1, "movie update");
   assert.equal(await linkOf(film._id), "https://example.test/ok");
+  assert.equal(got(partner, "cinema_session_state").length, 3);
+  assert.equal(got(partner, "cinema_session_state").at(-1).watchLink, "https://example.test/ok");
 
   const solo = await User.create({ name: "solo", email: "solo@example.test", passwordHash: "x" });
   const own = await Movie.create({ title: "Own", relationshipId: solo._id, userId: solo._id });
@@ -357,10 +363,13 @@ test("a changed source or episode starts the showing over and keeps the room", a
   };
 
   await watch();
+  const start = b.seen.length;
   let since = Date.now();
   a.emit("cinema_change_source", { relationshipId: rel, watchLink: "https://example.test/two", sourceKey: "default" });
   await settle();
   assertStartedOver(since);
+  assert.deepEqual(b.seen.slice(start).filter(({ event }) => event.startsWith("cinema_")).map(({ event }) => event),
+    ["cinema_source_changed", "cinema_session_state"]);
 
   await watch();
   since = Date.now();
@@ -368,6 +377,7 @@ test("a changed source or episode starts the showing over and keeps the room", a
   await until(() => got(b, "extension_video_controlled").at(-1)?.episode === "Ep 2", "episode forwarded");
   await settle();
   assertStartedOver(since);
+  assert.equal(latest().episode, "Ep 2");
 });
 
 test("a player that moved on by itself starts over without telling an older extension to seek", async () => {
@@ -388,4 +398,69 @@ test("a player that moved on by itself starts over without telling an older exte
   const { film } = got(b, "cinema_session_state").at(-1);
   assert.deepEqual([film.status, film.currentTime, film.length], ["playing", 0, 1500]);
   assert.equal(got(b, "extension_video_controlled").length, before);
+});
+
+test("episode snapshots keep only absolute labels and automatic play only updates the new showing", async () => {
+  const couple = await makeCouple("episode-snapshot");
+  const rel = String(couple.relationship._id);
+  const [a, b] = [await connect(couple.a._id), await connect(couple.b._id)];
+  await join(a, rel);
+  await join(b, rel);
+  const states = () => got(b, "cinema_session_state");
+  const latest = () => states().at(-1);
+  const commands = () => got(b, "extension_video_controlled").length;
+  const change = async (episode: string, expected?: string) => {
+    const before = states().length;
+    a.emit("extension_video_control", { action: "switch_episode", episode, time: 0,
+      ...(episode === "auto" && { playing: false, length: 1500 }) });
+    await until(() => states().length > before, episode);
+    assert.equal(latest().episode, expected);
+  };
+
+  await change("Next ▸");
+  await change("Ep 5", "Ep 5");
+  a.emit("extension_video_control", { action: "pause", time: 600 });
+  await until(() => commands() === 3, "pause");
+  await join(b, rel);
+  assert.deepEqual([latest().episode, latest().film.currentTime], ["Ep 5", 600]);
+  await change("◂ Prev", "Ep 4");
+  await change("Next ▸", "Ep 5");
+  await change("auto", "Ep 6");
+  assert.equal(latest().film.status, "paused");
+  const before = commands();
+  const play = { action: "play", retainOnly: true, time: 1 };
+  b.emit("extension_video_control", play);
+  await join(b, rel);
+  assert.equal(latest().film.status, "paused");
+  a.emit("extension_video_control", play);
+  await until(() => latest().film.status === "playing", "automatic start");
+  assert.deepEqual([latest().film.currentTime, latest().film.length], [1, 1500]);
+  for (const payload of [
+    { action: "switch_episode", episode: "Ep -1", time: 0 },
+    { action: "switch_episode", episode: "auto", playing: "false", time: 0 },
+    { action: "pause", retainOnly: true, time: 3 },
+    { action: "play", retainOnly: "true", time: 4 },
+    { action: "unknown", time: 5 },
+    { ...play, time: 6 },
+  ]) a.emit("extension_video_control", payload);
+  await settle();
+  await join(b, rel);
+  assert.equal(commands(), before);
+  assert.deepEqual([latest().episode, latest().film.currentTime], ["Ep 6", 1]);
+
+  // The other player moving on at the same time is the same step.
+  const seen = states().length;
+  b.emit("extension_video_control", { action: "switch_episode", episode: "auto", time: 0, length: 1500 });
+  await until(() => states().length > seen, "both moved on");
+  assert.equal(latest().episode, "Ep 6");
+  a.emit("extension_video_control", { action: "switch_language", language: "english", time: 90 });
+  await until(() => got(b, "extension_video_controlled").at(-1)?.language === "english", "older language names");
+
+  a.emit("cinema_change_source", { relationshipId: rel, watchLink: "https://example.test/show", sourceKey: "default" });
+  await until(() => !latest().episode, "source cleared episode");
+  await change("auto");
+  await change("Ep 3", "Ep 3");
+  a.emit("cinema_select_movie", { relationshipId: rel, ...movie("another") });
+  await until(() => latest().movieId === "another", "movie selected");
+  assert.equal(latest().episode, undefined);
 });

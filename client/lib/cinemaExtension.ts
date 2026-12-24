@@ -24,6 +24,7 @@ export interface DetectedControls {
 interface Snapshot {
   watchLink?: string;
   activeServer?: string;
+  episode?: string;
   /** When the showing was last started over: a new source, film or episode. */
   resetAt?: number;
   /** Where the embedded film was last heard to be. */
@@ -81,6 +82,7 @@ export function useCinemaExtension(
         type: "film",
         reset: resetAt ? resetAt - offset : 0,
         server: activeServer,
+        episode: session.episode,
         reconcile,
         ...(film && { status: film.status, time: film.currentTime, at: film.at - offset, length: film.length }),
       });
@@ -105,12 +107,12 @@ export function useCinemaExtension(
           prev && prev.active === next.active && prev.videoSync === next.videoSync ? prev : next
         );
       } else if (data.type === "video") {
-        const { action, time, language, episode, length, playing } = data;
+        const { action, time, language, episode, length, playing, retainOnly } = data;
         if (typeof action !== "string" || !ACTIONS.includes(action) || !Number.isFinite(time)) return;
         if (language !== undefined && typeof language !== "string") return;
         if (episode !== undefined && typeof episode !== "string") return;
         // Dropped while offline: queued, it would pull the partner back later.
-        if (socket?.connected) socket.emit("extension_video_control", { action, time, language, episode, length, playing });
+        if (socket?.connected) socket.emit("extension_video_control", { action, time, language, episode, length, playing, retainOnly });
       } else if (data.type === "controls") {
         if (isControls(data.controls) && Number.isInteger(data.frame)) {
           setFound({ controls: data.controls, frame: data.frame as number, link: linkRef.current });
