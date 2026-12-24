@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, type ReactNode } from "react";
+import { Suspense, useRef, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { RoomHeader } from "./RoomHeader";
 import { SegmentedControl, type SegmentItem } from "./SegmentedControl";
@@ -16,6 +16,7 @@ interface TabbedRoomProps {
 
 /** A room with tabs. The address is the only record of which tab is open. */
 function Room({ title, subtitle, emoji, tabs, quiet }: TabbedRoomProps) {
+  const panel = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   const asked = useSearchParams().get("tab");
   const tab = tabs.find((t) => t.id === asked) ?? tabs[0];
@@ -29,9 +30,13 @@ function Room({ title, subtitle, emoji, tabs, quiet }: TabbedRoomProps) {
         activeId={tab.id}
         quiet={quiet}
         // Changes the address at once; Next keeps useSearchParams in step, back included.
-        onChange={(id) => window.history.pushState(null, "", id === tabs[0].id ? pathname : `${pathname}?tab=${id}`)}
+        onChange={(id) => {
+          if (id === tab.id) return;
+          if (panel.current?.querySelector("[data-pending]") && !confirm("Discard pending changes and switch tabs?")) return;
+          window.history.pushState(null, "", id === tabs[0].id ? pathname : `${pathname}?tab=${id}`);
+        }}
       />
-      <div key={tab.id} className="panel-enter relative">
+      <div ref={panel} key={tab.id} className="panel-enter relative">
         <View />
       </div>
     </div>

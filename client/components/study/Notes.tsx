@@ -43,7 +43,7 @@ export const editorName = (id: string, data: Pick<NoteList, "me" | "partner">) =
 
 const rowStyle = "block min-h-[44px] rounded-lg py-2 hover:bg-muted/50";
 
-function Row({ note, data, unsaved }: { note: NoteSummary; data: NoteList; unsaved: boolean }) {
+function Row({ note, data, kept }: { note: NoteSummary; data: NoteList; kept: ReturnType<typeof drafts> }) {
   return (
     <li>
       <Jump href={noteUrl(note._id)} ref={refocus(note._id)} onClick={() => { opened = note._id; }} className={rowStyle}>
@@ -53,10 +53,16 @@ function Row({ note, data, unsaved }: { note: NoteSummary; data: NoteList; unsav
         </span>
         {note.preview ? <span className={`line-clamp-2 break-words ${meta}`}>{note.preview}</span> : null}
         <span className={`block ${meta}`}>
-          {unsaved ? <span className="font-semibold text-primary">Unsaved draft · </span> : null}
+          {kept.length === 1 ? <span className="font-semibold text-primary">Unsaved draft · </span> : null}
           {editorName(note.updatedBy, data)} · {formatMoment(note.updatedAt)}
         </span>
       </Jump>
+      {kept.length > 1 && kept.map((draft, index) => (
+        <Jump key={draft.id} href={noteUrl(draft.id.includes("~") ? draft.id : `${draft.id}~`)}
+          className={`${rowStyle} break-words pl-4 text-sm font-semibold text-primary`}>
+          Unsaved draft {index + 1} · {draft.title || "Untitled note"}
+        </Jump>
+      ))}
     </li>
   );
 }
@@ -89,7 +95,7 @@ function List({ data, notes, searching }: { data: NoteList; notes: NoteSummary[]
     <ul className="divide-y divide-border">
       <LooseDrafts kept={loose} />
       {notes.map((note) => (
-        <Row key={note._id} note={note} data={data} unsaved={kept.some((d) => noteOf(d.id) === note._id)} />
+        <Row key={note._id} note={note} data={data} kept={kept.filter((d) => noteOf(d.id) === note._id)} />
       ))}
     </ul>
   );

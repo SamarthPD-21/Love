@@ -92,7 +92,7 @@ function GoalCard({
   data: StudyGoals;
   who: Who;
   onEdit?: () => void;
-  onFinish?: () => void;
+  onFinish?: () => Promise<void>;
 }) {
   const tick = useTickStep();
   const reducedMotion = useReducedMotion();
@@ -100,7 +100,9 @@ function GoalCard({
   const steps = goal.milestones;
   const done = steps.filter((s) => s.done).length;
   const [blocked, setBlocked] = useState(false);
-  // Finishing moves the card away, so nothing new is typed in it until that is answered.
+  // Finishing moves the card away, so nothing new is typed in it until it has moved or that has failed.
+  const [waitingForDone, setWaitingForDone] = useState(false);
+  // The same, sent from the goal's own sheet.
   const finishing = useIsMutating({
     predicate: (m) => {
       const sent = m.state.variables as { url?: string; body?: { done?: boolean } } | undefined;
@@ -168,7 +170,7 @@ function GoalCard({
         })}
       </ul>
       {onEdit && !goal.done ? (
-        <fieldset disabled={finishing} className="min-w-0" onInput={() => setBlocked(false)} onSubmit={() => setBlocked(false)}>
+        <fieldset disabled={waitingForDone || finishing} className="min-w-0" onInput={() => setBlocked(false)} onSubmit={() => setBlocked(false)}>
           <StepAdd goalId={goal._id} goalTitle={goal.title} />
         </fieldset>
       ) : null}
@@ -178,7 +180,12 @@ function GoalCard({
           <button type="button" className={button} onClick={(e) => {
             // Finishing moves the card away, which would lose a step still being typed.
             const unfinished = e.currentTarget.closest("li")?.querySelector<HTMLInputElement>('[data-unsaved="true"] input');
-            if (!unfinished) return onFinish();
+            if (!unfinished) {
+              if (waitingForDone) return;
+              setWaitingForDone(true);
+              onFinish().catch(() => setWaitingForDone(false));
+              return;
+            }
             unfinished.focus();
             setBlocked(true);
           }}>
@@ -205,12 +212,10 @@ function Goals({ data }: { data: StudyGoals }) {
   // The goal in the sheet as it is now, so its steps stay current. Deleted elsewhere, the sheet keeps what is typed.
   const open = editing && editing !== "new" ? (mine.find((g) => g._id === editing._id) ?? editing) : undefined;
 
-  function finish(goal: Goal) {
+  async function finish(goal: Goal) {
     document.getElementById("my-goals")?.focus({ preventScroll: true });
-    change.mutate(
-      { method: "patch", url: `/goals/${goal._id}`, body: { done: true } },
-      { onSuccess: () => setFinishes((n) => n + 1) },
-    );
+    await change.mutateAsync({ method: "patch", url: `/goals/${goal._id}`, body: { done: true } });
+    setFinishes((n) => n + 1);
   }
 
   const list = (goals: Goal[], who: Who) => {

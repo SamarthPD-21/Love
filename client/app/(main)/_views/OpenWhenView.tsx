@@ -42,6 +42,10 @@ export default function OpenWhenPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   // Shown in the sheet: a toast would sit behind it.
   const [wait, setWait] = useState("");
+  function closeComposer() {
+    setWait("");
+    setShowModal(false);
+  }
   const showToast = useToastStore((s) => s.showToast);
 
   // Form states
@@ -86,7 +90,7 @@ export default function OpenWhenPage() {
       setContent("");
       setSongLink("");
       setPhotos([]);
-      setShowModal(false);
+      closeComposer();
       queryClient.invalidateQueries({ queryKey: ["open-when"] });
       showToast("Letter sealed and saved successfully! 💌", "success");
     } catch (error) {
@@ -157,7 +161,7 @@ export default function OpenWhenPage() {
 
         {/* Compose Modal */}
         {showModal && (
-          <Sheet title="Compose Open When..." onClose={() => setShowModal(false)}>
+          <Sheet title="Compose Open When..." onClose={closeComposer}>
               <form onSubmit={handleComposeSubmit}>
                 <Fields saving={isSubmitting} className="space-y-4">
                 {/* Select Category */}
@@ -223,7 +227,7 @@ export default function OpenWhenPage() {
                 {/* Image Upload */}
                 <div className="space-y-1.5">
                   <label className="text-sm font-semibold text-muted-foreground">Attach photos</label>
-                  <ImageUpload value={photos} onChange={setPhotos} maxFiles={4} />
+                  <ImageUpload value={photos} onChange={setPhotos} onUploadSettled={() => setWait("")} maxFiles={4} />
                 </div>
 
                 {/* Song Link */}
@@ -243,7 +247,7 @@ export default function OpenWhenPage() {
                 <div className="sheet-foot flex justify-end gap-2 pt-2">
                   <button
                     type="button"
-                    onClick={() => setShowModal(false)}
+                    onClick={closeComposer}
                     className="px-4 py-2 text-xs font-semibold border border-border rounded-xl hover:bg-muted min-h-[44px]"
                   >
                     Cancel

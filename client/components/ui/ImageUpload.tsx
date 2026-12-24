@@ -9,6 +9,7 @@ import { cn, isVideoUrl } from "@/lib/utils";
 interface ImageUploadProps {
   value: string[];
   onChange: (urls: string[]) => void;
+  onUploadSettled?: () => void;
   maxFiles?: number;
   className?: string;
 }
@@ -16,6 +17,7 @@ interface ImageUploadProps {
 export function ImageUpload({
   value = [],
   onChange,
+  onUploadSettled,
   maxFiles = 10,
   className,
 }: ImageUploadProps) {
@@ -75,6 +77,7 @@ export function ImageUpload({
       showToast("Failed to upload files. Please try again.", "error");
     } finally {
       setIsUploading(false);
+      onUploadSettled?.();
       setProgress(0);
     }
   };

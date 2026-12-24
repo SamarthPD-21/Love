@@ -13,6 +13,7 @@ interface AudioRecorderProps {
 }
 
 export function AudioRecorder({ onUploadComplete, className }: AudioRecorderProps) {
+  const [finalizing, setFinalizing] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
@@ -54,6 +55,7 @@ export function AudioRecorder({ onUploadComplete, className }: AudioRecorderProp
       if (!recorder) return;
       recorder.ondataavailable = null;
       recorder.onstop = null;
+      recorder.onerror = null;
       if (recorder.state !== "inactive") recorder.stop();
       recorder.stream.getTracks().forEach((track) => track.stop());
     };
@@ -69,8 +71,9 @@ export function AudioRecorder({ onUploadComplete, className }: AudioRecorderProp
     setAudioUrl(null);
     setRecordTime(0);
 
+    let stream: MediaStream | undefined;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (goneRef.current) return stream.getTracks().forEach((track) => track.stop());
       const mediaRecorder = new MediaRecorder(stream);
       mediaRecorderRef.current = mediaRecorder;
@@ -81,14 +84,25 @@ export function AudioRecorder({ onUploadComplete, className }: AudioRecorderProp
         }
       };
 
+      const release = () => {
+        mediaRecorder.stream.getTracks().forEach((track) => track.stop());
+        if (timerRef.current) clearInterval(timerRef.current);
+        setIsRecording(false);
+        setFinalizing(false);
+      };
+      // What was recorded until then still arrives, and onstop keeps it.
+      mediaRecorder.onerror = () => {
+        release();
+        showToast("The recording stopped early.", "error");
+      };
+
       mediaRecorder.onstop = () => {
+        release();
+        if (!audioChunksRef.current.length) return;
         const audioBlob = new Blob(audioChunksRef.current, { type: "audio/webm" });
         const url = URL.createObjectURL(audioBlob);
         setRecordedBlob(audioBlob);
         setAudioUrl(url);
-        
-        // Stop all audio tracks to release microphone
-        stream.getTracks().forEach((track) => track.stop());
       };
 
       mediaRecorder.start();
@@ -98,8 +112,11 @@ export function AudioRecorder({ onUploadComplete, className }: AudioRecorderProp
         setRecordTime((prev) => prev + 1);
       }, 1000);
     } catch (error) {
-      console.error("Error accessing microphone:", error);
-      showToast("Microphone access denied or not supported on this browser.", "error");
+      stream?.getTracks().forEach((track) => track.stop());
+      mediaRecorderRef.current = null;
+      console.error("Error starting recording:", error);
+      const denied = !stream && error instanceof DOMException && error.name === "NotAllowedError";
+      showToast(denied ? "Microphone access denied." : "Could not start recording.", "error");
     } finally {
       startingRef.current = false;
     }
@@ -107,6 +124,7 @@ export function AudioRecorder({ onUploadComplete, className }: AudioRecorderProp
 
   const stopRecording = () => {
     if (mediaRecorderRef.current && isRecording) {
+      setFinalizing(true);
       mediaRecorderRef.current.stop();
       setIsRecording(false);
       if (timerRef.current) {
@@ -178,7 +196,7 @@ export function AudioRecorder({ onUploadComplete, className }: AudioRecorderProp
 
   return (
     <div
-      data-pending={isRecording || audioUrl ? "Your voice note isn't attached yet. Attach it with the tick, or cancel the recording, first." : undefined}
+      data-pending={isRecording || finalizing || isUploading || audioUrl ? "Your voice note isn't attached yet. Attach it with the tick, or cancel the recording, first." : undefined}
       className={cn("glass rounded-2xl p-6 flex flex-col items-center justify-center space-y-4 border border-border/40", className)}>
       {audioUrl && (
         <audio
@@ -228,6 +246,7 @@ export function AudioRecorder({ onUploadComplete, className }: AudioRecorderProp
           <button
             type="button"
             aria-label={isRecording ? "Stop recording" : "Start recording"}
+            disabled={finalizing}
             onClick={isRecording ? stopRecording : startRecording}
             className={cn(
               "w-16 h-16 rounded-full flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-all duration-200",
