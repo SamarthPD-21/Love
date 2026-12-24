@@ -8,7 +8,7 @@ export function Loading({ label }: { label: string }) {
     <div role="status" className="space-y-3">
       <span className="sr-only">{label}</span>
       {[0, 1, 2].map((i) => (
-        <div key={i} className="h-16 rounded-2xl border border-border bg-muted motion-safe:animate-pulse" />
+        <div key={i} className="h-16 rounded-2xl border border-border bg-muted" />
       ))}
     </div>
   );

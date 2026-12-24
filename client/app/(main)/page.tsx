@@ -15,6 +15,7 @@ import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { useDistance } from "@/hooks/useDistance";
 import { useMarkOneRead, useNotifications } from "@/hooks/useNotifications";
 import { getNotificationHref } from "@/lib/notificationHref";
+import { AmbientHearts } from "@/components/animations/AmbientHearts";
 import { LoadError } from "@/components/ui/States";
 import { StudyCard } from "@/components/study/StudyCard";
 import type { AppNotification, Countdown } from "@/types";
@@ -31,36 +32,28 @@ export default function HomePage() {
   const markRead = useMarkOneRead();
 
   // Fetch recent notifications for the activity strip
-  const { data: recentNotifs = [] } = useNotifications(5);
+  const { data: recentNotifs = [], isPending: notifsPending } = useNotifications(5);
 
   // Geolocation & Weather States
   const [weather, setWeather] = useState<{ temp: number; text: string; emoji: string } | null>(null);
-  const [weatherLoading, setWeatherLoading] = useState(false);
+  const [weatherLoading, setWeatherLoading] = useState(() => Boolean(navigator.geolocation) && localStorage.getItem("show-weather") === "true");
 
   // Today's surprise reveal state
-  const [revealSurprise, setRevealSurprise] = useState(false);
+  const surpriseKey = () => `surprise-opened-${user?._id}-${format(new Date(), "yyyy-MM-dd")}`;
+  const [revealSurprise, setRevealSurprise] = useState(() => localStorage.getItem(surpriseKey()) === "true");
   // Only the tap that opens it animates; coming back shows it already open.
   const [justOpened, setJustOpened] = useState(false);
-
-  useEffect(() => {
-    const todayStr = format(new Date(), "yyyy-MM-dd");
-    const isOpened = localStorage.getItem(`surprise-opened-${user?._id}-${todayStr}`) === "true";
-    if (isOpened) {
-      Promise.resolve().then(() => setRevealSurprise(true));
-    }
-  }, [user?._id]);
 
   const handleOpenSurprise = () => {
     if (revealSurprise) return;
     playSound("chime");
     setJustOpened(true);
     setRevealSurprise(true);
-    const todayStr = format(new Date(), "yyyy-MM-dd");
-    localStorage.setItem(`surprise-opened-${user?._id}-${todayStr}`, "true");
+    localStorage.setItem(surpriseKey(), "true");
   };
 
   // 1. Dynamic Relationship Start Date (fetched from populated profile)
-  const { data: profile, isLoadingError: profileFailed, refetch: refetchProfile } = useQuery({
+  const { data: profile, isPending: profilePending, isLoadingError: profileFailed, refetch: refetchProfile } = useQuery({
     queryKey: ["user-me"],
     queryFn: async () => {
       const res = await api.get("/users/me");
@@ -76,7 +69,7 @@ export default function HomePage() {
   const togetherDays = daysBetween(new Date(relationshipStart), new Date());
 
   // 2. Fetch Countdowns to find the nearest upcoming target date
-  const { data: countdowns = [], isLoadingError: countdownsFailed, refetch: refetchCountdowns } = useQuery({
+  const { data: countdowns = [], isPending: countdownsPending, isLoadingError: countdownsFailed, refetch: refetchCountdowns } = useQuery({
     queryKey: ["countdowns"],
     queryFn: async () => {
       const res = await api.get("/countdowns");
@@ -102,7 +95,7 @@ export default function HomePage() {
   }, [hasUpcomingCountdown]);
 
   // 3. Fetch Today's Message
-  const { data: dailyMessageResponse } = useQuery({
+  const { data: dailyMessageResponse, isPending: messagePending } = useQuery({
     queryKey: ["daily-message"],
     queryFn: async () => {
       const res = await api.get("/daily/message");
@@ -120,7 +113,7 @@ export default function HomePage() {
   });
 
   // 5. Fetch Memories (for Memory of the Day)
-  const { data: memories = [], isLoading: memoriesLoading, isLoadingError: memoriesFailed, refetch: refetchMemories } = useQuery({
+  const { data: memories = [], isPending: memoriesLoading, isLoadingError: memoriesFailed, refetch: refetchMemories } = useQuery({
     queryKey: ["memories-dashboard"],
     queryFn: async () => {
       const res = await api.get("/memories");
@@ -196,6 +189,7 @@ export default function HomePage() {
 
   return (
     <>
+      <AmbientHearts />
       <div className="min-h-[calc(100dvh-6rem)] flex flex-col pb-8">
         {/* ── Hero Greeting ── */}
         <motion.div
@@ -204,21 +198,16 @@ export default function HomePage() {
             bgClass,
           )}
         >
-          {/* Animated glow effects */}
-          <div className="absolute top-0 right-0 w-48 h-48 rounded-full bg-primary/20 blur-3xl -translate-y-1/2 translate-x-1/2 animate-pulse-soft" />
-          <div className="absolute bottom-0 left-0 w-36 h-36 rounded-full bg-secondary/15 blur-2xl translate-y-1/2 -translate-x-1/2" />
-          <div className="absolute inset-0 opacity-40 bg-gradient-to-tr from-primary/10 via-accent/5 to-transparent mix-blend-plus-lighter" />
-
           <div className="relative z-10 space-y-4">
             <div className="space-y-1">
               <motion.h1
                 className={cn("text-3.5xl sm:text-4xl font-bold tracking-tight font-display", titleColor)}
               >
-                Our Little Universe <span className="inline-block animate-float">💫</span>
+                Our Little Universe <span className="inline-block">💫</span>
               </motion.h1>
               <motion.p
                 className={cn(
-                  "text-base sm:text-lg font-medium handwritten text-xl italic leading-relaxed",
+                  "min-h-[2lh] sm:min-h-[1lh] text-base sm:text-lg font-medium handwritten text-xl italic leading-relaxed",
                   subGreetingColor,
                 )}
               >
@@ -228,13 +217,13 @@ export default function HomePage() {
 
             {/* Daily Message integrated inside the banner */}
             <motion.div
-              className={cn("pt-4 border-t flex flex-col gap-1.5", borderDividerColor)}
+              className={cn("pt-4 border-t flex flex-col gap-1.5", borderDividerColor, messagePending && "invisible")}
             >
-              <div className={cn("flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest", messageLabelColor)}>
-                <MessageCircleHeart className="w-3.5 h-3.5 text-primary fill-primary animate-pulse-soft" />
-                <span>Today&apos;s Message</span>
+              <div className={cn("flex items-center gap-1.5 text-[12px] font-black uppercase tracking-widest", messageLabelColor)}>
+                <MessageCircleHeart className="w-3.5 h-3.5 text-primary fill-primary" />
+                <span>{dailyMessageResponse?.message && !dailyMessageResponse.isFallback ? "Today's Message" : "A general note"}</span>
               </div>
-              <p className={cn("font-display text-lg sm:text-xl leading-relaxed italic pl-3 border-l border-primary/30", messageColor)}>
+              <p className={cn("min-h-[2lh] font-display text-lg sm:text-xl leading-relaxed italic pl-3 border-l border-primary/30", messageColor)}>
                 &ldquo;{dailyMessageResponse?.message || "You're the best part of every single day. Never forget that. ❤️"}&rdquo;
               </p>
             </motion.div>
@@ -247,17 +236,21 @@ export default function HomePage() {
         </div>
 
         {/* ── Recent Activity Strip ── */}
-        {recentNotifs.length > 0 && (
           <motion.div
             className="mb-8"
           >
             <div className="flex items-center gap-2 mb-3">
-              <Activity className="w-3.5 h-3.5 text-primary animate-pulse-soft" />
-              <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+              <Activity className="w-3.5 h-3.5 text-primary" />
+              <span className="text-[12px] font-black uppercase tracking-widest text-muted-foreground">
                 Recent Activity
               </span>
             </div>
-            <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-none">
+            <div className="flex h-[52px] gap-2 overflow-x-auto pb-2 scrollbar-none">
+              {recentNotifs.length === 0 && (
+                <p className="self-center text-[13px] text-muted-foreground" role="status">
+                  {notifsPending ? <span className="sr-only">Loading activity</span> : "Nothing new yet."}
+                </p>
+              )}
               {recentNotifs.slice(0, 5).map((notif: AppNotification) => (
                 <Link
                   key={notif._id}
@@ -266,26 +259,25 @@ export default function HomePage() {
                     if (!notif.isRead) markRead.mutate(notif._id);
                   }}
                   className={cn(
-                    "flex-shrink-0 flex items-center gap-2 px-3 py-2 rounded-xl border",
+                    "flex-shrink-0 flex min-h-[44px] items-center gap-2 px-3 py-2 rounded-xl border",
                     "bg-card/60 dark:bg-card/60 border-border/50 shadow-sm",
                     "hover:border-primary/30 transition-all cursor-pointer group",
                     !notif.isRead && "border-primary/20 bg-primary/[0.03]"
                   )}
                 >
-                  <span className="text-base group-hover:animate-bounce">
+                  <span className="text-base">
                     {notif.emoji}
                   </span>
                   <span className="text-xs font-medium text-foreground whitespace-nowrap truncate max-w-[180px]">
                     {notif.title}
                   </span>
-                  <span className="text-[9px] text-muted-foreground whitespace-nowrap">
+                  <span className="text-[12px] text-muted-foreground whitespace-nowrap">
                     {formatDistanceToNow(new Date(notif.createdAt), { addSuffix: false })}
                   </span>
                 </Link>
               ))}
             </div>
           </motion.div>
-        )}
 
         {/* ── Quick Shortcuts ── */}
         <motion.div
@@ -302,7 +294,7 @@ export default function HomePage() {
               href={action.href}
               onClick={() => playSound("tap")}
               className={cn(
-                "flex flex-col items-center justify-center p-4 rounded-2xl bg-card/60 dark:bg-card/60 border border-border/50 hover:bg-card hover:scale-[1.03] hover:shadow-md transition-all duration-300 text-center group cursor-pointer active:scale-95 shadow-sm",
+                "flex flex-col items-center justify-center p-4 rounded-2xl bg-card/60 dark:bg-card/60 border border-border/50 hover:bg-card hover:shadow-md transition-all duration-300 text-center group cursor-pointer active:scale-95 shadow-sm",
                 action.colorClass
               )}
             >
@@ -326,12 +318,14 @@ export default function HomePage() {
           {/* Together Counter */}
           {profileFailed ? (
             <LoadError message="Couldn't load your journey." onRetry={() => refetchProfile()} />
+          ) : profilePending ? (
+            <Placeholder label="Loading your journey" className="min-h-[212px]" />
           ) : (
           <motion.div className="card-cozy p-6 flex flex-col justify-between">
             <div className="flex items-center justify-between">
               <div>
                 <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
-                  <Heart className="w-4 h-4 text-primary fill-primary animate-pulse-soft" />
+                  <Heart className="w-4 h-4 text-primary fill-primary" />
                   <span className="font-bold uppercase tracking-wider text-xs">Our Journey</span>
                 </div>
                 <p className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground mt-2">
@@ -341,14 +335,14 @@ export default function HomePage() {
                   </span>
                 </p>
               </div>
-              <motion.div
-                className="text-4xl cursor-pointer select-none"
-                animate={{ scale: [1, 1.15, 1, 1.1, 1] }}
-                transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+              <button
+                type="button"
+                aria-label="Play a heartbeat"
+                className="flex h-12 w-12 items-center justify-center text-4xl select-none cursor-pointer"
                 onClick={() => playSound("heartbeat")}
               >
                 ❤️
-              </motion.div>
+              </button>
             </div>
 
             {/* Side-by-Side Avatars */}
@@ -372,8 +366,7 @@ export default function HomePage() {
               <div className="flex items-center gap-1.5 relative px-2">
                 <div className="w-8 h-[2px] bg-gradient-to-r from-primary/30 via-primary/50 to-secondary/30" />
                 <div className="relative shrink-0 flex items-center justify-center">
-                  <Heart className="w-5 h-5 text-primary fill-primary animate-pulse-soft" />
-                  <span className="absolute w-6 h-6 rounded-full bg-primary/20 animate-ping opacity-60" />
+                  <Heart className="w-5 h-5 text-primary fill-primary" />
                 </div>
                 <div className="w-8 h-[2px] bg-gradient-to-r from-secondary/30 via-secondary/50 to-primary/30" />
               </div>
@@ -397,6 +390,7 @@ export default function HomePage() {
                 <Link
                   href="/settings"
                   onClick={() => playSound("tap")}
+                  aria-label="Invite your partner"
                   className="w-12 h-12 rounded-full border-2 border-dashed border-border flex items-center justify-center text-xs text-muted-foreground hover:border-primary transition-colors cursor-pointer"
                 >
                   +
@@ -410,7 +404,7 @@ export default function HomePage() {
           <motion.div className="card-cozy p-6 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground mb-3">
               <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-primary animate-pulse-soft" />
+                <Clock className="w-4 h-4 text-primary" />
                 <span className="font-bold uppercase tracking-wider text-xs truncate max-w-[140px]">
                   {nearestCountdown ? nearestCountdown.title : "Next Hug"}
                 </span>
@@ -419,18 +413,20 @@ export default function HomePage() {
                 <Link
                   href="/dreams"
                   onClick={() => playSound("tap")}
-                  className="text-[10px] text-primary hover:underline font-bold flex items-center shrink-0"
+                  className="-my-3 flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-end text-[13px] font-bold text-primary hover:underline"
                 >
                   All <ArrowRight className="w-2.5 h-2.5 ml-0.5" />
                 </Link>
               )}
             </div>
             
-            {countdownsFailed ? (
+            {countdownsPending ? (
+              <div className="h-14" role="status"><span className="sr-only">Loading countdowns</span></div>
+            ) : countdownsFailed ? (
               <LoadError bare message="Couldn't load countdowns." onRetry={() => refetchCountdowns()} />
             ) : nearestCountdown ? (
               countdownTimer.isExpired ? (
-                <p className="text-xl font-bold text-success animate-bounce">It&apos;s time! 🎉</p>
+                <p className="text-xl font-bold text-success ">It&apos;s time! 🎉</p>
               ) : (
                 <div className="flex gap-2">
                   <TimeBlock value={countdownTimer.days} label="days" />
@@ -439,12 +435,12 @@ export default function HomePage() {
                 </div>
               )
             ) : (
-              <div className="flex flex-col justify-center h-14">
-                <p className="text-xs text-muted-foreground italic">No countdowns set.</p>
+              <div className="flex flex-col justify-center min-h-14">
+                <p className="text-[13px] text-muted-foreground italic">No countdowns set.</p>
                 <Link
                   href="/dreams"
                   onClick={() => playSound("tap")}
-                  className="text-xs text-primary font-bold hover:underline mt-1"
+                  className="inline-flex min-h-[44px] items-center self-start text-[13px] font-bold text-primary hover:underline"
                 >
                   Create one now ⏰
                 </Link>
@@ -456,13 +452,13 @@ export default function HomePage() {
           <motion.div className="card-cozy p-6 flex flex-col justify-between group">
             <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground mb-3">
               <div className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-primary animate-bounce" />
+                <MapPin className="w-4 h-4 text-primary" />
                 <span className="font-bold uppercase tracking-wider text-xs">Our Distance</span>
               </div>
               <Link
                 href="/profile"
                 onClick={() => playSound("tap")}
-                className="text-[10px] text-primary hover:underline font-bold flex items-center shrink-0"
+                className="-my-3 flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-end text-[13px] font-bold text-primary hover:underline"
               >
                 Profile <ArrowRight className="w-2.5 h-2.5 ml-0.5" />
               </Link>
@@ -471,7 +467,7 @@ export default function HomePage() {
             {location.isLoadingError ? (
               <LoadError bare message="Couldn't load your distance." onRetry={() => location.refetch()} />
             ) : !location.data ? (
-              <div className="flex items-center justify-center h-14">
+              <div className="flex items-center justify-center min-h-14">
                 <Loader2 className="w-5 h-5 text-primary animate-spin" />
               </div>
             ) : location.distance !== null ? (
@@ -480,11 +476,11 @@ export default function HomePage() {
                   <p className="text-3xl font-black text-foreground tabular-nums">{location.distance.toFixed(1)}</p>
                   <span className="text-xs font-bold text-muted-foreground">km apart</span>
                 </div>
-                <p className="text-[10px] text-primary font-bold mt-1">Just a heartbeat away ❤️</p>
+                <p className="text-[13px] text-primary font-bold mt-1">Just a heartbeat away ❤️</p>
               </div>
             ) : (
               <div className="flex flex-col justify-center min-h-14">
-                <p className="text-xs text-muted-foreground italic">
+                <p className="text-[13px] text-muted-foreground italic">
                   {!location.data.sharing
                     ? "Your location sharing is off."
                     : location.data.noPartner
@@ -499,7 +495,7 @@ export default function HomePage() {
                   <Link
                     href="/profile#location"
                     onClick={() => playSound("tap")}
-                    className="text-[10px] text-primary font-bold hover:underline mt-1"
+                    className="inline-flex min-h-[44px] items-center self-start text-[13px] font-bold text-primary hover:underline"
                   >
                     Turn it on in Profile 📍
                   </Link>
@@ -512,11 +508,7 @@ export default function HomePage() {
           {surpriseFailed ? (
             <LoadError message="Couldn't load today's surprise." onRetry={() => refetchSurprise()} />
           ) : (
-          <motion.div
-           
-            className="card-cozy p-6 cursor-pointer group flex flex-col justify-between"
-            onClick={handleOpenSurprise}
-          >
+          <motion.div className="card-cozy p-6 group flex flex-col justify-between">
             <div className="flex items-center gap-2 text-sm text-muted-foreground mb-3">
               <Gift className="w-4 h-4 text-primary" />
               <span className="font-bold uppercase tracking-wider text-xs">Today&apos;s Surprise</span>
@@ -525,12 +517,16 @@ export default function HomePage() {
             {/* Both faces share one cell, so the card keeps its height when the gift opens. */}
             <div className="grid flex-1 items-center">
               {(!revealSurprise || justOpened) && (
-                <div aria-hidden={revealSurprise} className={cn("[grid-area:1/1] flex flex-col items-center justify-center py-4", revealSurprise && "gift-out pointer-events-none")}>
-                  <div className="text-4xl filter drop-shadow-md">🎁</div>
-                  <button type="button" className="text-[10px] text-muted-foreground group-hover:text-primary transition-colors mt-3 font-bold">
-                    Tap to open
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={handleOpenSurprise}
+                  disabled={revealSurprise}
+                  aria-hidden={revealSurprise}
+                  className={cn("[grid-area:1/1] flex w-full flex-col items-center justify-center rounded-xl py-4 cursor-pointer", revealSurprise && "gift-out pointer-events-none")}
+                >
+                  <span className="text-4xl filter drop-shadow-md" aria-hidden="true">🎁</span>
+                  <span className="mt-3 text-[13px] font-bold text-muted-foreground group-hover:text-primary">Tap to open</span>
+                </button>
               )}
               <div className={cn("[grid-area:1/1] relative space-y-2 py-1 text-center", !revealSurprise && "invisible", justOpened && "rise-in")}>
                 {justOpened && SPARKS.map(([x, y]) => (
@@ -540,12 +536,12 @@ export default function HomePage() {
                   <h4 className="text-xs font-black text-foreground truncate">
                     {surpriseResponse?.title || "Daily Surprise"}
                   </h4>
-                  <p className="text-[10px] text-muted-foreground line-clamp-2 italic">
+                  <p className="text-[13px] text-muted-foreground line-clamp-2 italic">
                     {surpriseResponse?.detail || "Click to see what was prepared!"}
                   </p>
                   <Link
                     href={surpriseResponse?.link || "/"}
-                    className="inline-block mt-2 text-[10px] font-bold text-primary hover:underline bg-primary/10 px-2 py-1 rounded-full"
+                    className="inline-flex min-h-[44px] items-center text-[13px] font-bold text-primary hover:underline bg-primary/10 px-4 rounded-full"
                     onClick={(e) => {
                       e.stopPropagation();
                       playSound("tap");
@@ -561,9 +557,7 @@ export default function HomePage() {
           {/* Memory of the Day */}
           <motion.div className="card-cozy p-6 cursor-pointer group flex flex-col justify-between">
             {memoriesLoading ? (
-              <div className="flex items-center justify-center h-full min-h-14">
-                <Loader2 className="w-5 h-5 text-primary animate-spin" />
-              </div>
+              <div className="min-h-[140px]" role="status"><span className="sr-only">Loading your memories</span></div>
             ) : memoriesFailed ? (
               <LoadError bare message="Couldn't load your memories." onRetry={() => refetchMemories()} />
             ) : memoryOfTheDay ? (
@@ -573,7 +567,7 @@ export default function HomePage() {
                 className="flex flex-col h-full justify-between"
               >
                 <div className="flex items-center gap-2 text-sm text-muted-foreground mb-3">
-                  <Camera className="w-4 h-4 text-primary animate-pulse-soft" />
+                  <Camera className="w-4 h-4 text-primary" />
                   <span className="font-bold uppercase tracking-wider text-xs">Memory of the Day</span>
                 </div>
                 <div className="relative rounded-xl bg-muted/50 p-6 text-center overflow-hidden border border-border/20 group-hover:border-primary/20 transition-all duration-300">
@@ -581,7 +575,7 @@ export default function HomePage() {
                   <div className="relative">
                     <Sparkles className="w-8 h-8 text-primary/40 mx-auto mb-2 group-hover:rotate-12 transition-transform" />
                     <p className="font-extrabold text-foreground text-sm truncate">{memoryOfTheDay.title}</p>
-                    <p className="text-[10px] text-muted-foreground mt-1">
+                    <p className="text-[13px] text-muted-foreground mt-1">
                       {memoryOfTheDay.date
                         ? format(new Date(memoryOfTheDay.date), "MMM yyyy")
                         : "A saved memory"}
@@ -592,7 +586,7 @@ export default function HomePage() {
             ) : (
               <div className="flex flex-col h-full justify-between">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground mb-3">
-                  <Camera className="w-4 h-4 text-primary animate-pulse-soft" />
+                  <Camera className="w-4 h-4 text-primary" />
                   <span className="font-bold uppercase tracking-wider text-xs">Memory of the Day</span>
                 </div>
                 <div className="relative rounded-xl bg-muted/50 p-6 text-center overflow-hidden border border-border/20">
@@ -600,11 +594,11 @@ export default function HomePage() {
                   <div className="relative">
                     <Sparkles className="w-8 h-8 text-primary/40 mx-auto mb-2" />
                     <p className="font-extrabold text-foreground text-sm">No memories yet</p>
-                    <p className="text-[10px] text-muted-foreground mt-1">Save your first moment in the scrapbook.</p>
+                    <p className="text-[13px] text-muted-foreground mt-1">Save your first moment in the scrapbook.</p>
                     <Link
                       href="/scrapbook"
                       onClick={() => playSound("tap")}
-                      className="inline-block mt-3 text-[10px] font-bold text-primary hover:underline bg-primary/10 px-2 py-1 rounded-full"
+                      className="inline-flex min-h-[44px] items-center mt-3 text-[13px] font-bold text-primary hover:underline bg-primary/10 px-4 rounded-full"
                     >
                       Open scrapbook →
                     </Link>
@@ -617,12 +611,12 @@ export default function HomePage() {
           {/* Dynamic Weather Widget */}
           <motion.div className="card-cozy p-6 flex flex-col justify-between">
             <div className="flex items-center gap-2 text-sm text-muted-foreground mb-3">
-              <CloudSun className="w-4 h-4 text-primary animate-pulse-soft" />
+              <CloudSun className="w-4 h-4 text-primary" />
               <span className="font-bold uppercase tracking-wider text-xs">Weather</span>
             </div>
             
             {weatherLoading ? (
-              <div className="flex items-center justify-center h-14">
+              <div className="flex items-center justify-center min-h-14">
                 <Loader2 className="w-5 h-5 text-primary animate-spin" />
               </div>
             ) : weather ? (
@@ -631,21 +625,21 @@ export default function HomePage() {
                   <p className="text-3xl font-black text-foreground">{weather.temp}°C</p>
                   <p className="text-xs text-muted-foreground">{weather.text}</p>
                 </div>
-                <span className="text-4xl filter drop-shadow-sm animate-float">{weather.emoji}</span>
+                <span className="text-4xl filter drop-shadow-sm">{weather.emoji}</span>
               </div>
             ) : (
               <button
                 type="button"
                 onClick={loadWeather}
-                className="h-14 self-start text-xs font-bold text-primary hover:underline cursor-pointer text-left"
+                className="min-h-14 self-start text-[13px] font-bold text-primary hover:underline cursor-pointer text-left"
               >
                 Show my weather
-                <span className="block text-[10px] font-normal text-muted-foreground">
+                <span className="block text-[13px] font-normal text-muted-foreground">
                   Uses your location on this device only for the forecast.
                 </span>
               </button>
             )}
-            <p className="text-[10px] text-muted-foreground mt-3 handwritten text-sm">
+            <p className="text-muted-foreground mt-3 handwritten text-sm">
               We&apos;re under the same sky ✨
             </p>
           </motion.div>
@@ -658,6 +652,14 @@ export default function HomePage() {
 }
 
 /* ── Helper Components ── */
+function Placeholder({ label, className }: { label: string; className: string }) {
+  return (
+    <div role="status" className={cn("card-cozy", className)}>
+      <span className="sr-only">{label}</span>
+    </div>
+  );
+}
+
 function TimeBlock({ value, label }: { value: number; label: string }) {
   return (
     <div className="flex flex-col items-center flex-1 p-2 rounded-2xl bg-muted/60 dark:bg-muted/40 border border-border/50 shadow-inner min-w-[64px]">

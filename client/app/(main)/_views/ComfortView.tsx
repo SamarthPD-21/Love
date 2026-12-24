@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { HandHeart, Heart, Sparkles, Smile, Loader2 } from "lucide-react";
@@ -26,6 +27,11 @@ const COMFORT_QUOTES = [
 
 export default function ComfortPage() {
   const userId = useAuthStore((s) => s.user?._id);
+  const { data: profile } = useQuery({
+    queryKey: ["user-me"],
+    queryFn: async () => (await api.get("/users/me")).data.user,
+  });
+  const partnerName: string | undefined = profile?.partnerId?.name;
   const [sent, setSent] = useState({ myHugs: 0, partnerHugs: 0 });
   const [pending, setPending] = useState(() => (userId ? pendingHugs(userId) : 0));
   const [loading, setLoading] = useState(true);
@@ -135,7 +141,7 @@ export default function ComfortPage() {
 
           <div className="space-y-4 w-full max-w-sm">
             <h3 className="text-xl font-bold text-foreground">
-              Need a virtual hug?
+              Send {partnerName ?? "your partner"} a hug
             </h3>
             <p className="text-xs text-muted-foreground leading-relaxed">
               Whenever you feel lonely, tap the heart button above to send a virtual embrace. We are always connected.
@@ -151,11 +157,11 @@ export default function ComfortPage() {
             ) : (
               <div className="grid grid-cols-2 gap-4 pt-4 border-t border-zinc-100 dark:border-zinc-800/80">
                 <div className="p-3 bg-primary/5 dark:bg-primary/10 rounded-2xl border border-primary/15">
-                  <p className="text-[10px] font-bold text-primary uppercase tracking-wider">My Hugs Sent</p>
+                  <p className="text-[12px] font-bold text-primary uppercase tracking-wider">My Hugs Sent</p>
                   <p className="text-2xl font-black text-foreground mt-1">{myHugs}</p>
                 </div>
                 <div className="p-3 bg-secondary/5 dark:bg-secondary/10 rounded-2xl border border-secondary/15">
-                  <p className="text-[10px] font-bold text-secondary-foreground uppercase tracking-wider">Partner Hugs Sent</p>
+                  <p className="text-[12px] font-bold text-secondary-foreground uppercase tracking-wider">Partner Hugs Sent</p>
                   <p className="text-2xl font-black text-foreground mt-1">{partnerHugs}</p>
                 </div>
               </div>
@@ -166,7 +172,7 @@ export default function ComfortPage() {
         {/* Right Column: Cozy Reassurance Quote Drawer */}
         <div className="card-cozy p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden bg-primary/5 dark:bg-primary/10 border-2 border-primary/10 shadow-lg">
           <div className="space-y-4">
-            <span className="text-[10px] font-bold text-primary uppercase tracking-wider flex items-center gap-1">
+            <span className="text-[12px] font-bold text-primary uppercase tracking-wider flex items-center gap-1">
               <Sparkles className="w-3.5 h-3.5" /> Reassurance Notes
             </span>
 
@@ -189,9 +195,9 @@ export default function ComfortPage() {
           <div className="border-t border-primary/10 pt-4 mt-6">
             <button
               onClick={handleNextQuote}
-              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-card border border-border text-xs font-bold text-muted-foreground hover:bg-muted transition-all cursor-pointer shadow-sm active:scale-[0.98]"
+              className="w-full flex min-h-[44px] items-center justify-center gap-2 py-3 rounded-xl bg-card border border-border text-xs font-bold text-muted-foreground hover:bg-muted transition-all cursor-pointer shadow-sm active:scale-[0.98]"
             >
-              <Smile className="w-4 h-4 text-primary" /> Draw Another Note
+              <Smile className="w-4 h-4 text-primary" /> Another note
             </button>
           </div>
         </div>

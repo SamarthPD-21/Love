@@ -35,6 +35,8 @@ export function SegmentedControl({ items, activeId, onChange, className }: Segme
         return (
           <button
             key={item.id}
+            type="button"
+            aria-pressed={isActive}
             onClick={() => {
               if (!isActive) {
                 playSound("tap");
@@ -42,7 +44,7 @@ export function SegmentedControl({ items, activeId, onChange, className }: Segme
               }
             }}
             className={cn(
-              "relative flex items-center justify-center px-4 py-2 text-sm font-medium transition-colors rounded-full z-10",
+              "relative flex min-h-[44px] items-center justify-center whitespace-nowrap px-3 sm:px-4 py-2 text-sm font-medium transition-colors rounded-full z-10",
               isActive
                 ? "text-foreground"
                 : "text-muted-foreground hover:text-foreground/80 hover:bg-muted/40"

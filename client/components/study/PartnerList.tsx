@@ -51,10 +51,10 @@ export function PartnerList({ partner }: { partner: StudyPartner | null }) {
   return (
     <section aria-labelledby="partner-tasks" className={`${card} min-w-0`}>
       <p role="status" className="sr-only">{news.message}</p>
-      <h2 id="partner-tasks" className={`${heading} break-words`}>
+      <h2 id="partner-tasks" tabIndex={-1} className={`${heading} scroll-mt-20 break-words`}>
         <span className={person.partner.text}>{partner.name}</span>
       </h2>
-      <p className={meta}>{total === 0 ? "Nothing planned yet." : `${done} of ${total} done`}</p>
+      <p className={meta}>{total === 0 ? "No tasks planned" : `${done} of ${total} done`}</p>
       {total > 0 ? (
         <div aria-hidden="true" className="my-2 h-2 overflow-hidden rounded-full bg-muted">
           <div className={`h-full w-full origin-left transition-transform duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${person.partner.fill}`}

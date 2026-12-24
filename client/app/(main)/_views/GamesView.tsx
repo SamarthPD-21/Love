@@ -100,34 +100,36 @@ export default function GamesPage() {
             className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl w-full mx-auto"
           >
             {/* Tic-Tac-Toe Card */}
-            <motion.div
+            <motion.button
+              type="button"
               onClick={() => { playSound("click"); setActiveGame("tictactoe"); }}
               className="card-cozy p-8 text-center cursor-pointer flex flex-col items-center justify-center space-y-4 hover:border-primary transition-all duration-200"
               whileHover={{ y: -6, scale: 1.01 }}
             >
-              <span className="text-5xl animate-float">❤️</span>
+              <span className="text-5xl">❤️</span>
               <div>
                 <h3 className="text-lg font-bold text-foreground">Tic-Tac-Love</h3>
                 <p className="text-xs text-muted-foreground mt-1.5 max-w-xs mx-auto">
                   A romantic spin on the classic Tic-Tac-Toe using hearts and flowers. Take turns on the same screen!
                 </p>
               </div>
-            </motion.div>
+            </motion.button>
 
             {/* Memory Card */}
-            <motion.div
+            <motion.button
+              type="button"
               onClick={() => { playSound("click"); setActiveGame("memory"); }}
               className="card-cozy p-8 text-center cursor-pointer flex flex-col items-center justify-center space-y-4 hover:border-primary transition-all duration-200"
               whileHover={{ y: -6, scale: 1.01 }}
             >
-              <span className="text-5xl animate-float" style={{ animationDelay: "1s" }}>🧩</span>
+              <span className="text-5xl">🧩</span>
               <div>
                 <h3 className="text-lg font-bold text-foreground">Scrapbook Match</h3>
                 <p className="text-xs text-muted-foreground mt-1.5 max-w-xs mx-auto">
                   Flip tiles to pair cute scrapbook emojis (cameras, gifts, rings, hearts) and test your memory!
                 </p>
               </div>
-            </motion.div>
+            </motion.button>
           </motion.div>
         ) : activeGame === "tictactoe" ? (
           /* Tic Tac Toe Game */
@@ -235,7 +237,7 @@ function TicTacToe({ onBack, playSound }: TicTacToeProps) {
             animate={{ scale: 1, opacity: 1 }}
             className="flex items-center gap-1.5 text-base font-bold text-emerald-500"
           >
-            <Trophy className="w-5 h-5 fill-emerald-500/10 animate-bounce" />
+            <Trophy className="w-5 h-5 fill-emerald-500/10" />
             <span>Winner: {winner}! 🎉</span>
           </motion.div>
         ) : isDraw ? (
@@ -383,7 +385,7 @@ function MemoryMatch({ onBack, playSound }: MemoryMatchProps) {
             animate={{ scale: 1, opacity: 1 }}
             className="text-xs font-bold text-emerald-500 flex items-center gap-1"
           >
-            <Award className="w-4 h-4 animate-bounce" /> All Matched! 🎉
+            <Award className="w-4 h-4" /> All Matched! 🎉
           </motion.span>
         ) : null}
       </div>

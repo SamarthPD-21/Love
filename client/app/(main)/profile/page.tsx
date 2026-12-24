@@ -184,7 +184,7 @@ export default function ProfilePage() {
         <div className="mb-10 text-center sm:text-left relative py-6">
           <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-accent/5 to-transparent blur-3xl rounded-3xl" />
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground font-display flex items-center justify-center sm:justify-start gap-2 relative">
-            Profile Space <Heart className="w-6 h-6 text-primary fill-primary animate-pulse-soft" />
+            Profile Space <Heart className="w-6 h-6 text-primary fill-primary" />
           </h1>
           <p className="mt-2 text-muted-foreground text-sm max-w-xl">
             Customize how your partner sees you, exchange virtual hugs, and update your anniversary settings.
@@ -212,7 +212,7 @@ export default function ProfilePage() {
                       playSound("tap");
                       setIsEditing(true);
                     }}
-                    className="flex items-center gap-1 text-xs text-primary hover:underline font-bold"
+                    className="-my-3 flex min-h-[44px] min-w-[44px] items-center justify-end gap-1 text-[13px] text-primary hover:underline font-bold"
                   >
                     <Edit3 className="w-3.5 h-3.5" /> Edit
                   </button>
@@ -316,12 +316,12 @@ export default function ProfilePage() {
             <div>
               <div className="flex items-center justify-between border-b border-border/40 pb-4 mb-6">
                 <div className="flex items-center gap-2">
-                  <Heart className="w-4 h-4 text-secondary fill-secondary animate-pulse-soft" />
+                  <Heart className="w-4 h-4 text-secondary fill-secondary" />
                   <span className="font-bold uppercase tracking-widest text-xs">My Partner</span>
                 </div>
                 {partner && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-500/10 text-emerald-400 text-[10px] font-extrabold rounded-full border border-emerald-500/20">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> Connected
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> Connected
                   </span>
                 )}
               </div>
@@ -377,7 +377,7 @@ export default function ProfilePage() {
             {partner && (
               <div className="mt-8 pt-4 border-t border-border/40 flex items-center justify-between text-xs text-muted-foreground">
                 <span>Space Status: Active</span>
-                <span className="font-extrabold text-primary animate-pulse-soft">💖 Connected Live</span>
+                <span className="font-extrabold text-primary">💖 Connected Live</span>
               </div>
             )}
           </motion.div>
@@ -449,7 +449,7 @@ export default function ProfilePage() {
             onClick={handleSendHug}
             whileHover={{ scale: 1.04 }}
             whileTap={{ scale: 0.96 }}
-            className="px-6 py-3 rounded-full bg-gradient-to-r from-primary to-accent text-primary-foreground font-extrabold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 mx-auto cursor-pointer"
+            className="min-h-[44px] px-6 py-3 rounded-full bg-gradient-to-r from-primary to-accent text-primary-foreground font-extrabold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 mx-auto cursor-pointer"
           >
             <span>🫂</span> Send a Hug!
           </motion.button>
@@ -460,7 +460,7 @@ export default function ProfilePage() {
           className="card-cozy p-6 sm:p-8"
         >
           <div className="flex items-center gap-2 border-b border-border/40 pb-4 mb-6">
-            <Sparkles className="w-4.5 h-4.5 text-primary fill-primary animate-pulse-soft" />
+            <Sparkles className="w-4.5 h-4.5 text-primary fill-primary" />
             <span className="font-extrabold uppercase tracking-widest text-xs">Relationship Milestone settings</span>
           </div>
 
@@ -483,7 +483,7 @@ export default function ProfilePage() {
               <button
                 type="submit"
                 disabled={isSavingAnniversary}
-                className="w-full sm:w-auto px-5 py-2 bg-primary text-primary-foreground font-bold text-sm rounded-xl flex items-center justify-center gap-2 hover:bg-primary/95 transition-all shadow-sm cursor-pointer disabled:opacity-50"
+                className="w-full sm:w-auto min-h-[44px] px-5 py-2 bg-primary text-primary-foreground font-bold text-sm rounded-xl flex items-center justify-center gap-2 hover:bg-primary/95 transition-all shadow-sm cursor-pointer disabled:opacity-50"
               >
                 {isSavingAnniversary ? (
                   <Loader2 className="w-4 h-4 animate-spin" />

@@ -3,10 +3,11 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Heart, Mail, Lock, Eye, EyeOff, User, KeyRound, Loader2, Copy, Check } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, User, KeyRound, Loader2, Copy, Check } from "lucide-react";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { login, register, registerCreator, resetPassword, requestPasswordReset } from "@/lib/auth";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
+import { Logo } from "@/components/ui/Logo";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 
 type WizardStep = "login" | "signup" | "invite" | "code_display" | "forgot";
@@ -162,9 +163,9 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
   };
 
   const tabs = [
-    { id: "login", label: "Sign In", icon: Mail },
-    { id: "signup", label: "Create Space", icon: Heart },
-    { id: "invite", label: "Join Partner", icon: KeyRound },
+    { id: "login", label: "Sign In" },
+    { id: "signup", label: "Create Space" },
+    { id: "invite", label: "Join Partner" },
   ];
 
   const variants = {
@@ -187,28 +188,15 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
     }),
   };
 
-  if (authLoading || (isAuthenticated && step !== "code_display")) {
-    return (
-      <div className="flex flex-col items-center justify-center p-8 gap-4 min-h-[300px]">
-        <Loader2 className="w-8 h-8 text-primary animate-spin" />
-        <p className="handwritten text-lg font-medium text-muted-foreground animate-pulse-soft">
-          Entering our home...
-        </p>
-      </div>
-    );
-  }
+  // While the session is read, or a signed-in visitor is being sent home, the page keeps its
+  // final shape with the form hidden.
+  const waiting = authLoading || (isAuthenticated && step !== "code_display");
 
   return (
     <div className="w-full max-w-md mx-auto">
       {/* Logo Area */}
       <div className="text-center mb-6 relative z-10">
-        <motion.div
-          className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 mb-4 border border-primary/20 backdrop-blur-md"
-          animate={{ scale: [1, 1.05, 1], rotate: [0, 2, -2, 0] }}
-          transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-        >
-          <Heart className="w-8 h-8 text-primary fill-primary animate-heartbeat" />
-        </motion.div>
+        <Logo className="mb-4 inline-block h-16 w-16" />
         <h1 className="text-3xl font-bold tracking-tight text-foreground font-display">
           Welcome Home
         </h1>
@@ -218,7 +206,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
       </div>
 
       <div className="relative overflow-hidden">
-        <AnimatePresence custom={direction} mode="wait">
+        <AnimatePresence custom={direction} mode="wait" initial={false}>
           <motion.div
             key={step}
             custom={direction}
@@ -228,7 +216,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
             exit="exit"
             transition={{ duration: 0.3, ease: "easeInOut" }}
           >
-            <div className="glass rounded-3xl p-6 sm:p-8 flex flex-col justify-center relative overflow-hidden space-y-6">
+            <div aria-busy={waiting} className={`glass rounded-3xl p-6 sm:p-8 flex flex-col justify-center relative overflow-hidden space-y-6 ${waiting ? "[&>*]:invisible" : ""}`}>
               
               {/* Tab Switcher (Hide when showing final invite code display) */}
               {step !== "code_display" && step !== "forgot" && (
@@ -246,10 +234,11 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
               {step === "login" && (
                 <form onSubmit={handleLogin} className="space-y-4">
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Email</label>
+                    <label htmlFor="auth-1" className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Email</label>
                     <div className="relative">
                       <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
                       <input
+                        id="auth-1"
                         type="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
@@ -261,10 +250,11 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Password</label>
+                    <label htmlFor="auth-2" className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Password</label>
                     <div className="relative">
                       <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
                       <input
+                        id="auth-2"
                         type={showPassword ? "text" : "password"}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
@@ -275,7 +265,8 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground/50 hover:text-foreground transition-colors"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        className="absolute right-0 flex h-[44px] w-[44px] items-center justify-center top-1/2 -translate-y-1/2 text-muted-foreground/50 hover:text-foreground transition-colors"
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -299,7 +290,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                         Coming home...
                       </span>
                     ) : (
-                      "Come Home ❤️"
+                      "Sign in"
                     )}
                   </button>
 
@@ -307,7 +298,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                     <button
                       type="button"
                       onClick={() => navigateTo("forgot")}
-                      className="text-xs font-semibold text-muted-foreground hover:text-primary transition-colors cursor-pointer"
+                      className="inline-flex min-h-[44px] items-center px-2 text-[13px] font-semibold text-muted-foreground hover:text-primary transition-colors cursor-pointer"
                     >
                       Forgot password?
                     </button>
@@ -317,7 +308,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                     <button
                       type="button"
                       onClick={() => navigateTo("signup")}
-                      className="text-xs font-semibold text-muted-foreground hover:text-primary transition-colors cursor-pointer"
+                      className="inline-flex min-h-[44px] items-center px-2 text-[13px] font-semibold text-muted-foreground hover:text-primary transition-colors cursor-pointer"
                     >
                       New to this space? Create Space 🏠
                     </button>
@@ -344,10 +335,11 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Your Email</label>
+                    <label htmlFor="auth-3" className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Your Email</label>
                     <div className="relative">
                       <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
                       <input
+                        id="auth-3"
                         type="email"
                         required
                         autoComplete="email"
@@ -362,10 +354,11 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                   {usePartnerCode && (
                     <>
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Reset Code</label>
+                    <label htmlFor="auth-4" className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Reset Code</label>
                     <div className="relative">
                       <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
                       <input
+                        id="auth-4"
                         type="text"
                         required
                         autoComplete="one-time-code"
@@ -378,10 +371,11 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">New Password</label>
+                    <label htmlFor="auth-5" className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">New Password</label>
                     <div className="relative">
                       <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
                       <input
+                        id="auth-5"
                         type={showPassword ? "text" : "password"}
                         required
                         minLength={6}
@@ -394,7 +388,8 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground/50 hover:text-foreground transition-colors"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        className="absolute right-0 flex h-[44px] w-[44px] items-center justify-center top-1/2 -translate-y-1/2 text-muted-foreground/50 hover:text-foreground transition-colors"
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -423,7 +418,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                         {usePartnerCode ? "Resetting..." : "Sending..."}
                       </span>
                     ) : usePartnerCode ? (
-                      "Reset & Come Home ❤️"
+                      "Reset & Sign in"
                     ) : (
                       "Email Me a Reset Link 💌"
                     )}
@@ -437,9 +432,9 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                         setError("");
                         setResetNotice("");
                       }}
-                      className="text-xs font-semibold text-muted-foreground hover:text-primary transition-colors cursor-pointer"
+                      className="inline-flex min-h-[44px] items-center px-2 text-[13px] font-semibold text-muted-foreground hover:text-primary transition-colors cursor-pointer"
                     >
-                      {usePartnerCode ? "Use email instead" : "Have a code from your partner?"}
+                      {usePartnerCode ? "Use email instead" : "Use a partner reset code"}
                     </button>
                   </div>
 
@@ -447,7 +442,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                     <button
                       type="button"
                       onClick={() => navigateTo("login", -1)}
-                      className="text-xs font-semibold text-muted-foreground hover:text-primary transition-colors cursor-pointer"
+                      className="inline-flex min-h-[44px] items-center px-2 text-[13px] font-semibold text-muted-foreground hover:text-primary transition-colors cursor-pointer"
                     >
                       ← Back to Sign In
                     </button>
@@ -459,10 +454,11 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
               {step === "signup" && (
                 <form onSubmit={handleSignup} className="space-y-4">
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Your Name</label>
+                    <label htmlFor="auth-6" className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Your Name</label>
                     <div className="relative">
                       <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
                       <input
+                        id="auth-6"
                         type="text"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
@@ -474,10 +470,11 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Email</label>
+                    <label htmlFor="auth-7" className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Email</label>
                     <div className="relative">
                       <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
                       <input
+                        id="auth-7"
                         type="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
@@ -489,14 +486,15 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Password</label>
+                    <label htmlFor="auth-8" className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Password</label>
                     <div className="relative">
                       <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
                       <input
+                        id="auth-8"
                         type={showPassword ? "text" : "password"}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Something strong ❤️"
+                        placeholder="At least 6 characters"
                         required
                         minLength={6}
                         className="w-full pl-10 pr-12 py-3 rounded-xl text-sm bg-muted/30 border border-border text-foreground transition-all duration-200 focus:border-primary focus:ring-1 focus:ring-primary focus:bg-background"
@@ -504,7 +502,8 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground/50 hover:text-foreground transition-colors"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        className="absolute right-0 flex h-[44px] w-[44px] items-center justify-center top-1/2 -translate-y-1/2 text-muted-foreground/50 hover:text-foreground transition-colors"
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -536,14 +535,14 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                     <button
                       type="button"
                       onClick={() => navigateTo("login")}
-                      className="text-xs font-semibold text-muted-foreground hover:text-primary transition-colors cursor-pointer"
+                      className="inline-flex min-h-[44px] items-center px-2 text-[13px] font-semibold text-muted-foreground hover:text-primary transition-colors cursor-pointer"
                     >
                       Already have an account? Sign In 🔑
                     </button>
                     <button
                       type="button"
                       onClick={() => navigateTo("invite")}
-                      className="text-xs font-semibold text-muted-foreground hover:text-primary transition-colors cursor-pointer"
+                      className="inline-flex min-h-[44px] items-center px-2 text-[13px] font-semibold text-muted-foreground hover:text-primary transition-colors cursor-pointer"
                     >
                       Have an invite code? Join Partner 💌
                     </button>
@@ -555,10 +554,11 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
               {step === "invite" && (
                 <form onSubmit={handleInvite} className="space-y-4">
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Invite Code</label>
+                    <label htmlFor="auth-9" className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Invite Code</label>
                     <div className="relative">
                       <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
                       <input
+                        id="auth-9"
                         type="text"
                         value={inviteCode}
                         onChange={(e) => setInviteCode(e.target.value)}
@@ -570,10 +570,11 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Your Name</label>
+                    <label htmlFor="auth-10" className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Your Name</label>
                     <div className="relative">
                       <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
                       <input
+                        id="auth-10"
                         type="text"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
@@ -585,10 +586,11 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Email</label>
+                    <label htmlFor="auth-11" className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Email</label>
                     <div className="relative">
                       <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
                       <input
+                        id="auth-11"
                         type="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
@@ -600,14 +602,15 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Password</label>
+                    <label htmlFor="auth-12" className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Password</label>
                     <div className="relative">
                       <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
                       <input
+                        id="auth-12"
                         type={showPassword ? "text" : "password"}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Something strong ❤️"
+                        placeholder="At least 6 characters"
                         required
                         minLength={6}
                         className="w-full pl-10 pr-12 py-3 rounded-xl text-sm bg-muted/30 border border-border text-foreground transition-all duration-200 focus:border-primary focus:ring-1 focus:ring-primary focus:bg-background"
@@ -615,7 +618,8 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground/50 hover:text-foreground transition-colors"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        className="absolute right-0 flex h-[44px] w-[44px] items-center justify-center top-1/2 -translate-y-1/2 text-muted-foreground/50 hover:text-foreground transition-colors"
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -647,7 +651,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                     <button
                       type="button"
                       onClick={() => navigateTo("login")}
-                      className="text-xs font-semibold text-muted-foreground hover:text-primary transition-colors cursor-pointer"
+                      className="inline-flex min-h-[44px] items-center px-2 text-[13px] font-semibold text-muted-foreground hover:text-primary transition-colors cursor-pointer"
                     >
                       Already have an account? Sign In 🔑
                     </button>
@@ -684,7 +688,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                     
                     <button
                       onClick={() => router.push("/")}
-                      className="w-full py-3 rounded-xl font-semibold text-sm border border-border bg-card hover:bg-muted transition-all"
+                      className="w-full min-h-[44px] py-3 rounded-xl font-semibold text-sm border border-border bg-card hover:bg-muted transition-all"
                     >
                       Go to Dashboard (Wait for them)
                     </button>

@@ -134,7 +134,7 @@ export default function MemoryJarPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
           <h1 className="text-3xl font-bold text-foreground flex items-center gap-2">
-            <Archive className="w-8 h-8 text-primary animate-pulse-soft" /> Memory Jar
+            <Archive className="w-8 h-8 text-primary" /> Memory Jar
             <button
               onClick={() => {
                 playSound("tap");
@@ -215,19 +215,12 @@ export default function MemoryJarPage() {
                 {/* Floating small hearts inside the jar representing undrawn count */}
                 <div className="absolute inset-0 top-20 bottom-8 left-8 right-8 overflow-hidden flex flex-wrap items-center justify-center gap-2 opacity-90 pointer-events-none z-20">
                   {Array.from({ length: Math.min(undrawnCount, 15) }).map((_, i) => (
-                    <motion.div
+                    <div
                       key={i}
-                      animate={{
-                        y: [0, Math.sin(i) * 5, 0],
-                        x: [0, Math.cos(i) * 3, 0],
-                        rotate: [0, i % 2 === 0 ? 15 : -15, 0],
-                        scale: [1, 1.05, 1]
-                      }}
-                      transition={{ duration: 4 + (i % 3), repeat: Infinity, ease: "easeInOut" }}
                       className="w-6 h-6 bg-gradient-to-br from-primary/30 to-accent/30 dark:from-primary/45 dark:to-accent/45 rounded-full border border-primary/40 flex items-center justify-center text-[11px] shadow-sm"
                     >
                       📜
-                    </motion.div>
+                    </div>
                   ))}
                 </div>
               </motion.div>
@@ -256,7 +249,7 @@ export default function MemoryJarPage() {
         {/* Right Panel: Drawn Note Display */}
         <div className="flex flex-col gap-4">
           <h3 className="font-bold text-foreground flex items-center gap-2 text-sm uppercase tracking-wider">
-            <Heart className="w-4 h-4 text-primary fill-primary animate-pulse" /> Unfolded Scroll
+            <Heart className="w-4 h-4 text-primary fill-primary" /> Unfolded Scroll
           </h3>
 
           <AnimatePresence mode="wait">
@@ -290,13 +283,9 @@ export default function MemoryJarPage() {
                 </div>
 
                 <div className="py-10 flex flex-col items-center">
-                  <motion.span 
-                    className="text-4xl mb-4"
-                    animate={{ rotate: [-5, 5, -5] }}
-                    transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-                  >
+                  <span className="text-4xl mb-4">
                     📜
-                  </motion.span>
+                  </span>
                   <p className="handwritten text-2xl sm:text-3xl leading-relaxed text-foreground italic px-2">
                     &ldquo;{drawnNote.content}&rdquo;
                   </p>
@@ -321,7 +310,7 @@ export default function MemoryJarPage() {
                 key="empty"
                 className="flex-1 flex flex-col items-center justify-center p-6 border-2 border-dashed border-border rounded-3xl bg-card/50 text-center min-h-[300px]"
               >
-                <Archive className="w-8 h-8 text-muted-foreground/30 mb-3 animate-float" />
+                <Archive className="w-8 h-8 text-muted-foreground/30 mb-3" />
                 <p className="text-xs text-muted-foreground italic max-w-[200px] leading-relaxed">
                   Shake the jar or pick a scroll from history to read a cozy note from your partner.
                 </p>

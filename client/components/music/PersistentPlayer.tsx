@@ -155,7 +155,9 @@ export default function PersistentPlayer() {
   return (
     <>
       {/* Global YouTube Player Iframe (always mounted to prevent instance destruction) */}
-      <div 
+      <div
+        // Out of the tab order while there is no video to see.
+        inert={!(currentSong && !isMinimized && showVideo)}
         className={cn(
           "transition-all duration-300 overflow-hidden bg-black rounded-2xl border border-border/40 shadow-2xl z-50",
           currentSong && !isMinimized && showVideo
@@ -204,7 +206,7 @@ export default function PersistentPlayer() {
               
               {/* Bouncing notification dot if playing */}
               {isPlaying && (
-                <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-background animate-pulse" />
+                <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-background" />
               )}
             </motion.button>
           ) : (

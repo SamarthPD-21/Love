@@ -3,14 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, useReducedMotion } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { Sidebar } from "./Sidebar";
 import { BottomNav } from "./BottomNav";
 import { BottomSheet } from "./BottomSheet";
-import { FloatingHearts } from "@/components/animations/FloatingHearts";
-import { Fireflies } from "@/components/animations/Fireflies";
-import { SparkleTrail } from "@/components/animations/SparkleTrail";
 import { Confetti } from "@/components/animations/Confetti";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { useTimeOfDay } from "@/hooks/useTimeOfDay";
@@ -35,7 +32,6 @@ export function AppShell({ children }: AppShellProps) {
   const { playSound } = useSoundEffects();
   const pathname = usePathname();
   const partnerOnline = usePartnerPresence();
-  const prefersReducedMotion = useReducedMotion();
 
   // Live notification listener (socket.io) + unread polling
   useLiveNotifications();
@@ -53,10 +49,6 @@ export function AppShell({ children }: AppShellProps) {
   });
 
   const partner = profile?.partnerId;
-  const isNight = timeOfDay === "night" || timeOfDay === "evening";
-  const isStudyRoute = pathname === "/study" || pathname.startsWith("/study/");
-  const showAmbientParticles = !isStudyRoute && !prefersReducedMotion;
-
   const getTimeEmoji = () => {
     switch (timeOfDay) {
       case "morning":
@@ -77,19 +69,6 @@ export function AppShell({ children }: AppShellProps) {
 
   return (
     <div className="flex min-h-dvh lg:h-screen lg:overflow-hidden">
-      {/* Ambient background animation */}
-      {showAmbientParticles && (isNight ? (
-        <>
-          <Fireflies count={10} />
-          <SparkleTrail count={12} />
-        </>
-      ) : (
-        <>
-          <FloatingHearts count={5} />
-          <SparkleTrail count={15} />
-        </>
-      ))}
-
       {/* Global confetti layer */}
       <Confetti />
 
@@ -111,7 +90,7 @@ export function AppShell({ children }: AppShellProps) {
             <Link
               href="/profile"
               onClick={() => playSound("tap")}
-              className="flex lg:hidden items-center gap-2.5 group cursor-pointer hover:opacity-85 active:scale-95 transition-all"
+              className="flex lg:hidden min-h-[44px] items-center gap-2.5 group cursor-pointer hover:opacity-85 active:scale-95 transition-all"
             >
               <div className="relative shrink-0">
                 <div className="w-9 h-9 rounded-xl overflow-hidden bg-primary/15 flex items-center justify-center border border-primary/10">
@@ -131,7 +110,7 @@ export function AppShell({ children }: AppShellProps) {
                 <span
                   className={cn(
                     "absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-zinc-950",
-                    partnerOnline ? "bg-emerald-500 animate-pulse" : "bg-muted-foreground/50"
+                    partnerOnline ? "bg-emerald-500" : "bg-muted-foreground/50"
                   )}
                   role="img"
                   aria-label={partnerOnline ? "Online" : "Offline"}
@@ -147,16 +126,18 @@ export function AppShell({ children }: AppShellProps) {
                 </span>
               </div>
             </Link>
+          ) : !profile ? (
+            <span />
           ) : (
             <div className="flex lg:hidden items-center gap-1.5 text-xs font-bold text-muted-foreground">
-              <Heart className="w-3.5 h-3.5 text-primary fill-primary/20 animate-pulse-soft" />
-              <span>Home Space</span>
+              <Heart className="w-3.5 h-3.5 text-primary fill-primary/20" />
+              <span>Our Space</span>
             </div>
           )}
 
           {/* Controls — only time emoji + notification bell */}
           <div className="flex items-center gap-2.5">
-            <span className="text-sm cursor-help animate-float" title={`It's ${timeOfDay}!`}>
+            <span className="text-sm cursor-help" title={`It's ${timeOfDay}!`}>
               {getTimeEmoji()}
             </span>
             <NotificationBell />
@@ -172,7 +153,7 @@ export function AppShell({ children }: AppShellProps) {
       </main>
 
       {/* Bottom nav — mobile only */}
-      <BottomNav onMenuOpen={handleMenuOpen} />
+      <BottomNav onMenuOpen={handleMenuOpen} menuOpen={sheetOpen} />
 
       {/* Bottom sheet — secondary nav + quick actions (mobile only) */}
       <BottomSheet open={sheetOpen} onClose={() => setSheetOpen(false)} />

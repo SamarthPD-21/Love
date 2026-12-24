@@ -52,7 +52,7 @@ function ToastCard({ toast, onClose }: { toast: Toast; onClose: () => void }) {
       case "hug":
         return {
           borderClass: "border-l-4 border-l-primary",
-          icon: <Heart className="w-5 h-5 text-primary fill-primary shrink-0 animate-heartbeat" />,
+          icon: <Heart className="w-5 h-5 text-primary fill-primary shrink-0" />,
           containerClass: "",
         };
       case "celebration":

@@ -122,7 +122,7 @@ export default function VoiceNotesPage() {
 
         {/* Collapsible Recorder Panel */}
         {showRecorder && (
-          <div className="glass rounded-2xl p-6 border border-border/40 space-y-4 animate-fade-in-up">
+          <div className="glass rounded-2xl p-6 border border-border/40 space-y-4">
             <h3 className="text-sm font-bold text-foreground">Record New Voice Note</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">

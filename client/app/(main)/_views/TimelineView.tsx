@@ -109,7 +109,7 @@ export default function TimelinePage() {
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <Globe className="w-8 h-8 text-primary animate-pulse-soft" /> Our Timeline
+            <Globe className="w-8 h-8 text-primary" /> Our Timeline
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
             A vertical journal of our biggest moments, travels, and milestones 🌎
@@ -133,7 +133,7 @@ export default function TimelinePage() {
         <LoadError message="Couldn't load your milestones." onRetry={() => { setLoading(true); fetchMilestones(); }} />
       ) : milestones.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center p-8 bg-card/50 border border-border/50 rounded-3xl backdrop-blur-sm text-center">
-          <Sparkles className="w-12 h-12 text-muted-foreground/30 mb-3 animate-float" />
+          <Sparkles className="w-12 h-12 text-muted-foreground/30 mb-3" />
           <h3 className="text-lg font-bold text-foreground">No milestones yet</h3>
           <p className="text-sm text-muted-foreground mt-1 max-w-xs">
             Start documenting your story! Add details about your first meeting, dates, or anniversaries.

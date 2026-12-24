@@ -39,6 +39,7 @@ export function TaskRow({
   return (
     <motion.li
       layout="position"
+      data-task-id={task._id}
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       // The check is seen first, then the row goes and its neighbours close up.

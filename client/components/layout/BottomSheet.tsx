@@ -121,9 +121,9 @@ export function BottomSheet({ open, onClose }: BottomSheetProps) {
         )}
       >
         {/* Close indicator line */}
-        <div className="flex justify-center pt-3 pb-2 cursor-pointer" onClick={onClose}>
-          <div className="w-10 h-1 rounded-full bg-muted-foreground/30 hover:bg-muted-foreground/50 transition-colors" />
-        </div>
+        <button type="button" aria-label="Close menu" className="flex min-h-[44px] w-full items-center justify-center cursor-pointer" onClick={onClose}>
+          <span className="w-10 h-1 rounded-full bg-muted-foreground/30" />
+        </button>
 
         {/* Secondary navigation tiles */}
         <div className="grid grid-cols-4 gap-3 px-5 py-2">
@@ -131,6 +131,7 @@ export function BottomSheet({ open, onClose }: BottomSheetProps) {
             <button
               key={item.href}
               onClick={() => handleNavigate(item.href)}
+              aria-current={pathname === item.href ? "page" : undefined}
               className={cn(
                 "flex flex-col items-center gap-2 py-4 rounded-2xl transition-all cursor-pointer active:scale-95",
                 pathname === item.href || pathname.startsWith(item.href + "/")
@@ -140,7 +141,7 @@ export function BottomSheet({ open, onClose }: BottomSheetProps) {
             >
               <span className="text-2xl">{item.emoji}</span>
               <span className={cn(
-                "text-[10px] font-bold",
+                "text-[12px] font-bold",
                 pathname === item.href || pathname.startsWith(item.href + "/")
                   ? "text-primary"
                   : "text-muted-foreground"
@@ -156,7 +157,7 @@ export function BottomSheet({ open, onClose }: BottomSheetProps) {
 
         {/* Quick actions */}
         <div className="px-5 pb-6">
-          <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-3">
+          <p className="text-[12px] font-black text-muted-foreground uppercase tracking-widest mb-3">
             Quick Actions
           </p>
           <div className="flex items-center gap-2">
@@ -188,7 +189,7 @@ function QuickAction({ icon, label, onClick }: { icon: ReactNode; label: string;
     <button
       onClick={onClick}
       className={cn(
-        "flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl",
+        "flex-1 flex min-h-[44px] items-center justify-center gap-1.5 py-2.5 rounded-xl",
         "bg-muted/50 border border-border/50 hover:bg-muted/80",
         "transition-all cursor-pointer active:scale-[0.97] text-xs font-medium text-foreground"
       )}

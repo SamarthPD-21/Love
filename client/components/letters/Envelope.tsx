@@ -52,7 +52,7 @@ export function Envelope({
             </div>
             <div className="flex justify-between items-center text-[9px] text-muted-foreground border-t border-zinc-200/50 dark:border-zinc-700/50 pt-2">
               <span>{date}</span>
-              <Heart className="w-3 h-3 text-primary fill-primary animate-pulse-soft" />
+              <Heart className="w-3 h-3 text-primary fill-primary" />
             </div>
           </div>
         </div>

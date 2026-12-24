@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { HandHeart, Flower2, BookOpen } from "lucide-react";
+import { AmbientHearts } from "@/components/animations/AmbientHearts";
 import { RoomHeader } from "@/components/ui/RoomHeader";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 
@@ -30,6 +31,7 @@ export default function ComfortPage() {
 
   return (
     <div className="flex flex-col min-h-screen pt-4 pb-24 md:pb-8 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto space-y-6">
+      <AmbientHearts />
       <RoomHeader
         title="Comfort"
         subtitle="A safe space for feelings, thoughts, and virtual hugs."

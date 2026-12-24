@@ -21,7 +21,7 @@ export function StudyCard() {
 
   if (!today.data || !practice.data) {
     return (
-      <div role="status" className={`${card} h-[132px] motion-safe:animate-pulse`}>
+      <div role="status" className={`${card} h-[132px]`}>
         <span className="sr-only">Loading Study</span>
       </div>
     );
@@ -36,7 +36,7 @@ export function StudyCard() {
       <span className="flex items-center justify-between gap-3">
         <span className={heading}>Study</span>
         <span className={`flex items-center gap-1 ${meta}`}>
-          {doneTasks(tasks).length} of {tasks.length} done
+          {tasks.length === 0 ? "No tasks planned" : `${doneTasks(tasks).length} of ${tasks.length} done`}
           <ChevronRight aria-hidden="true" className="h-4 w-4" />
         </span>
       </span>
@@ -44,7 +44,7 @@ export function StudyCard() {
         {next ? `Next: ${next.title}` : tasks.length === 0 ? "Plan your first task." : "All done for today."}
       </span>
       <span className={`mt-2 flex flex-wrap gap-x-4 ${meta}`}>
-        <span>Solved today</span>
+        <span>Practice today</span>
         <span>
           <span className={`font-semibold ${person.me.text}`}>You</span> {me.todayCount}/{me.target}
         </span>

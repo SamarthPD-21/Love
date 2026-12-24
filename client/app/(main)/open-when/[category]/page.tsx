@@ -179,7 +179,7 @@ export default function CategoryCabinetPage() {
                       <span>by {letter.userId?.name}</span>
                     </div>
                     <span className="flex items-center gap-1">
-                      Open <MailOpen className="w-3 h-3 animate-pulse" />
+                      Open <MailOpen className="w-3 h-3" />
                     </span>
                   </div>
                 </motion.div>

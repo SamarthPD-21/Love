@@ -4,9 +4,9 @@ import { useState, useEffect } from "react";
 import { getTimeOfDay, getGreeting, getDailySubGreeting } from "@/lib/utils";
 
 export function useTimeOfDay() {
-  const [timeOfDay, setTimeOfDay] = useState<"morning" | "afternoon" | "evening" | "night">("morning");
-  const [greeting, setGreeting] = useState("Hello");
-  const [subGreeting, setSubGreeting] = useState("");
+  const [timeOfDay, setTimeOfDay] = useState<"morning" | "afternoon" | "evening" | "night">(getTimeOfDay);
+  const [greeting, setGreeting] = useState(() => getGreeting(getTimeOfDay()));
+  const [subGreeting, setSubGreeting] = useState(getDailySubGreeting);
 
   useEffect(() => {
     const update = () => {

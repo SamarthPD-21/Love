@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { useUpdateTask, type Task } from "@/lib/study";
 import { button, card, formatDay, heading, linkButton, meta } from "./styles";
 
@@ -15,7 +16,7 @@ function readLeft(today: string): string[] {
   }
 }
 
-/** Unfinished tasks from earlier days. "Leave" hides one on this device until tomorrow. */
+/** Unfinished tasks from earlier days. "Hide for today" hides one on this device until tomorrow. */
 export function CarryPrompt({ tasks, today }: { tasks: Task[]; today: string }) {
   const [left, setLeft] = useState(() => readLeft(today));
   const [moving, setMoving] = useState(false);
@@ -43,8 +44,13 @@ export function CarryPrompt({ tasks, today }: { tasks: Task[]; today: string }) 
   }
 
   return (
-    <section aria-label="Unfinished from earlier" className={card}>
-      <h2 className={heading}>Unfinished from earlier ({waiting.length})</h2>
+    <details className={`${card} group py-2`}>
+      <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+        <ChevronRight aria-hidden="true" className="h-4 w-4 text-muted-foreground group-open:rotate-90" />
+        <span className={heading}>
+          {waiting.length} unfinished task{waiting.length === 1 ? "" : "s"}
+        </span>
+      </summary>
       <ul className="mt-2">
         {waiting.map((task) => (
           <li key={task._id} className="flex flex-wrap items-center gap-x-2 border-t border-border py-2">
@@ -54,11 +60,11 @@ export function CarryPrompt({ tasks, today }: { tasks: Task[]; today: string }) 
             </div>
             <div className="ml-auto flex gap-1">
               <button type="button" className={linkButton} disabled={moving} onClick={() => void move([task])}>
-                Move<span className="sr-only"> {task.title} to today</span>
+                Move to today<span className="sr-only">: {task.title}</span>
               </button>
               <button type="button" className={`${linkButton} text-muted-foreground!`} disabled={moving}
                 onClick={() => leave([task._id])}>
-                Leave<span className="sr-only"> {task.title}</span>
+                Hide for today<span className="sr-only">: {task.title}</span>
               </button>
             </div>
           </li>
@@ -70,10 +76,10 @@ export function CarryPrompt({ tasks, today }: { tasks: Task[]; today: string }) 
             Move all to today
           </button>
           <button type="button" className={button} disabled={moving} onClick={() => leave(waiting.map((t) => t._id))}>
-            Leave all
+            Hide all for today
           </button>
         </div>
       ) : null}
-    </section>
+    </details>
   );
 }

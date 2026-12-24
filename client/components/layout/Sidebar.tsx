@@ -11,10 +11,10 @@ import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { useToastStore } from "@/stores/useToastStore";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
+import { Logo } from "@/components/ui/Logo";
 import { sidebarNavItems, isActivePath } from "@/lib/navigation";
 import { usePartnerPresence } from "@/hooks/usePartnerPresence";
 import {
-  Heart,
   X,
   User,
   Sun,
@@ -63,6 +63,8 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         className={cn(
           "fixed top-0 left-0 h-full w-[280px] z-50 flex flex-col",
           "bg-card/95 backdrop-blur-xl border-r border-border",
+          // Off screen on a phone, so out of the tab order too.
+          !isOpen && "max-lg:invisible",
           "transition-transform duration-300 ease-in-out",
           isOpen ? "translate-x-0 flex" : "-translate-x-full hidden lg:flex",
           "lg:translate-x-0 lg:relative lg:h-screen lg:z-auto"
@@ -72,22 +74,21 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         <div className="flex items-center justify-between px-6 py-5 border-b border-border">
           <Link
             href="/"
-            className="flex items-center gap-2.5 group"
+            className="flex min-h-[44px] items-center gap-2.5 group"
             onClick={() => {
               playSound("tap");
               onClose();
             }}
           >
-            <div className="w-9 h-9 rounded-xl bg-primary/15 flex items-center justify-center shadow-inner group-hover:scale-105 group-hover:rotate-3 transition-transform duration-300">
-              <Heart className="w-5 h-5 text-primary fill-primary animate-heartbeat" />
-            </div>
-            <span className="text-xl font-black tracking-tight bg-gradient-to-r from-primary via-accent to-secondary bg-clip-text text-transparent group-hover:brightness-105 transition-all">
+            <Logo className="h-9 w-9 shrink-0" />
+            <span className="text-xl font-black tracking-tight text-foreground">
               Our Space
             </span>
           </Link>
           <button
             onClick={onClose}
-            className="lg:hidden p-1.5 rounded-lg hover:bg-muted transition-colors"
+            aria-label="Close menu"
+            className="lg:hidden flex h-[44px] w-[44px] items-center justify-center rounded-lg hover:bg-muted transition-colors"
           >
             <X className="w-5 h-5 text-muted-foreground" />
           </button>
@@ -124,7 +125,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                 <span
                   className={cn(
                     "absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-background",
-                    partnerOnline ? "bg-emerald-400 animate-pulse" : "bg-muted-foreground/50"
+                    partnerOnline ? "bg-emerald-400" : "bg-muted-foreground/50"
                   )}
                   role="img"
                   aria-label={partnerOnline ? "Online" : "Offline"}
@@ -140,11 +141,13 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                 <h4 className="text-sm font-extrabold text-foreground truncate group-hover:text-primary transition-colors">
                   {partner.name}
                 </h4>
-                <p className="text-[10px] text-primary font-bold flex items-center gap-1 mt-0.5 animate-pulse-soft">
+                <p className="text-[10px] text-primary font-bold flex items-center gap-1 mt-0.5">
                   💕 Together {togetherDays} Days
                 </p>
               </div>
             </Link>
+          ) : !profile ? (
+            <div className="h-[74px]" />
           ) : (
             <Link
               href="/settings"
@@ -180,12 +183,13 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={isActive ? "page" : undefined}
                 onClick={() => {
                   playSound("tap");
                   onClose();
                 }}
                 className={cn(
-                  "relative flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-bold transition-all duration-300 cursor-pointer group active:scale-[0.98]",
+                  "relative flex min-h-[44px] items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-bold transition-all duration-300 cursor-pointer group active:scale-[0.98]",
                   isActive
                     ? "bg-gradient-to-r from-primary/[0.08] to-accent/[0.04] text-primary border border-primary/20 shadow-sm shadow-primary/5"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/40 hover:translate-x-0.5",
@@ -242,7 +246,7 @@ function GlobalRefreshButton() {
       onClick={handleRefresh}
       disabled={isRefreshing}
       className={cn(
-        "flex items-center justify-between w-full px-4 py-2.5 rounded-xl border border-border/50",
+        "flex items-center justify-between w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-border/50",
         "bg-muted/40 hover:bg-muted/80 transition-all duration-300",
         "text-sm font-medium text-foreground cursor-pointer group active:scale-[0.98] disabled:opacity-85"
       )}
@@ -251,9 +255,6 @@ function GlobalRefreshButton() {
       <span className="flex items-center gap-2">
         <RefreshCw className={cn("w-4 h-4 text-primary", isRefreshing ? "animate-spin" : "group-hover:rotate-180 transition-transform duration-500")} />
         <span>Sync Space</span>
-      </span>
-      <span className="text-[10px] text-muted-foreground uppercase font-black tracking-wider">
-        Sync
       </span>
     </button>
   );
@@ -268,7 +269,7 @@ function ThemeToggle() {
   }, []);
 
   if (!mounted) {
-    return <div className="h-10 w-full bg-muted/20 animate-pulse rounded-xl" />;
+    return <div className="h-11 w-full bg-muted/20 rounded-xl" />;
   }
 
   const toggleTheme = () => {
@@ -279,7 +280,7 @@ function ThemeToggle() {
     <button
       onClick={toggleTheme}
       className={cn(
-        "flex items-center justify-between w-full px-4 py-2.5 rounded-xl border border-border/50",
+        "flex items-center justify-between w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-border/50",
         "bg-muted/40 hover:bg-muted/80 transition-all duration-300",
         "text-sm font-medium text-foreground cursor-pointer group active:scale-[0.98]"
       )}
@@ -292,9 +293,6 @@ function ThemeToggle() {
           <Moon className="w-4 h-4 text-indigo-500 group-hover:-rotate-12 transition-transform duration-500" />
         )}
         <span>{resolvedTheme === "dark" ? "Light Mode" : "Dark Mode"}</span>
-      </span>
-      <span className="text-[10px] text-muted-foreground uppercase font-black tracking-wider">
-        Theme
       </span>
     </button>
   );

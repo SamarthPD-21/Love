@@ -120,7 +120,7 @@ export default function CountdownsPage() {
         <LoadError message="Couldn't load your countdowns." onRetry={() => { setLoading(true); fetchCountdowns(); }} />
       ) : countdowns.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center p-8 bg-card/50 border border-border/50 rounded-3xl backdrop-blur-sm text-center">
-          <Clock className="w-12 h-12 text-muted-foreground/30 mb-3 animate-float" />
+          <Clock className="w-12 h-12 text-muted-foreground/30 mb-3" />
           <h3 className="text-lg font-bold text-foreground">No active countdowns</h3>
           <p className="text-sm text-muted-foreground mt-1 max-w-xs">
             Start a countdown for your next trip, anniversary, or visit!

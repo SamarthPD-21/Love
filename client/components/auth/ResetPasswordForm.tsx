@@ -4,8 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Heart, Lock, Eye, EyeOff, Loader2 } from "lucide-react";
+import { Lock, Eye, EyeOff, Loader2 } from "lucide-react";
 import { resetPassword } from "@/lib/auth";
+import { Logo } from "@/components/ui/Logo";
 import { useAuthStore } from "@/stores/useAuthStore";
 
 const inputClass =
@@ -45,9 +46,7 @@ export function ResetPasswordForm({ email, token }: { email: string; token: stri
   return (
     <div className="w-full max-w-md mx-auto">
       <div className="text-center mb-6">
-        <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 mb-4 border border-primary/20 backdrop-blur-md">
-          <Heart className="w-8 h-8 text-primary fill-primary animate-heartbeat" />
-        </div>
+        <Logo className="mb-4 inline-block h-16 w-16" />
         <h1 className="text-3xl font-bold tracking-tight text-foreground font-display">Choose a new password</h1>
         {linkIsValid && <p className="mt-2 text-sm text-muted-foreground">for {email}</p>}
       </div>
@@ -65,10 +64,11 @@ export function ResetPasswordForm({ email, token }: { email: string; token: stri
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">New Password</label>
+              <label htmlFor="reset-1" className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">New Password</label>
               <div className="relative">
                 <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
                 <input
+                  id="reset-1"
                   type={showPassword ? "text" : "password"}
                   required
                   minLength={6}
@@ -82,7 +82,7 @@ export function ResetPasswordForm({ email, token }: { email: string; token: stri
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground/50 hover:text-foreground transition-colors"
+                  className="absolute right-0 flex h-[44px] w-[44px] items-center justify-center top-1/2 -translate-y-1/2 text-muted-foreground/50 hover:text-foreground transition-colors"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -90,10 +90,11 @@ export function ResetPasswordForm({ email, token }: { email: string; token: stri
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Confirm Password</label>
+              <label htmlFor="reset-2" className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Confirm Password</label>
               <div className="relative">
                 <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
                 <input
+                  id="reset-2"
                   type={showPassword ? "text" : "password"}
                   required
                   minLength={6}
@@ -124,10 +125,10 @@ export function ResetPasswordForm({ email, token }: { email: string; token: stri
             </button>
 
             <div className="flex justify-center gap-6 pt-2">
-              <Link href="/forgot-password" className="text-xs font-semibold text-muted-foreground hover:text-primary transition-colors">
+              <Link href="/forgot-password" className="inline-flex min-h-[44px] items-center px-2 text-[13px] font-semibold text-muted-foreground hover:text-primary transition-colors">
                 Request a new link
               </Link>
-              <Link href="/login" className="text-xs font-semibold text-muted-foreground hover:text-primary transition-colors">
+              <Link href="/login" className="inline-flex min-h-[44px] items-center px-2 text-[13px] font-semibold text-muted-foreground hover:text-primary transition-colors">
                 ← Back to Sign In
               </Link>
             </div>

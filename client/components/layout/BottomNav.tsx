@@ -11,9 +11,10 @@ import { bottomNavItems, isActivePath } from "@/lib/navigation";
 
 interface BottomNavProps {
   onMenuOpen: () => void;
+  menuOpen: boolean;
 }
 
-export function BottomNav({ onMenuOpen }: BottomNavProps) {
+export function BottomNav({ onMenuOpen, menuOpen }: BottomNavProps) {
   const pathname = usePathname();
   const { playSound } = useSoundEffects();
   // The indicator moves on the tap, without waiting for the next page to be ready.
@@ -52,6 +53,7 @@ export function BottomNav({ onMenuOpen }: BottomNavProps) {
             <Link
               key={item.href}
               href={item.href}
+              aria-current={isActive ? "page" : undefined}
               onClick={() => {
                 playSound("tap");
                 // Tapping the current page changes no path, so there is nothing to wait for.
@@ -79,7 +81,7 @@ export function BottomNav({ onMenuOpen }: BottomNavProps) {
                 {item.emoji}
               </span>
               <span className={cn(
-                "text-[10px] font-semibold leading-none",
+                "text-[12px] font-semibold leading-none",
                 isActive && "font-bold"
               )}>
                 {item.label}
@@ -90,6 +92,8 @@ export function BottomNav({ onMenuOpen }: BottomNavProps) {
 
         {/* More button */}
         <button
+          aria-expanded={menuOpen}
+          aria-haspopup="dialog"
           onClick={() => {
             playSound("pop");
             onMenuOpen();
@@ -108,7 +112,7 @@ export function BottomNav({ onMenuOpen }: BottomNavProps) {
             />
           )}
           <span className="text-[22px] leading-none">⋯</span>
-          <span className="text-[10px] font-semibold leading-none">More</span>
+          <span className="text-[12px] font-semibold leading-none">More</span>
         </button>
       </div>
     </nav>

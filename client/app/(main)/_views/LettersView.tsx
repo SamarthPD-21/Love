@@ -74,7 +74,7 @@ export default function LettersPage() {
             <button
               key={t}
               onClick={() => setFilter(t)}
-              className={`px-4 py-2 text-xs font-semibold uppercase tracking-wider border-b-2 transition-all ${
+              className={`min-h-[44px] px-4 py-2 text-xs font-semibold uppercase tracking-wider border-b-2 transition-all ${
                 filter === t
                   ? "border-primary text-primary"
                   : "border-transparent text-muted-foreground hover:text-foreground"

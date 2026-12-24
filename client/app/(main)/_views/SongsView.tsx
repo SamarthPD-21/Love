@@ -227,7 +227,7 @@ export default function SongsPage() {
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-3xl font-bold text-foreground flex items-center gap-2 font-display">
-            <Music className="w-8 h-8 text-primary animate-pulse-soft" /> Our Playlist
+            <Music className="w-8 h-8 text-primary" /> Our Playlist
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
             Songs that remind us of each other, our road trips, and cozy nights. Click the play button on any card to stream globally! 🎧
@@ -261,7 +261,7 @@ export default function SongsPage() {
         <LoadError message="Couldn't load your playlist." onRetry={() => { setLoading(true); fetchSongs(); }} />
       ) : songs.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center p-8 bg-card/50 border border-border/50 rounded-3xl backdrop-blur-sm text-center">
-          <Music className="w-12 h-12 text-muted-foreground/30 mb-3 animate-float" />
+          <Music className="w-12 h-12 text-muted-foreground/30 mb-3" />
           <h3 className="text-lg font-bold text-foreground font-display">No songs yet</h3>
           <p className="text-sm text-muted-foreground mt-1 max-w-xs mx-auto">
             Add your favorite song, a track you both danced to, or Spotify playlists!
@@ -448,7 +448,7 @@ export default function SongsPage() {
               {/* Bot Helper Header */}
               <div className="bg-primary/5 dark:bg-primary/10 border border-primary/20 rounded-2xl p-4 mb-4 space-y-3">
                 <span className="text-[10px] font-extrabold text-primary uppercase tracking-widest flex items-center gap-1">
-                  <Sparkles className="w-3.5 h-3.5 fill-primary text-primary animate-pulse" /> Song Finder Bot (Optional)
+                  <Sparkles className="w-3.5 h-3.5 fill-primary text-primary" /> Song Finder Bot (Optional)
                 </span>
                 <p className="text-xs text-muted-foreground">
                   Type a song name (include language/artist) OR paste a link, then click "Run Bot" to auto-fill the fields below!

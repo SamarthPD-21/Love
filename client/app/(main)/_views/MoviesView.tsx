@@ -414,7 +414,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
         <LoadError message="Couldn't load your watchlist." onRetry={() => { setLoading(true); fetchMovies(); }} />
       ) : filteredMovies.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center p-8 bg-card/50 border border-border/50 rounded-3xl backdrop-blur-sm text-center">
-          <Film className="w-12 h-12 text-muted-foreground/30 mb-3 animate-float" />
+          <Film className="w-12 h-12 text-muted-foreground/30 mb-3" />
           <h3 className="text-lg font-bold text-foreground">Watchlist empty</h3>
           <p className="text-sm text-muted-foreground mt-1 max-w-xs mx-auto">
             {activeTab === "watchlist"
@@ -472,9 +472,9 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                       {/* Status Badge Overlay */}
                       <div className="absolute top-2.5 left-2.5 bg-background/80 backdrop-blur-md border border-border/50 px-2 py-0.5 rounded-lg flex items-center gap-1.5 shadow-md">
                         {isGdrive ? (
-                          <><div className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" /><span className="text-[9px] font-bold text-foreground">Google Drive</span></>
+                          <><div className="w-2 h-2 rounded-full bg-blue-500" /><span className="text-[9px] font-bold text-foreground">Google Drive</span></>
                         ) : hasLink ? (
-                          <><div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" /><span className="text-[9px] font-bold text-foreground">Stream Ready</span></>
+                          <><div className="w-2 h-2 rounded-full bg-emerald-500" /><span className="text-[9px] font-bold text-foreground">Stream Ready</span></>
                         ) : (
                           <><div className="w-2 h-2 rounded-full bg-rose-500" /><span className="text-[9px] font-bold text-foreground">No Link</span></>
                         )}

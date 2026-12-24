@@ -2,6 +2,7 @@
 
 import { errorText, useStudyToday } from "@/lib/study";
 import { useAuthStore } from "@/stores/useAuthStore";
+import { CarryPrompt } from "./CarryPrompt";
 import { MyList } from "./MyList";
 import { PartnerList } from "./PartnerList";
 import { LoadError, Loading, StaleNote } from "@/components/ui/States";
@@ -23,9 +24,17 @@ export function TodayView() {
     <div className="space-y-3">
       <p className={meta}>{formatDay(data.today)}</p>
       {isError ? <StaleNote onRetry={() => void refetch()} /> : null}
-      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <MyList day={data} name={name} />
-        <PartnerList partner={data.partner} />
+      {/* Source order is the phone order: your list, your partner, then what was left over. */}
+      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[auto_1fr]">
+        <div className="min-w-0 lg:col-start-1">
+          <MyList day={data} name={name} />
+        </div>
+        <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <PartnerList partner={data.partner} />
+        </div>
+        <div className="min-w-0 empty:hidden lg:col-start-1">
+          <CarryPrompt key={data.today} tasks={data.me.carry} today={data.today} />
+        </div>
       </div>
     </div>
   );

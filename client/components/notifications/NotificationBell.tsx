@@ -189,7 +189,7 @@ export function NotificationPanel({ open, onClose, variant = "mobile-header", tr
               <button
                 onClick={handleMarkAllRead}
                 disabled={markAllRead.isPending}
-                className="text-[10px] font-bold text-primary hover:underline cursor-pointer disabled:opacity-50"
+                className="min-h-[44px] px-2 text-[13px] font-bold text-primary hover:underline cursor-pointer disabled:opacity-50"
               >
                 Mark all read
               </button>
@@ -200,13 +200,7 @@ export function NotificationPanel({ open, onClose, variant = "mobile-header", tr
           <div className="flex-1 overflow-y-auto">
             {displayedNotifications.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
-                <motion.span
-                  className="text-4xl mb-3"
-                  animate={{ rotate: [0, 10, -10, 0] }}
-                  transition={{ duration: 2, repeat: Infinity }}
-                >
-                  🔕
-                </motion.span>
+                <span className="text-4xl mb-3">🔕</span>
                 <p className="text-sm font-semibold text-foreground">All caught up!</p>
                 <p className="text-[10px] text-muted-foreground mt-1">
                   When your partner does something sweet, it&apos;ll show up here.
@@ -273,13 +267,14 @@ export function NotificationBell({ className }: { className?: string }) {
           ref={buttonRef} // Attach ref directly to the button
           onClick={handleToggle}
           className={cn(
-            "relative p-2.5 rounded-xl bg-muted/60 dark:bg-muted/40",
+            "relative flex h-[44px] w-[44px] items-center justify-center rounded-xl bg-muted/60 dark:bg-muted/40",
             "hover:bg-muted dark:hover:bg-muted/60 transition-all cursor-pointer active:scale-90",
             "border border-border/50 text-foreground"
           )}
+          aria-expanded={open}
           aria-label={`Notifications${count > 0 ? ` (${count} unread)` : ""}`}
         >
-          <Bell className={cn("w-[18px] h-[18px] text-primary", count > 0 && "animate-pulse-soft")} />
+          <Bell className="w-[18px] h-[18px] text-primary" />
 
           {/* Unread badge */}
           <AnimatePresence>
@@ -341,18 +336,16 @@ export function NotificationActivityCard() {
         ref={buttonRef}
         onClick={handleToggle}
         className={cn(
-          "flex items-center justify-between w-full px-4 py-2.5 rounded-xl border border-border/50",
+          "flex items-center justify-between w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-border/50",
           "bg-muted/40 hover:bg-muted/80 transition-all duration-300",
           "text-sm font-medium text-foreground cursor-pointer group active:scale-[0.98]"
         )}
+        aria-expanded={open}
         aria-label={`Activity${count > 0 ? ` (${count} unread)` : ""}`}
       >
         {/* Left: icon + label */}
         <span className="flex items-center gap-2 min-w-0">
-          <Bell className={cn(
-            "w-4 h-4 text-primary shrink-0",
-            count > 0 && "animate-pulse-soft"
-          )} />
+          <Bell className="w-4 h-4 text-primary shrink-0" />
           <span className="text-xs font-bold uppercase tracking-wider shrink-0">
             Activity
           </span>
@@ -376,7 +369,7 @@ export function NotificationActivityCard() {
         <span className="text-[10px] text-muted-foreground uppercase font-black tracking-wider shrink-0">
           {count > 0 ? (
             <span className="flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse-soft" />
+              <span className="w-1.5 h-1.5 rounded-full bg-primary" />
               {count} new
             </span>
           ) : (
@@ -467,7 +460,7 @@ function NotificationItem({
 
       {/* Unread dot */}
       {!notif.isRead && (
-        <div className="mt-2 w-2 h-2 rounded-full bg-primary shrink-0 shadow-sm animate-pulse-soft" />
+        <div className="mt-2 w-2 h-2 rounded-full bg-primary shrink-0 shadow-sm" />
       )}
     </motion.a>
     <button
@@ -475,7 +468,7 @@ function NotificationItem({
       onClick={onDismiss}
       aria-label={`Dismiss notification: ${notif.title}`}
       title="Dismiss"
-      className="mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+      className="mr-1 flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
     >
       <X aria-hidden="true" className="h-4 w-4" />
     </button>

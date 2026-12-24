@@ -1,11 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 import { doneTasks, openTasks, useCreateTask, useToggleDone, type StudyToday, type Task } from "@/lib/study";
-import { CarryPrompt } from "./CarryPrompt";
 import { TaskEditSheet } from "./TaskEditSheet";
 import { TaskRow } from "./TaskRow";
 import { TracksSheet } from "./TracksSheet";
@@ -17,7 +16,25 @@ function QuickAdd() {
   const [title, setTitle] = useState("");
   const create = useCreateTask();
   const input = useRef<HTMLInputElement>(null);
+  const [addedOffScreen, setAddedOffScreen] = useState(false);
+  useEffect(() => {
+    if (!addedOffScreen) return;
+    const timer = setTimeout(() => setAddedOffScreen(false), 3000);
+    return () => clearTimeout(timer);
+  }, [addedOffScreen]);
+
+  // Says so only when the new row landed where it can't be seen.
+  function noteWhereItLanded(id: string) {
+    requestAnimationFrame(() => {
+      const row = document.querySelector(`[data-task-id="${id}"]`)?.getBoundingClientRect();
+      // The phone bar covers the bottom of the screen.
+      const bottom = window.innerHeight - (window.matchMedia("(min-width: 64rem)").matches ? 0 : 68);
+      setAddedOffScreen(!row || row.top < 68 || row.bottom > bottom);
+    });
+  }
+
   return (
+    <div>
     <form
       className="flex gap-2"
       onSubmit={(e) => {
@@ -29,7 +46,12 @@ function QuickAdd() {
         // No date is sent: the server files it under its own today.
         create.mutate(
           { title: value },
-          { onSuccess: () => setTitle((current) => (current.trim() === value ? "" : current)) },
+          {
+            onSuccess: (res) => {
+              setTitle((current) => (current.trim() === value ? "" : current));
+              noteWhereItLanded((res as { data: { data: Task } }).data.data._id);
+            },
+          },
         );
       }}
     >
@@ -40,6 +62,8 @@ function QuickAdd() {
         Add
       </button>
     </form>
+    <p role="status" className={`${meta} mt-1 font-semibold empty:hidden`}>{addedOffScreen ? "Task added" : ""}</p>
+    </div>
   );
 }
 
@@ -47,7 +71,7 @@ export function MyList({ day, name }: { day: StudyToday; name: string }) {
   const [editing, setEditing] = useState<Task | null>(null);
   const [tracksOpen, setTracksOpen] = useState(false);
   const toggle = useToggleDone();
-  const { tasks, tracks, carry } = day.me;
+  const { tasks, tracks } = day.me;
   const open = openTasks(tasks);
   const done = doneTasks(tasks);
   const client = useQueryClient();
@@ -86,7 +110,6 @@ export function MyList({ day, name }: { day: StudyToday; name: string }) {
 
   return (
     <div className="min-w-0 space-y-3">
-      <CarryPrompt key={day.today} tasks={carry} today={day.today} />
       <section aria-labelledby="my-tasks" className={`${card} space-y-3`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
@@ -94,7 +117,7 @@ export function MyList({ day, name }: { day: StudyToday; name: string }) {
               <span className={person.me.text}>{name}</span>
             </h2>
             <p className={meta}>
-              {done.length} of {tasks.length} done
+              {tasks.length === 0 ? "No tasks planned" : `${done.length} of ${tasks.length} done`}
             </p>
           </div>
           <button type="button" className={linkButton} onClick={() => setTracksOpen(true)}>
@@ -102,6 +125,11 @@ export function MyList({ day, name }: { day: StudyToday; name: string }) {
           </button>
         </div>
         <QuickAdd />
+        {day.partner && open.length > 3 ? (
+          <a href="#partner-tasks" className={`${linkButton} justify-start! px-0! lg:hidden`}>
+            {day.partner.name}: {doneTasks(day.partner.tasks).length} of {day.partner.tasks.length} done. See list
+          </a>
+        ) : null}
         {rows(open)}
         <div role="status" className="empty:hidden">
           {open.length > 0 ? null : allDone ? (
@@ -120,8 +148,9 @@ export function MyList({ day, name }: { day: StudyToday; name: string }) {
           )}
         </div>
         {done.length > 0 ? (
-          <details>
-            <summary className="flex min-h-[44px] cursor-pointer items-center text-[14px] font-semibold text-muted-foreground">
+          <details className="group">
+            <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 text-[14px] font-semibold text-muted-foreground [&::-webkit-details-marker]:hidden">
+              <ChevronRight aria-hidden="true" className="h-4 w-4 group-open:rotate-90" />
               Done ({done.length})
             </summary>
             {rows(done)}

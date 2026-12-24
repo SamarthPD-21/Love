@@ -4,7 +4,6 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { AppShell } from "@/components/layout/AppShell";
-import { Loader2, Heart } from "lucide-react";
 
 export default function MainLayout({
   children,
@@ -21,19 +20,20 @@ export default function MainLayout({
     }
   }, [isLoading, isAuthenticated, router]);
 
-  // Show a beautiful, cozy loading screen while checking auth status
+  // A still, empty frame shaped like the app, so nothing flashes or moves while the session is read.
   if (isLoading) {
     return (
-      <div className="min-h-dvh w-full flex flex-col items-center justify-center bg-gradient-to-br from-[#FDF6F0] via-[#F2D4D8] to-[#E8D4EC] dark:from-[#0F0A1A] dark:via-[#1A1030] dark:to-[#12101E]">
-        <div className="relative flex flex-col items-center gap-4">
-          <div className="relative">
-            <div className="absolute inset-0 bg-primary/20 rounded-full blur-xl animate-pulse" />
-            <Heart className="w-12 h-12 text-primary fill-primary animate-heartbeat relative z-10" />
+      <div role="status" className="flex min-h-dvh bg-background">
+        <span className="sr-only">Opening our home</span>
+        <div aria-hidden="true" className="hidden w-[280px] shrink-0 border-r border-border bg-card lg:block" />
+        <div aria-hidden="true" className="min-w-0 flex-1">
+          <div className="h-[68px] border-b border-border/10" />
+          <div className="mx-auto max-w-5xl space-y-8 px-4 py-6 sm:px-6 lg:px-8">
+            <div className="h-64 rounded-3xl bg-muted" />
+            <div className="h-32 rounded-2xl bg-muted" />
           </div>
-          <p className="handwritten text-xl font-medium text-muted-foreground animate-pulse-soft">
-            Opening our home...
-          </p>
         </div>
+        <div aria-hidden="true" className="fixed inset-x-0 bottom-0 h-[68px] border-t border-border bg-card lg:hidden" />
       </div>
     );
   }

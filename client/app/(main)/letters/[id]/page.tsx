@@ -338,7 +338,7 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
                 {letter.voiceNote && (
                   <div className="space-y-2">
                     <span className="text-[10px] font-black text-muted-foreground uppercase flex items-center gap-1">
-                      <Mic className="w-3.5 h-3.5 animate-pulse" />
+                      <Mic className="w-3.5 h-3.5" />
                       Voice Note
                     </span>
                     <AudioPlayer url={letter.voiceNote} sender={letter.userId?.name} />
@@ -358,7 +358,7 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
                       rel="noopener noreferrer"
                       className="flex items-center gap-2 p-3.5 bg-muted/40 border border-border rounded-xl hover:bg-muted text-xs font-semibold text-foreground transition-all"
                     >
-                      <Music className="w-4 h-4 text-primary fill-primary animate-pulse-soft" />
+                      <Music className="w-4 h-4 text-primary fill-primary" />
                       <span className="truncate flex-1 font-bold">{letter.songLink}</span>
                       <span className="text-[10px] text-primary uppercase font-black tracking-wider">
                         Listen

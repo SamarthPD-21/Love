@@ -28,7 +28,7 @@ export default function MemoryDetailPage() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh]">
         <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
-        <p className="mt-4 text-sm text-muted-foreground font-medium animate-pulse">Loading memory...</p>
+        <p className="mt-4 text-sm text-muted-foreground font-medium">Loading memory...</p>
       </div>
     );
   }

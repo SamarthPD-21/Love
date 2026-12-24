@@ -131,7 +131,7 @@ export default function JournalPage() {
         <LoadError message="Couldn't load your journal." onRetry={() => { setLoading(true); fetchEntries(); }} />
       ) : entries.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center p-8 bg-card/50 border border-border/50 rounded-3xl backdrop-blur-sm text-center">
-          <BookOpen className="w-12 h-12 text-muted-foreground/30 mb-3 animate-float" />
+          <BookOpen className="w-12 h-12 text-muted-foreground/30 mb-3" />
           <h3 className="text-lg font-bold text-foreground">No journal logs</h3>
           <p className="text-sm text-muted-foreground mt-1 max-w-xs mx-auto">
             Write down your first entry today! Tell them how much you love them or write about your week.
