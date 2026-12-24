@@ -468,6 +468,15 @@ test("episode snapshots keep only absolute labels and automatic play only update
   assert.equal(got(b, "extension_showing_started").length, 1);
   assert.deepEqual([latest().episode, latest().film.currentTime], ["Ep 6", 1]);
 
+  // A tab that takes over is told where things are, and nobody else is.
+  const others = states().length;
+  const mine = got(a, "cinema_session_state").length;
+  a.emit("cinema_session_request");
+  await until(() => got(a, "cinema_session_state").length > mine, "asked for the session");
+  assert.equal(got(a, "cinema_session_state").at(-1).film.currentTime, 1);
+  await settle();
+  assert.equal(states().length, others);
+
   // The other player moving on at the same time is the same step.
   const seen = states().length;
   b.emit("extension_video_control", { action: "switch_episode", episode: "auto", time: 0, length: 1500 });

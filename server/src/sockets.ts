@@ -264,6 +264,12 @@ const announcePresence = async (userId: string): Promise<void> => {
       }
     });
 
+    // A tab taking over the film again asks where the couple is now.
+    on("cinema_session_request", async () => {
+      const session = activeCinemaSessions.get(await myCoupleId());
+      if (session) socket.emit("cinema_session_state", session);
+    });
+
     on("start_cinema", async (payload: { relationshipId: any; movieId: string; movieTitle: string; movieType: string; watchLink?: string }) => {
       try {
         const relationshipId = await claimedCoupleId(payload?.relationshipId);

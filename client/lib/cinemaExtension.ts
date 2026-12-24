@@ -73,6 +73,9 @@ export function useCinemaExtension(
   } | null>(null);
   const linkRef = useRef(watchLink);
   const sessionRef = useRef<Snapshot | null>(null);
+  // Set while the next word from the server decides where the film is: after a lost connection, or on taking over.
+  const catchUpRef = useRef(false);
+  const inControlRef = useRef(false);
 
   const tell = useCallback(
     (session: Snapshot, reconcile: boolean) => {
@@ -97,7 +100,6 @@ export function useCinemaExtension(
 
   useEffect(() => {
     let heardAt = 0;
-    let dropped = false;
 
     const fromExtension = (data: Record<string, unknown>) => {
       if (data.type === "status") {
@@ -164,13 +166,12 @@ export function useCinemaExtension(
     const onSession = (session: Snapshot | null) => {
       if (!session) return;
       sessionRef.current = session;
-      // The first word after a lost connection says where to go.
-      const back = dropped && session.watchLink === linkRef.current;
-      if (back) dropped = false;
+      const back = catchUpRef.current && session.watchLink === linkRef.current;
+      if (back) catchUpRef.current = false;
       tell(session, back);
     };
     const onDisconnect = () => {
-      dropped = true;
+      catchUpRef.current = true;
       hello();
     };
     const onCountdown = () => toExtension({ type: "countdown" });
@@ -202,12 +203,20 @@ export function useCinemaExtension(
     };
   }, [socket, playerFrame, tell, clockOffsetRef]);
 
-  // Told again when this tab takes control, and after a new player has made the extension forget.
+  // Told again after a new player has made the extension forget. A tab that takes control asks first:
+  // what it last heard may be from before the other tab played on.
   const inControl = !!status?.active;
   useEffect(() => {
+    const tookOver = inControl && !inControlRef.current;
+    inControlRef.current = inControl;
+    if (tookOver) {
+      catchUpRef.current = true;
+      socket?.emit("cinema_session_request");
+      return;
+    }
     const session = sessionRef.current;
     if (inControl && session && session.watchLink === watchLink) tell(session, false);
-  }, [inControl, watchLink, tell]);
+  }, [inControl, watchLink, tell, socket]);
 
   const active = status ? status.active : legacy;
   const current = found && found.link === watchLink ? found : null;
