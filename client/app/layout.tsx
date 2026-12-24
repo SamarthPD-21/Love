@@ -19,7 +19,11 @@ const playfairDisplay = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  title: "Home — Our Private Space",
+  // Shared links need a full address for their picture.
+  metadataBase: new URL("https://mylove-s5ea.onrender.com"),
+  title: "Our Space",
+  applicationName: "Our Space",
+  appleWebApp: { capable: true, title: "Our Space" },
   description: "A private digital home built only for the two of us. Filled with memories, surprises, dreams, letters, and love.",
   keywords: ["love", "couple", "memories", "private", "home"],
   robots: "noindex, nofollow",
