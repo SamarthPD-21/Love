@@ -102,6 +102,12 @@ export function draftSlot(asked: string) {
   const text = from ? stored(from) : null;
   let moved = false;
   let written = false;
+  // With no locks: where this editor's text is stored, so it can be put back if another one takes it.
+  let holding = from && text !== null ? { at: from, text } : null;
+  /** With no locks, the opened draft is removed once it is replaced, if nothing has changed it. */
+  const dropOpened = () => {
+    if (!navigator.locks && from && text !== null && stored(from) === text) localStorage.removeItem(prefix() + from);
+  };
   const remember = () => {
     try {
       sessionStorage.setItem(last(), mine);
@@ -114,15 +120,25 @@ export function draftSlot(asked: string) {
     missing: named !== null && !first,
     /** After a save or a discard. */
     end() {
+      holding = null;
       try {
         localStorage.removeItem(prefix() + mine);
-        // With no locks the opened draft was copied, not moved.
-        if (!navigator.locks && from && text !== null && stored(from) === text) localStorage.removeItem(prefix() + from);
+        dropOpened();
       } catch {}
     },
     /** Holds this editor's place while it is on screen and takes over the opened draft if it is free. */
     hold(onMoved: () => void) {
-      if (!navigator.locks) return;
+      if (!navigator.locks) {
+        const putBack = (e: StorageEvent) => {
+          if (holding && e.key === prefix() + holding.at && e.newValue === null) {
+            try {
+              localStorage.setItem(e.key, holding.text);
+            } catch {}
+          }
+        };
+        window.addEventListener("storage", putBack);
+        return () => window.removeEventListener("storage", putBack);
+      }
       let release = () => {};
       void navigator.locks.request(prefix() + mine, () => new Promise<void>((done) => { release = done; }));
       if (from && !moved) {
@@ -148,12 +164,16 @@ export function draftSlot(asked: string) {
       written = true;
       try {
         if (!isDirty(draft)) {
+          holding = null;
           localStorage.removeItem(prefix() + mine);
           return true;
         }
         // The opened draft is still someone else's: two texts must not be saved as one new note.
         if (!moved && draft.requestId && draft.requestId === first?.requestId) delete draft.requestId;
-        localStorage.setItem(prefix() + mine, JSON.stringify(draft));
+        const kept = JSON.stringify(draft);
+        localStorage.setItem(prefix() + mine, kept);
+        holding = { at: mine, text: kept };
+        dropOpened();
         remember();
         return true;
       } catch {

@@ -9,8 +9,9 @@ import { field, label, primaryButton } from "./styles";
 export function CheerSheet({ name, onClose }: { name: string; onClose: () => void }) {
   const [text, setText] = useState("");
   const showToast = useToastStore((s) => s.showToast);
-  const send = (cheer: string) => {
-    onClose();
+  const send = (cheer: string, close = true) => {
+    // A quick cheer leaves the sheet up while something of your own is half written.
+    if (close) onClose();
     void sendMessage(cheer).then((sent) =>
       showToast(sent ? "Cheer sent" : "Cheer not sent. It's waiting in Chat.", sent ? "success" : "error"),
     );
@@ -19,7 +20,7 @@ export function CheerSheet({ name, onClose }: { name: string; onClose: () => voi
     <Sheet title={`Cheer ${name} on`} onClose={onClose}>
       <div className="flex flex-wrap gap-2">
         {QUICK_CHEERS.map((cheer) => (
-          <button key={cheer} type="button" className={chip} onClick={() => send(cheer)}>
+          <button key={cheer} type="button" className={chip} onClick={() => send(cheer, !text.trim())}>
             {cheer}
           </button>
         ))}

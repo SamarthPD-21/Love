@@ -65,9 +65,11 @@ function Steps({ goal }: { goal: Goal }) {
 }
 
 function StepRow({ step, url, onUp, onDown }: { step: Milestone; url: string; onUp?: () => void; onDown?: () => void }) {
-  const [title, setTitle] = useState(step.title);
+  // Null until something is typed, so a rename made elsewhere shows and is not undone. "was" is where editing began.
+  const [edit, setEdit] = useState<{ title: string; was: string } | null>(null);
   const change = useGoalChange();
-  const changed = title.trim() !== step.title;
+  const title = edit?.title ?? step.title;
+  const changed = !!edit && title.trim() !== edit.was;
   const icon = `${linkButton} disabled:cursor-default`;
   return (
     <li>
@@ -76,11 +78,17 @@ function StepRow({ step, url, onUp, onDown }: { step: Milestone; url: string; on
         className="flex flex-wrap items-center gap-1"
         onSubmit={(e) => {
           e.preventDefault();
-          if (title.trim() && changed) change.mutate({ method: "patch", url, body: { title: title.trim() } });
+          const value = title.trim();
+          if (!value || !changed) return;
+          change.mutate(
+            { method: "patch", url, body: { title: value } },
+            { onSuccess: () => setEdit((now) => (now && now.title.trim() !== value ? { ...now, was: value } : null)) },
+          );
         }}
       >
         <input type="text" className={`${field} basis-full min-[480px]:basis-0 min-[480px]:flex-1`} aria-label={`Step ${step.title}`}
-          maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} />
+          maxLength={200} value={title}
+          onChange={(e) => setEdit((now) => ({ title: e.target.value, was: now?.was ?? step.title }))} />
         {changed ? (
           <button type="submit" className={button} disabled={!title.trim() || change.isPending}>Save step</button>
         ) : null}
@@ -127,7 +135,7 @@ export function GoalSheet({
   const changed = (Object.keys(was) as (keyof typeof was)[]).filter((key) => form[key] !== was[key]);
   const set = (patch: Partial<typeof was>) => setForm((old) => ({ ...old, ...patch }));
   const steps = useRef<HTMLDivElement>(null);
-  const [blocked, setBlocked] = useState(false);
+  const [blocked, setBlocked] = useState<string | null>(null);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -136,7 +144,12 @@ export function GoalSheet({
     const unfinished = steps.current?.querySelector<HTMLInputElement>('[data-unsaved="true"] input');
     if (unfinished) {
       unfinished.focus();
-      return setBlocked(true);
+      return setBlocked("A step is not saved yet. Press Add or Save step, or clear it, then save the goal.");
+    }
+    // Finishing also moves the goal's card away, with whatever is typed in its step box.
+    const card = goal && form.done && !was.done ? document.getElementById(`goal-${goal._id}`)?.closest("li") : null;
+    if (card?.querySelector('[data-unsaved="true"]')) {
+      return setBlocked("A step typed on this goal's card is not added yet. Untick Finished to save, or close this and add or clear the step first.");
     }
     const value = { ...form, title: form.title.trim(), trackId: form.trackId || null, targetDay: form.targetDay || null };
     if (goal && changed.length === 0) return onClose();
@@ -188,13 +201,13 @@ export function GoalSheet({
         ) : null}
       </form>
       {goal ? (
-        <div ref={steps} className="mt-3" onInput={() => setBlocked(false)} onSubmit={() => setBlocked(false)}>
+        <div ref={steps} className="mt-3" onInput={() => setBlocked(null)} onSubmit={() => setBlocked(null)}>
           <Steps goal={goal} />
         </div>
       ) : null}
       {blocked ? (
         <p role="alert" className="mt-2 text-sm text-destructive">
-          A step is not saved yet. Press Add or Save step, or clear it, then save the goal.
+          {blocked}
         </p>
       ) : null}
       {failure ? <p role="alert" className="mt-2 text-sm text-destructive">{errorText(failure)}</p> : null}

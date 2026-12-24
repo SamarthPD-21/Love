@@ -194,8 +194,8 @@ function Goals({ data }: { data: StudyGoals }) {
   const change = useGoalChange();
   const mine = data.goals.filter((g) => g.userId === data.me._id);
   const theirs = data.goals.filter((g) => g.userId === data.partner?._id);
-  // The goal in the sheet as it is now, so its steps stay current.
-  const open = editing && editing !== "new" ? mine.find((g) => g._id === editing._id) : undefined;
+  // The goal in the sheet as it is now, so its steps stay current. Deleted elsewhere, the sheet keeps what is typed.
+  const open = editing && editing !== "new" ? (mine.find((g) => g._id === editing._id) ?? editing) : undefined;
 
   function finish(goal: Goal) {
     document.getElementById("my-goals")?.focus({ preventScroll: true });

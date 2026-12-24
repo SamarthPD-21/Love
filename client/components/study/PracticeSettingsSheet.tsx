@@ -19,7 +19,9 @@ export function PracticeSettingsSheet({ me, onClose }: { me: PracticePerson; onC
   const [initial, setInitial] = useState(() => handlesOf(me));
   const client = useQueryClient();
   const [handles, setHandles] = useState<Record<Platform, string>>(initial);
-  const [target, setTarget] = useState(String(me.target));
+  // What the target was on opening: a newer one set elsewhere is only replaced if it was changed here.
+  const [initialTarget] = useState(me.target);
+  const [target, setTarget] = useState(String(initialTarget));
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const saveHandle = useSaveHandle();
@@ -47,7 +49,7 @@ export function PracticeSettingsSheet({ me, onClose }: { me: PracticePerson; onC
         await saveHandle.mutateAsync({ platform, handle: handles[platform].trim(), expected: initial[platform] });
       }
       saving = null;
-      if (Number(target) !== me.target) await saveTarget.mutateAsync(Number(target));
+      if (Number(target) !== initialTarget) await saveTarget.mutateAsync(Number(target));
       onClose();
     } catch {
       // The error is shown below and the sheet stays open. The handles have been fetched
@@ -55,14 +57,13 @@ export function PracticeSettingsSheet({ me, onClose }: { me: PracticePerson; onC
       const latest = client.getQueryData<StudyPractice>(["study", "practice"]);
       if (latest) {
         const current = handlesOf(latest.me);
-        setHandles((typed) => {
-          const next = { ...typed };
-          for (const p of PLATFORMS) {
-            if (p === saving || typed[p].trim() === initial[p]) next[p] = current[p];
-          }
-          return next;
-        });
-        setInitial(current);
+        // Only a box that now shows the stored handle takes it as its starting point.
+        const fresh = PLATFORMS.filter(
+          (p) => p === saving || handles[p].trim() === initial[p] || handles[p].trim() === current[p],
+        );
+        const only = (from: Record<Platform, string>) => ({ ...from, ...Object.fromEntries(fresh.map((p) => [p, current[p]])) });
+        setHandles(only(handles));
+        setInitial(only(initial));
       }
       setConfirming(false);
       setBusy(false);
