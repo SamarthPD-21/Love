@@ -30,7 +30,7 @@ async function invalidateLettersCache(relId: string, letterId?: string) {
   await Promise.all([
     invalidateCachePattern(`home:letters:${relId}*`),
     invalidateCachePattern(`home:voice-notes:${relId}*`),
-    invalidateCachePattern(`home:daily-s*:${relId}*`),
+    invalidateCachePattern(`home:daily*:${relId}*`),
     invalidateCacheKeys(buildCacheKey("stats", relId)),
     letterId ? invalidateCacheKeys(buildCacheKey("letter", relId, letterId)) : Promise.resolve(),
   ]);
@@ -363,8 +363,12 @@ router.delete("/:id", async (req: any, res: Response) => {
     const attached = { letterId: letter._id, relationshipId: user.relationshipId };
     // A recording the letter had already dropped is not released with them.
     const dropped = { ...recordingsOf(letter), audioUrl: { $ne: letter.voiceNote } };
-    if (isOpen(letter)) await VoiceNote.updateMany({ ...attached, $nor: [dropped] }, { $set: { letterId: null } });
-    else await VoiceNote.deleteMany(attached);
+    if (isOpen(letter)) {
+      // The letter is the one sure holder of its current recording: see that a note has it first.
+      const current = { relationshipId: user.relationshipId, audioUrl: letter.voiceNote, letterId: { $in: [letter._id, null] } };
+      if (letter.voiceNote && !(await VoiceNote.exists(current))) await attachRecording(letter, letter.voiceNote, 0);
+      await VoiceNote.updateMany({ ...attached, $nor: [dropped] }, { $set: { letterId: null } });
+    } else await VoiceNote.deleteMany(attached);
     await letter.deleteOne();
 
     await invalidateLettersCache(user.relationshipId.toString(), req.params.id);

@@ -1,63 +1,42 @@
 import { Router } from "express";
+import { checkinChange, classFields, blockFields } from "../../services/studyFields";
 import { Types } from "mongoose";
-import { z } from "zod";
 import { Countdown } from "../../models/Countdown";
 import { Dream } from "../../models/Dream";
 import { PracticeContest } from "../../models/PracticeContest";
 import { PracticePlan } from "../../models/PracticePlan";
 import { StudyTask } from "../../models/StudyTask";
 import {
-  BLOCK_KINDS, CLOCK, IStudyBlock, IStudyClass, StudyBlock, StudyCheckin, StudyClass,
+  IStudyBlock,
+  IStudyClass,
+  StudyBlock,
+  StudyCheckin,
+  StudyClass,
 } from "../../models/StudyWeek";
 import { IUser } from "../../models/User";
 import { isMember } from "../../services/couple";
 import { addDays, daySchema, isEvening, mondayOf, studyClock, studyToday, weekdayOf } from "../../services/studyDay";
 import { deadlineView, goalView, home } from "./goals";
 import {
-  Refusal, announce, checkinView, dropLostTrack, handle, notFound, objectId, parse, parseChange, people, recordId,
-  requireTrack, text, tracksOf,
+  Refusal,
+  announce,
+  checkinView,
+  dropLostTrack,
+  handle,
+  notFound,
+  parse,
+  parseChange,
+  people,
+  recordId,
+  requireTrack,
+  tracksOf,
 } from "./today";
 import { focusMinutes } from "../../services/studyFocus";
 
 const router = Router();
 
-/** Counted by characters, so an emoji is one, and stored as typed. */
-const prose = (max: number) =>
-  z.string().refine((value) => [...value].length <= max, `Can be up to ${max} characters`);
-const line = prose(200).transform((value) => value.trim());
-const clock = z.string().regex(CLOCK, "Must be a time written as HH:MM");
-
-const checkinChange = z
-  .object({
-    energy: z.number().int().min(1).max(5),
-    mood: z.number().int().min(1).max(5),
-    hours: z.number().min(0).max(24).nullable(),
-    wins: prose(2000),
-    blockers: prose(2000),
-    tomorrow: prose(2000),
-  })
-  .partial();
-
-const classFields = z.object({
-  title: text("Title", 200),
-  weekday: z.number().int().min(1).max(7),
-  start: clock,
-  end: clock,
-  place: line,
-  who: objectId.nullable(),
-  note: prose(2000),
-});
 const newClass = classFields.partial().required({ title: true, weekday: true, start: true, end: true });
 
-const blockFields = z.object({
-  title: text("Title", 200),
-  date: daySchema,
-  start: clock,
-  end: clock,
-  trackId: objectId.nullable(),
-  kind: z.enum(BLOCK_KINDS),
-  done: z.boolean(),
-});
 const newBlock = blockFields.omit({ done: true }).partial().required({ title: true, date: true, start: true, end: true });
 
 const endFirst = () => new Refusal(400, "The end must be after the start");

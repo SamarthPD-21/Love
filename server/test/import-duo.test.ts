@@ -788,3 +788,18 @@ test("the planner's earlier acceptance of a solve replaces Love's later one, onc
   assert.equal(again.ok, true, again.out);
   assert.doesNotMatch(again.out, /later acceptance/);
 });
+
+test("records beyond what the live screens accept stop the apply", async () => {
+  const p = await couple();
+  const file = duoFile((db) => {
+    db.prepare("INSERT INTO goals VALUES(1,'samu',NULL,'Big','',NULL,'active',1)").run();
+    const step = db.prepare("INSERT INTO milestones VALUES(?,1,'s',0,?)");
+    for (let i = 1; i <= 101; i++) step.run(i, i);
+    db.prepare("UPDATE tracks SET name=? WHERE id=1").run("n".repeat(81));
+  });
+  const result = await importInto(file, p);
+  assert.equal(result.ok, false);
+  assert.match(result.out, /goal duo:goal:1: .*milestones/);
+  assert.match(result.out, /track duo:1: .*name/);
+  assert.equal(await owned(p.a._id), "0,0,0,0,0,0");
+});

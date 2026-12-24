@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { MAX_MILESTONES, goalFields, stepTitle, deadlineFields } from "../../services/studyFields";
 import { Types } from "mongoose";
 import { z } from "zod";
 import { buildCacheKey, invalidateCacheKeys, invalidateCachePattern } from "../../config/cache";
@@ -6,41 +7,30 @@ import { Countdown, ICountdown } from "../../models/Countdown";
 import { Dream, IDream } from "../../models/Dream";
 import { IUser } from "../../models/User";
 import { isMember } from "../../services/couple";
-import { dayEnd, daySchema, studyToday } from "../../services/studyDay";
+import { dayEnd, studyToday } from "../../services/studyDay";
 import {
-  Refusal, announce, dropLostTrack, handle, notFound, objectId, parse, parseChange, people, recordId, requireTrack, text, tracksOf,
+  Refusal,
+  announce,
+  dropLostTrack,
+  handle,
+  notFound,
+  objectId,
+  parse,
+  parseChange,
+  people,
+  recordId,
+  requireTrack,
+  tracksOf,
 } from "./today";
 
 const router = Router();
 
-const MAX_MILESTONES = 100;
-
-export const about = z
-  .string()
-  .trim()
-  .refine((value) => [...value].length <= 2000, "Can be up to 2000 characters");
-
-const goalFields = z.object({
-  title: text("Title", 200),
-  description: about,
-  trackId: objectId.nullable(),
-  targetDay: daySchema.nullable(),
-  done: z.boolean(),
-});
 const newGoal = goalFields.omit({ done: true }).partial().required({ title: true });
 const goalChange = goalFields.partial();
 
-const stepTitle = text("Title", 200);
 const stepChange = z.object({ title: stepTitle, done: z.boolean() }).partial();
 const stepOrder = z.object({ ids: z.array(objectId).max(MAX_MILESTONES) });
 
-const deadlineFields = z.object({
-  title: text("Title", 200),
-  day: daySchema,
-  who: objectId.nullable(),
-  note: about,
-  isEstimate: z.boolean(),
-});
 const newDeadline = deadlineFields.partial().required({ title: true, day: true });
 const deadlineChange = deadlineFields.partial();
 

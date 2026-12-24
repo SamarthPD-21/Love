@@ -219,3 +219,14 @@ test("tidying a read message's notification leaves a newer one that joined it", 
   await delay(200);
   assert.equal(await bell(p.b._id), 1);
 });
+
+test("deleting the last unread message quiets the bell", async () => {
+  const p = await pair("unsent");
+  const one = (await send(p.ana, "one")).body.data;
+  const two = (await send(p.ana, "two")).body.data;
+  await delay(200);
+  await call("DELETE", `/api/messages/${one._id}`, p.ana);
+  assert.ok((await bell(p.b._id)) >= 1);
+  await call("DELETE", `/api/messages/${two._id}`, p.ana);
+  assert.equal(await bell(p.b._id), 0);
+});

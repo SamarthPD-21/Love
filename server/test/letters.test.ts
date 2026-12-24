@@ -1,9 +1,11 @@
 import { after, before, test } from "node:test";
+import { Readable } from "node:stream";
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
 import { call, makeCouple, start, stop, tokenFor } from "./helper";
 import { VoiceNote } from "../src/models/VoiceNote";
 import { Letter } from "../src/models/Letter";
+import { redis } from "../src/config/redis";
 
 before(() => start());
 // Notifications are written after the response; let them finish.
@@ -185,7 +187,8 @@ test("a recording its letter no longer carries stays with its author; a linked n
   assert.equal((await recordings(p.ana)).length, 2);
   assert.doesNotMatch(JSON.stringify((await call("GET", "/api/daily", p.ben)).body), /secret\.mp3/);
   await call("DELETE", `/api/letters/${p.id}`, p.ana);
-  assert.deepEqual(await recordings(p.ben), ["linked.mp3"]);
+  // The current recording is given a note of its own; the dropped one stays private.
+  assert.deepEqual(await recordings(p.ben), [B, "linked.mp3"]);
 });
 
 test("an unlock that read an older schedule does not open a letter moved to later", async (t) => {
@@ -198,4 +201,37 @@ test("an unlock that read an older schedule does not open a letter moved to late
     assert.doesNotMatch(JSON.stringify(res.body), /secret words/);
     assert.equal((await Letter.findById(p.id))!.isUnlocked, false);
   }
+});
+
+test("removing an opened letter always leaves its current recording playable", async (t) => {
+  const p = await sealed("lasting", { unlockType: "manual", unlockDate: null });
+  // The attached note is still the one a replacement left behind.
+  await Letter.updateOne({ _id: p.id }, { voiceNote: B });
+  await call("POST", `/api/letters/${p.id}/unlock`, p.ben);
+  const create = t.mock.method(VoiceNote, "create", (() => Promise.reject(new Error("stopped"))) as any);
+  assert.equal((await call("DELETE", `/api/letters/${p.id}`, p.ana)).status, 500);
+  create.mock.restore();
+  assert.ok(await Letter.exists({ _id: p.id }));
+  assert.equal((await call("DELETE", `/api/letters/${p.id}`, p.ana)).status, 200);
+  assert.deepEqual(await recordings(p.ben), [B]);
+});
+
+test("sealing a letter again also forgets the past surprises that quoted it", async (t) => {
+  const store = new Map<string, string>();
+  Object.defineProperty(redis, "status", { configurable: true, get: () => "ready" });
+  t.after(() => void delete (redis as any).status);
+  t.mock.method(redis, "get", (async (key: string) => store.get(key) ?? null) as any);
+  t.mock.method(redis, "set", (async (key: string, value: string) => void store.set(key, value)) as any);
+  t.mock.method(redis, "del", (async (...keys: string[]) => keys.forEach((key) => store.delete(key))) as any);
+  t.mock.method(redis, "scanStream", (({ match }: { match: string }) => {
+    const pattern = new RegExp(`^${match.split("*").join(".*")}$`);
+    return Readable.from([[...store.keys()].filter((key) => pattern.test(key))]);
+  }) as any);
+
+  const p = await sealed("history", { unlockType: "manual", unlockDate: null, voiceNote: "" });
+  await call("POST", `/api/letters/${p.id}/unlock`, p.ben);
+  const history = async () => JSON.stringify((await call("GET", "/api/daily/history", p.ben)).body);
+  assert.match(await history(), /secret words/);
+  await call("PUT", `/api/letters/${p.id}`, p.ana, { unlockType: "date", unlockDate: tomorrow() });
+  assert.doesNotMatch(await history(), /secret words/);
 });

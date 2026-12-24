@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { after, before, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -526,4 +527,17 @@ test("a handle change whose solve removal failed is finished by the next try", a
   await solve("kept");
   assert.equal((await connect(ta, "codeforces", "third_cf", "third_cf")).status, 200);
   assert.deepEqual(await keys(), ["kept"]);
+});
+
+test("handles stay as they are while an import is running, but not for an abandoned one", async (t) => {
+  const { a, ta } = await couple();
+  const locks = mongoose.connection.collection<{ _id: string; at: Date }>("duoimports");
+  t.after(() => locks.deleteMany({}));
+  await locks.insertOne({ _id: "lock", at: new Date() });
+  const refused = await connect(ta, "codeforces", "ana_cf");
+  assert.equal(refused.status, 409);
+  assert.match(refused.body.error, /import/i);
+  assert.equal(await PracticeHandle.countDocuments({ userId: a._id }), 0);
+  await locks.updateOne({ _id: "lock" }, { $set: { at: new Date(Date.now() - 3_600_000) } });
+  assert.equal((await connect(ta, "codeforces", "ana_cf")).status, 200);
 });

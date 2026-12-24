@@ -15,6 +15,11 @@ import { Message } from "../../src/models/Message";
 import { StudyBlock, StudyCheckin, StudyClass } from "../../src/models/StudyWeek";
 import { StudyFocus } from "../../src/models/StudyFocus";
 import { StudyNote } from "../../src/models/StudyNote";
+import { z } from "zod";
+import {
+  about, blockFields, checkinChange, classFields, deadlineFields, goalFields, handleSchema, MAX_MILESTONES,
+  newFocus, stepTitle, taskFields, trackFields,
+} from "../../src/services/studyFields";
 import { dayEnd, isDay, studyToday } from "../../src/services/studyDay";
 import { PEOPLE, Source, Who } from "./source";
 
@@ -101,6 +106,21 @@ const blockKey = (id: number) => `duo:block:${id}`;
 const focusKey = (id: number) => `duo:focus:${id}`;
 const other = (who: Who): Who => (who === "samu" ? "sansu" : "samu");
 
+/** What the live screens accept, where the stored models allow more. */
+const LIMITS: Partial<Record<Table, z.ZodTypeAny>> = {
+  tracks: trackFields,
+  tasks: taskFields.pick({ title: true, estMinutes: true }),
+  focus: newFocus.pick({ minutes: true, note: true }),
+  handles: handleSchema.pick({ handle: true }),
+  goals: goalFields.pick({ title: true, description: true }).extend({
+    milestones: z.array(z.object({ title: stepTitle })).max(MAX_MILESTONES, `Up to ${MAX_MILESTONES} steps`),
+  }),
+  deadlines: deadlineFields.pick({ title: true }).extend({ description: about }),
+  checkins: checkinChange,
+  classes: classFields.pick({ title: true, start: true, end: true, place: true, note: true }),
+  blocks: blockFields.pick({ title: true, start: true, end: true, kind: true }),
+};
+
 /** The importer's own records: who each account was imported as, and the lock of a running apply. */
 export const importRecords = () =>
   mongoose.connection.collection<{ _id: Types.ObjectId | string; person?: Who; token?: string; at?: Date }>("duoimports");
@@ -160,10 +180,15 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
       if (differs) reason = "differs, Love's version kept";
     } else {
       const invalid = new item.model(item.doc).validateSync();
-      if (invalid) {
+      const limited = LIMITS[item.table]?.safeParse(item.doc);
+      const fields = new Set([
+        ...Object.keys(invalid?.errors ?? {}),
+        ...(limited?.success === false ? limited.error.errors.map((issue) => issue.path.join(".")) : []),
+      ]);
+      if (fields.size) {
         status = "skip";
         unfit = true;
-        reason = `not a valid record (${Object.keys(invalid.errors).join(", ")})`;
+        reason = `not a valid record (${[...fields].join(", ")})`;
       }
     }
     const done = { ...item, status, reason, differs, unfit };

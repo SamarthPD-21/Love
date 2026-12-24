@@ -1,4 +1,5 @@
 import { Router, Request, Response, NextFunction } from "express";
+import { text, objectId, taskFields, trackFields } from "../../services/studyFields";
 import mongoose, { Types, Model } from "mongoose";
 import { z } from "zod";
 import { invalidateCachePattern } from "../../config/cache";
@@ -12,6 +13,8 @@ import { linkedPartner } from "../../services/couple";
 import { addDays, daySchema, isEvening, studyToday } from "../../services/studyDay";
 import { emitToUser } from "../../sockets";
 import { focusMinutes, focusView } from "../../services/studyFocus";
+
+export { objectId, text };
 
 const router = Router();
 
@@ -27,33 +30,11 @@ export class Refusal extends Error {
 export const notFound = () => new Refusal(404, "Not found");
 const pinsFull = () => new Refusal(409, `You can pin up to ${MAX_PINNED} open tasks a day. Unpin one first.`);
 
-export const text = (label: string, max: number) =>
-  z
-    .string()
-    .trim()
-    .min(1, `${label} is required`)
-    .refine((value) => [...value].length <= max, `${label} can be up to ${max} characters`);
-
-export const objectId = z.string().regex(/^[a-f0-9]{24}$/i, "Invalid id");
-
-const taskFields = z.object({
-  title: text("Title", 200),
-  date: daySchema,
-  trackId: objectId.nullable(),
-  estMinutes: z.number().int().min(1).max(1440),
-  priority: z.union([z.literal(1), z.literal(2), z.literal(3)]),
-  pinned: z.boolean(),
-});
 const newTask = taskFields.partial().required({ title: true });
 /** "today" is settled here, so a screen left open past midnight cannot send yesterday's date. */
 const dayOrToday = z.preprocess((value) => (value === "today" ? studyToday() : value), daySchema);
 const taskChange = taskFields.extend({ date: dayOrToday, done: z.boolean() }).partial();
 
-const trackFields = z.object({
-  name: text("Name", 80),
-  emoji: z.string().trim().max(16),
-  color: z.string().trim().max(32),
-});
 const newTrack = trackFields.partial().required({ name: true });
 const trackChange = trackFields.partial();
 

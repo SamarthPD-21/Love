@@ -1,27 +1,15 @@
 import { Router } from "express";
+import { newFocus } from "../../services/studyFields";
 import { Types } from "mongoose";
 import { z } from "zod";
 import { StudyFocus, IStudyFocus } from "../../models/StudyFocus";
 import { StudyTask } from "../../models/StudyTask";
 import { StudyTrack } from "../../models/StudyTrack";
-import { daySchema, studyToday } from "../../services/studyDay";
+import { studyToday } from "../../services/studyDay";
 import { focusView } from "../../services/studyFocus";
-import { announce, handle, notFound, objectId, parse, people, recordId, Refusal, requireTrack } from "./today";
+import { announce, handle, notFound, parse, people, recordId, Refusal, requireTrack } from "./today";
 
 const router = Router();
-
-const newFocus = z.object({
-  requestId: z.string().uuid(),
-  date: daySchema,
-  minutes: z.number().int().min(1).max(1440),
-  trackId: objectId.nullable().default(null),
-  taskId: objectId.nullable().default(null),
-  note: z
-    .string()
-    .trim()
-    .refine((value) => [...value].length <= 1000, "Can be up to 1000 characters")
-    .default(""),
-});
 
 const sameEntry = (stored: IStudyFocus, sent: z.infer<typeof newFocus>) =>
   stored.date === sent.date &&

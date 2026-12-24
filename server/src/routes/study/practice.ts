@@ -1,13 +1,15 @@
 import { Router, Request, Response, NextFunction } from "express";
+import { handleSchema } from "../../services/studyFields";
 import { z } from "zod";
 import { User, IUser } from "../../models/User";
-import { PracticeHandle, PLATFORMS } from "../../models/PracticeHandle";
+import { PracticeHandle } from "../../models/PracticeHandle";
 import { PracticeSolve } from "../../models/PracticeSolve";
 import { PracticeContest } from "../../models/PracticeContest";
 import { PracticePlan } from "../../models/PracticePlan";
 import { PracticeTarget, DEFAULT_TARGET } from "../../models/PracticeTarget";
 import { linkedPartner } from "../../services/couple";
 import { addDays, studyToday } from "../../services/studyDay";
+import { importRunning } from "../../services/importLock";
 import { setHandle } from "../../services/judges/store";
 import { notifyPractice, requestSync, syncDeps, syncIfStale } from "../../services/judges/sync";
 
@@ -16,12 +18,6 @@ const CONTESTS_AHEAD_MS = 14 * 86_400_000;
 
 const router = Router();
 
-const handleSchema = z.object({
-  platform: z.enum(PLATFORMS),
-  handle: z.string().regex(/^(?:[A-Za-z0-9][A-Za-z0-9_.-]{0,39})?$/, "That does not look like a handle"),
-  /** The handle the person saw, "" for none. */
-  expected: z.string().max(40),
-});
 const targetSchema = z.object({ target: z.number().int().min(1).max(20) });
 const planSchema = z.object({ going: z.boolean() });
 
@@ -158,6 +154,11 @@ router.put(
   withCouple(async (couple, req, res) => {
     const body = parse(handleSchema, req.body, res);
     if (!body) return;
+    // The import adds solves under the handles it found; changing one now would mix two histories.
+    if (await importRunning()) {
+      res.status(409).json({ error: "Your study history is being imported. Try again in a few minutes." });
+      return;
+    }
     if (!(await setHandle(couple.me._id, body.platform, body.handle, syncDeps.now(), body.expected))) {
       res.status(409).json({ error: "This handle was changed somewhere else. Check it and try again." });
       return;

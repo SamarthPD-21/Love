@@ -137,6 +137,23 @@ router.post(
   })
 );
 
+/**
+ * The bell has nothing left to say once `couple.me` has nothing unread. Anything that arrives
+ * after this moment keeps its notification. Returns how many are still unread.
+ */
+async function quietBell(couple: Parameters<typeof unreadFilter>[0]) {
+  const asOf = new Date();
+  const count = await Message.countDocuments(unreadFilter(couple));
+  if (!count) {
+    const read = await Notification.updateMany(
+      { recipientUserId: couple.me, type: "cheer_received", isRead: false, createdAt: { $lte: asOf } },
+      { $set: { isRead: true } }
+    );
+    if (read.modifiedCount) await invalidateCacheKeys(buildCacheKey("notif-unread", couple.me));
+  }
+  return count;
+}
+
 router.post(
   "/seen",
   linked(async (couple, req, res) => {
@@ -151,17 +168,7 @@ router.post(
     if (modifiedCount) {
       tell(couple, "chat_seen", { by: couple.me, upTo: { _id: String(last._id), createdAt: last.createdAt }, seenAt });
     }
-    // The bell has nothing left to say once the whole chat has been read. Anything
-    // that arrives after this moment keeps its notification.
-    const asOf = new Date();
-    const count = await Message.countDocuments(unreadFilter(couple));
-    if (!count) {
-      const read = await Notification.updateMany(
-        { recipientUserId: couple.me, type: "cheer_received", isRead: false, createdAt: { $lte: asOf } },
-        { $set: { isRead: true } }
-      );
-      if (read.modifiedCount) await invalidateCacheKeys(buildCacheKey("notif-unread", couple.me));
-    }
+    const count = await quietBell(couple);
     res.json({ success: true, count });
   })
 );
@@ -174,6 +181,8 @@ router.delete(
       id.success &&
       (await Message.findOneAndDelete({ _id: id.data, relationshipId: couple.relationshipId, senderId: couple.me }));
     if (!gone) return res.status(404).json({ error: "Not found" });
+    // It may have been the last thing the other person had not read.
+    await quietBell({ ...couple, me: couple.partner, partner: couple.me });
     tell(couple, "chat_deleted", { _id: String(gone._id) });
     res.json({ success: true });
   })

@@ -1,6 +1,7 @@
 /** Imports a copy of the planner database into Love. Expects an open database connection. */
 import mongoose from "mongoose";
 import { PracticeHandle } from "../../src/models/PracticeHandle";
+import { IMPORT_LOCK_STALE_MS } from "../../src/services/importLock";
 import { comparable, importRecords, Item, makePlan, Owner, Plan, Table, TABLES } from "./plan";
 import { PEOPLE, readSource, Source } from "./source";
 
@@ -146,7 +147,6 @@ async function reconcile(plan: Plan) {
 }
 
 // shortcut: a fixed age with no heartbeat; an import takes seconds. Renew it if one ever nears this.
-const STALE_MS = 10 * 60_000;
 
 /** One apply at a time. Returns what releases the lock. */
 async function lock() {
@@ -154,7 +154,7 @@ async function lock() {
   try {
     // Matches only a stale lock; with a fresh one the insert collides with it.
     await importRecords().updateOne(
-      { _id: "lock", at: { $lt: new Date(Date.now() - STALE_MS) } },
+      { _id: "lock", at: { $lt: new Date(Date.now() - IMPORT_LOCK_STALE_MS) } },
       { $set: { at: new Date(), token } },
       { upsert: true },
     );
