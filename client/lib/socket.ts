@@ -77,8 +77,8 @@ export function onNotification(
   const listener = (payload: unknown) => handler(payload);
   s.on("notification", listener);
 
-  // If we weren't connected yet, make sure we attempt to connect.
-  if (!s.connected) s.connect();
+  // Connect only if nothing is trying to: a second attempt mid-handshake drops the connection.
+  if (!s.active) s.connect();
 
   return () => {
     s.off("notification", listener);
