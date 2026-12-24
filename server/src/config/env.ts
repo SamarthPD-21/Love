@@ -30,15 +30,17 @@ export function validateEnv(): void {
   }
 }
 
+/** The live site is always allowed, whatever CLIENT_ORIGIN says. */
+const SITE_ORIGIN = "https://mylove-s5ea.onrender.com";
+
 /**
- * Allowed browser origins, from CLIENT_ORIGIN (comma-separated).
+ * Allowed browser origins: the live site, and any in CLIENT_ORIGIN (comma-separated).
  * Chrome extension origins and origin-less requests (curl, server-to-server)
  * are always allowed — auth is via Bearer JWT, not cookies.
  */
 function allowedOrigins(): string[] {
   const raw = process.env.CLIENT_ORIGIN || process.env.CLIENT_URL || "http://localhost:3000";
-  return raw
-    .split(",")
+  return [SITE_ORIGIN, ...raw.split(",")]
     .map((o) => o.trim().replace(/\/$/, ""))
     .filter(Boolean);
 }
