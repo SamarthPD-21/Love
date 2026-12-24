@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Check } from "lucide-react";
 import { useContestPlan, type Contest, type StudyPractice } from "@/lib/study";
 import { button, card, formatMoment, heading, linkButton, meta, person, platformName } from "./styles";
 
@@ -15,7 +16,8 @@ function duration(seconds: number): string {
 
 function ContestRow({ contest, me, partner }: { contest: Contest } & Pick<StudyPractice, "me" | "partner">) {
   const plan = useContestPlan();
-  const going = contest.going.includes(me._id);
+  // Shows the choice at once; a failed save falls back to what the server has.
+  const going = plan.isPending ? plan.variables.going : contest.going.includes(me._id);
   const theirs = partner !== null && contest.going.includes(partner._id);
   return (
     <li className="border-t border-border py-3">
@@ -40,7 +42,8 @@ function ContestRow({ contest, me, partner }: { contest: Contest } & Pick<StudyP
         <button type="button" aria-pressed={going} disabled={plan.isPending}
           className={`${button} ml-auto ${going ? "border-primary! text-primary!" : ""}`}
           onClick={() => plan.mutate({ id: contest._id, going: !going })}>
-          {going ? "✓ " : ""}I&apos;m going
+          <Check aria-hidden="true" className={`mr-1 inline h-4 w-4 ${going ? (plan.isPending ? "pop-in" : "") : "invisible"}`} />
+          I&apos;m going
           <span className="sr-only"> to {contest.name}</span>
         </button>
       </div>

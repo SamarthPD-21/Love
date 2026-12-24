@@ -3,8 +3,10 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Archive, Plus, Trash2, Loader2, X, Heart, RefreshCw } from "lucide-react";
+import { Sheet } from "@/components/ui/Sheet";
 import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
+import { duration, ease } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
@@ -81,6 +83,7 @@ export default function MemoryJarPage() {
   };
 
   const handleDraw = async () => {
+    if (isDrawing) return;
     if (undrawnCount === 0) {
       showToast("The jar is empty! Drop some sweet notes inside first.", "info");
       return;
@@ -89,24 +92,21 @@ export default function MemoryJarPage() {
     setIsDrawing(true);
     setDrawnNote(null);
 
-    // Synthetic delay for the shake animation
-    setTimeout(async () => {
-      try {
-        const response = await api.get("/memory-jar/draw");
-        if (response.data.success && response.data.data) {
-          playSound("chime");
-          setDrawnNote(response.data.data);
-          // Refresh list to update history (newly drawn note added) and count
-          fetchNotes(true);
-        } else {
-          showToast("All scrolls have been drawn!", "info");
-        }
-      } catch (err) {
-        console.error("Failed to draw note:", err);
-      } finally {
-        setIsDrawing(false);
+    try {
+      const response = await api.get("/memory-jar/draw");
+      if (response.data.success && response.data.data) {
+        playSound("chime");
+        setDrawnNote(response.data.data);
+        // Refresh list to update history (newly drawn note added) and count
+        fetchNotes(true);
+      } else {
+        showToast("All scrolls have been drawn!", "info");
       }
-    }, 1200);
+    } catch (err) {
+      console.error("Failed to draw note:", err);
+    } finally {
+      setIsDrawing(false);
+    }
   };
 
   const handleSelectNote = (note: JarNote) => {
@@ -182,22 +182,8 @@ export default function MemoryJarPage() {
               {/* Shake Animations on the Jar */}
               <motion.div
                 className="relative w-48 h-60 cursor-pointer select-none"
-                animate={
-                  isDrawing
-                    ? {
-                        rotate: [0, -12, 12, -12, 12, -6, 6, 0],
-                        x: [0, -8, 8, -8, 8, 0],
-                        y: [0, 4, -4, 4, -4, 0]
-                      }
-                    : {
-                        y: [0, -6, 0],
-                      }
-                }
-                transition={
-                  isDrawing
-                    ? { duration: 0.8, repeat: 1 }
-                    : { duration: 4, repeat: Infinity, ease: "easeInOut" }
-                }
+                animate={isDrawing ? { rotate: [0, -4, 4, 0] } : { rotate: 0 }}
+                transition={{ duration: 0.24, ease: ease.standard }}
                 onClick={handleDraw}
               >
                 {/* 3D Glass Jar Design */}
@@ -261,7 +247,7 @@ export default function MemoryJarPage() {
                 className="flex items-center gap-2 px-6 py-3 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-md hover:shadow-lg transition-all duration-200 active:scale-[0.98]"
               >
                 <RefreshCw className={cn("w-4 h-4", isDrawing ? "animate-spin" : "")} />
-                Draw a Scroll 📜
+                {isDrawing ? "Drawing a note…" : "Draw a Scroll 📜"}
               </button>
             </div>
           )}
@@ -277,10 +263,10 @@ export default function MemoryJarPage() {
             {drawnNote ? (
               <motion.div
                 key={drawnNote._id}
-                initial={{ opacity: 0, scale: 0.95, y: 15 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95, y: -15 }}
-                transition={{ type: "spring", stiffness: 200, damping: 20 }}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, transition: { duration: duration.instant } }}
+                transition={{ duration: duration.normal, ease: ease.out }}
                 className="flex-1 flex flex-col justify-between p-6 bg-background border-2 border-border rounded-3xl relative overflow-hidden text-center shadow-lg min-h-[300px]"
               >
                 {/* Scroll border style decoration */}
@@ -379,34 +365,8 @@ export default function MemoryJarPage() {
       )}
 
       {/* Creation Modal */}
-      <AnimatePresence>
         {isModalOpen && (
-          <div className="room-dialog fixed inset-0 z-50 flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-              onClick={() => setIsModalOpen(false)}
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              transition={{ type: "spring", duration: 0.4 }}
-              className="relative w-full max-w-md bg-card border border-border rounded-3xl p-6 sm:p-8 shadow-2xl z-10"
-            >
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="absolute right-4 top-4 p-1.5 rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-
-              <h3 className="text-xl font-bold text-foreground flex items-center gap-2 mb-6">
-                <Heart className="w-5 h-5 text-primary fill-primary animate-pulse" /> Drop a Note in the Jar
-              </h3>
-
+          <Sheet title="Drop a note in the jar" onClose={() => setIsModalOpen(false)}>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Note Content</label>
@@ -420,24 +380,24 @@ export default function MemoryJarPage() {
                   />
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={creating || !content.trim()}
-                  className="w-full py-3 rounded-xl font-semibold text-sm bg-primary text-white hover:bg-primary-hover active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-200 shadow-md hover:shadow-lg mt-2 cursor-pointer"
-                >
-                  {creating ? (
-                    <span className="flex items-center justify-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin" /> Dropping...
-                    </span>
-                  ) : (
-                    "Drop Note 🫙"
-                  )}
-                </button>
+                <div className="sheet-foot">
+                  <button
+                    type="submit"
+                    disabled={creating || !content.trim()}
+                    className="w-full py-3 rounded-xl font-semibold text-sm bg-primary text-white hover:bg-primary-hover active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-200 shadow-md hover:shadow-lg mt-2 cursor-pointer"
+                  >
+                    {creating ? (
+                      <span className="flex items-center justify-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin" /> Dropping...
+                      </span>
+                    ) : (
+                      "Drop Note 🫙"
+                    )}
+                  </button>
+                </div>
               </form>
-            </motion.div>
-          </div>
+          </Sheet>
         )}
-      </AnimatePresence>
     </div>
   );
 }

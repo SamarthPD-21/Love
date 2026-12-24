@@ -38,6 +38,8 @@ export function MemoryCard({ memory, onFavoriteToggle }: MemoryCardProps) {
   const isVideo = hasVideos && !hasPhotos;
 
   const isFavorite = memory.favorite;
+  // Pops when this person favourites it, not when an existing favourite loads.
+  const [tapped, setTapped] = useState(false);
 
   return (
     <motion.div
@@ -101,7 +103,10 @@ export function MemoryCard({ memory, onFavoriteToggle }: MemoryCardProps) {
       {/* Favorite Heart Trigger */}
       {onFavoriteToggle && (
         <button
-          onClick={(e) => onFavoriteToggle(memory._id, e)}
+          onClick={(e) => {
+            setTapped(true);
+            onFavoriteToggle(memory._id, e);
+          }}
           className={cn(
             "absolute top-6 right-6 p-2 rounded-full shadow-sm hover:scale-110 active:scale-95 transition-all z-20",
             isFavorite
@@ -109,7 +114,7 @@ export function MemoryCard({ memory, onFavoriteToggle }: MemoryCardProps) {
               : "bg-white/80 dark:bg-zinc-800/80 text-zinc-400 hover:text-rose-500"
           )}
         >
-          <Heart className={cn("w-4 h-4", isFavorite && "fill-rose-500")} />
+          <Heart className={cn("w-4 h-4", isFavorite && "fill-rose-500", isFavorite && tapped && "done-pop")} />
         </button>
       )}
     </motion.div>

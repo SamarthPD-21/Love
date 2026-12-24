@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Flower2, Plus, Trash2, Heart, Loader2 } from "lucide-react";
+import { Flower2, Trash2, Heart, Loader2 } from "lucide-react";
 import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { useAuthStore } from "@/stores/useAuthStore";
@@ -154,14 +154,14 @@ export default function GratitudePage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <AnimatePresence>
+              <AnimatePresence initial={false}>
                 {items.map((item) => {
                   const hasLiked = user?._id ? item.likes.includes(user._id) : false;
                   return (
                     <motion.div
                       layout
-                      initial={{ opacity: 0, scale: 0.95 }}
-                      animate={{ opacity: 1, scale: 1 }}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.95 }}
                       className="card-cozy p-5 flex flex-col justify-between"
                       key={item._id}

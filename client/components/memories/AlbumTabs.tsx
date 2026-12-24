@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Folder, FolderPlus, Plus, Loader2 } from "lucide-react";
-import { motion } from "framer-motion";
+import { Folder, Plus, Loader2 } from "lucide-react";
+import { Sheet } from "@/components/ui/Sheet";
 import { cn } from "@/lib/utils";
 import { useToastStore } from "@/stores/useToastStore";
 import api from "@/lib/api";
@@ -114,22 +114,7 @@ export function AlbumTabs({
 
       {/* Create Album Dialog (Modal) */}
       {showModal && (
-        <div className="room-dialog fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in-up">
-          <motion.div
-            initial={{ scale: 0.95, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className="bg-card w-full max-w-md rounded-2xl border border-border p-6 shadow-xl space-y-4"
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-                <FolderPlus className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="font-bold text-foreground text-lg">Create New Album</h3>
-                <p className="text-xs text-muted-foreground">Organize your memories into albums</p>
-              </div>
-            </div>
-
+        <Sheet title="Create New Album" onClose={() => setShowModal(false)}>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-muted-foreground">Album Name</label>
@@ -154,7 +139,7 @@ export function AlbumTabs({
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="sheet-foot flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
@@ -178,8 +163,7 @@ export function AlbumTabs({
                 </button>
               </div>
             </form>
-          </motion.div>
-        </div>
+        </Sheet>
       )}
     </div>
   );

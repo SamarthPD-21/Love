@@ -83,13 +83,20 @@ export function useStudyPractice() {
   });
 }
 
+// When a live change last arrived, so only those are pointed out; refetches and reconnects stay quiet.
+let liveAt = 0;
+export const liveJustNow = () => Date.now() - liveAt < 5_000;
+
 export function useStudyLive() {
   const client = useQueryClient();
   useEffect(() => {
     const socket = getSocket();
     if (!socket) return;
     const onChange = (payload: { area?: Area }) => {
-      if (payload?.area === "today") void client.invalidateQueries({ queryKey: todayKey });
+      if (payload?.area === "today") {
+        liveAt = Date.now();
+        void client.invalidateQueries({ queryKey: todayKey });
+      }
       if (payload?.area === "practice") void client.invalidateQueries({ queryKey: practiceKey });
     };
     socket.on("study_changed", onChange);

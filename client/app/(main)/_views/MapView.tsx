@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Map as MapIcon, Plus, Trash2, MapPin, Loader2, X, Search } from "lucide-react";
+import { Map as MapIcon, Plus, Trash2, MapPin, Loader2, Search } from "lucide-react";
+import { Sheet } from "@/components/ui/Sheet";
 import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -416,34 +416,8 @@ export default function MapPage() {
       </div>
 
       {/* Creation Modal */}
-      <AnimatePresence>
         {isModalOpen && (
-          <div className="room-dialog fixed inset-0 z-50 flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/45 backdrop-blur-sm"
-              onClick={() => setIsModalOpen(false)}
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              transition={{ type: "spring", duration: 0.4 }}
-              className="relative w-full max-w-md bg-card border border-border rounded-3xl p-6 sm:p-8 shadow-2xl z-10 space-y-4 max-h-[90vh] overflow-y-auto"
-            >
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="absolute right-4 top-4 p-1.5 rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-
-              <h3 className="text-xl font-bold text-foreground flex items-center gap-2 border-b border-border/40 pb-2">
-                <MapPin className="w-5 h-5 text-primary" /> Drop a Travel Pin
-              </h3>
-
+          <Sheet title="Drop a Travel Pin" onClose={() => setIsModalOpen(false)}>
               <form onSubmit={handleSubmit} className="space-y-4">
                 
                 {/* Google Maps Link Linker */}
@@ -547,24 +521,24 @@ export default function MapPage() {
                   </p>
                 )}
 
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full py-3 rounded-xl font-semibold text-sm bg-primary text-white hover:bg-primary-hover active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-200 shadow-md hover:shadow-lg mt-2 cursor-pointer"
-                >
-                  {submitting ? (
-                    <span className="flex items-center justify-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin" /> Adding...
-                    </span>
-                  ) : (
-                    "Save Spot"
-                  )}
-                </button>
+                <div className="sheet-foot">
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="w-full py-3 rounded-xl font-semibold text-sm bg-primary text-white hover:bg-primary-hover active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-200 shadow-md hover:shadow-lg mt-2 cursor-pointer"
+                  >
+                    {submitting ? (
+                      <span className="flex items-center justify-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin" /> Adding...
+                      </span>
+                    ) : (
+                      "Save Spot"
+                    )}
+                  </button>
+                </div>
               </form>
-            </motion.div>
-          </div>
+          </Sheet>
         )}
-      </AnimatePresence>
     </div>
   );
 }

@@ -506,21 +506,6 @@ button:active, a:active {
   animation: gradient-shift 4s ease infinite;
 }
 
-/* Staggered entrance children */
-.stagger-children > * {
-  opacity: 0;
-  animation: reveal-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.stagger-children > *:nth-child(1) { animation-delay: 0ms; }
-.stagger-children > *:nth-child(2) { animation-delay: 80ms; }
-.stagger-children > *:nth-child(3) { animation-delay: 160ms; }
-.stagger-children > *:nth-child(4) { animation-delay: 240ms; }
-.stagger-children > *:nth-child(5) { animation-delay: 320ms; }
-.stagger-children > *:nth-child(6) { animation-delay: 400ms; }
-.stagger-children > *:nth-child(7) { animation-delay: 480ms; }
-.stagger-children > *:nth-child(8) { animation-delay: 560ms; }
-
 /* ── Ambient Sparkles (compositor-only, no JS main-thread cost) ── */
 .sparkle-field .sparkle {
   position: absolute;
@@ -670,4 +655,118 @@ body:has([data-player="mini"]) .toast-stack {
 }
 body:has([data-player="full"]) .toast-stack {
   bottom: 300px;
+}
+
+/* ═══════════ Motion ═══════════ */
+:root {
+  --dur-instant: 80ms;
+  --dur-fast: 120ms;
+  --dur-normal: 180ms;
+  --dur-enter: 220ms;
+  --dur-expressive: 320ms;
+  --dur-celebrate: 420ms;
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* Fill mode is "backwards" so no transform is left behind to trap fixed children. */
+@keyframes page-enter { from { opacity: 0; transform: translateY(8px); } }
+@keyframes panel-enter { from { opacity: 0.75; } }
+.page-enter { animation: page-enter var(--dur-normal) var(--ease-out-soft) backwards; }
+.panel-enter { animation: panel-enter var(--dur-fast) var(--ease-out-soft) backwards; }
+
+/* Sheets: up from the bottom on a phone, centred on a desktop. */
+.sheet::backdrop { background: rgb(0 0 0 / 0.4); }
+.sheet[open] { animation: sheet-phone 200ms var(--ease-out-soft) backwards; }
+.sheet[open]::backdrop { animation: fade-in 160ms var(--ease-out-soft) backwards; }
+@media (min-width: 40rem) {
+  .sheet[open] { animation: sheet-desk var(--dur-normal) var(--ease-out-soft) backwards; }
+}
+@keyframes sheet-phone { from { opacity: 0; transform: translateY(24px); } }
+@keyframes sheet-desk { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
+@keyframes fade-in { from { opacity: 0; } }
+/* A sheet's last row stays in reach while the form scrolls under it. */
+.sheet-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  background: var(--card);
+  padding-block: 8px;
+  margin-bottom: -8px;
+}
+
+@keyframes pop-in { from { opacity: 0; transform: scale(0.7); } }
+@keyframes check-pop { from { opacity: 0; transform: scale(0.7); } }
+.pop-in { animation: pop-in 100ms var(--ease-out-soft) backwards; }
+@keyframes done-pop { 0% { transform: scale(0.8); } 60% { transform: scale(1.06); } }
+.done-pop { animation: done-pop 240ms var(--ease-out-soft); }
+
+/* A few dots that drift out from the centre of their parent once. */
+.spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  border-radius: 999px;
+  background: var(--accent);
+  pointer-events: none;
+  opacity: 0;
+  animation: spark var(--dur-expressive) var(--ease-out-soft) forwards;
+}
+@keyframes spark {
+  from { opacity: 1; transform: translate(0, 0); }
+  to { opacity: 0; transform: translate(var(--x), var(--y)); }
+}
+
+/* Something the partner just changed. */
+.live-flash { position: relative; }
+.live-flash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  background: var(--primary);
+  opacity: 0;
+  pointer-events: none;
+  animation: live-flash var(--dur-celebrate) var(--ease-out-soft);
+}
+@keyframes live-flash { from { opacity: 0.12; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+  .spark, .live-flash::after { display: none; }
+}
+
+.spark-heart {
+  width: 14px;
+  height: 14px;
+  margin: -7px;
+  background: none;
+  color: var(--primary);
+  font-size: 13px;
+  line-height: 14px;
+}
+@keyframes hug-ring { from { opacity: 0.3; transform: scale(0.8); } to { opacity: 0; transform: scale(1.25); } }
+.hug-ring { opacity: 0; animation: hug-ring 300ms var(--ease-out-soft); }
+@keyframes hug-beat { from { transform: scale(0.94); } 60% { transform: scale(1.02); } }
+.hug-beat { animation: hug-beat var(--dur-expressive) var(--ease-out-soft); }
+
+/* Today's surprise */
+@keyframes gift-out { 40% { transform: scale(1.06); opacity: 1; } to { transform: scale(0.9); opacity: 0; } }
+.gift-out { animation: gift-out 140ms var(--ease-out-soft) forwards; }
+@keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
+.rise-in { animation: rise-in var(--dur-enter) var(--ease-out-soft) 90ms backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hug-ring, .gift-out { display: none; }
 }

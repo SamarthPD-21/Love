@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { spring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 
@@ -54,7 +55,7 @@ export function SegmentedControl({ items, activeId, onChange, className }: Segme
               <motion.div
                 layoutId="active-segment"
                 className="absolute inset-0 bg-card rounded-full shadow-sm border border-border/80"
-                transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
+                transition={spring.control}
               />
             )}
             <span className="relative z-20 flex items-center gap-2">

@@ -45,7 +45,7 @@ export default function LettersPage() {
         />
       </div>
 
-      <div className="flex-1 w-full relative">
+      <div key={activeTab} className="panel-enter flex-1 w-full relative">
         {activeTab === "letters" && <LettersView />}
         {activeTab === "open-when" && <OpenWhenView />}
         {activeTab === "voice-notes" && <VoiceNotesView />}

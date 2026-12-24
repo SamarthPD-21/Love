@@ -6,7 +6,6 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { ArrowLeft, Loader2, Calendar, Gift, Mic, Music, Trash2 } from "lucide-react";
-import { PageTransition } from "@/components/animations/PageTransition";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { AudioRecorder } from "@/components/voice/AudioRecorder";
 import { AudioPlayer } from "@/components/voice/AudioPlayer";
@@ -98,7 +97,7 @@ export default function NewLetterPage() {
   };
 
   return (
-    <PageTransition>
+    <>
       <div className="max-w-2xl mx-auto space-y-6">
         {/* Back header */}
         <div className="flex items-center gap-3">
@@ -290,6 +289,6 @@ export default function NewLetterPage() {
           </div>
         </form>
       </div>
-    </PageTransition>
+    </>
   );
 }

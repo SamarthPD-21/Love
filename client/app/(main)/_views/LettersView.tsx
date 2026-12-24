@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { Plus, Loader2 } from "lucide-react";
-import { PageTransition } from "@/components/animations/PageTransition";
 import { Envelope } from "@/components/letters/Envelope";
 import { format } from "date-fns";
 import { LoadError, StaleNote } from "@/components/ui/States";
@@ -47,7 +46,7 @@ export default function LettersPage() {
   });
 
   return (
-    <PageTransition>
+    <>
       <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -129,6 +128,6 @@ export default function LettersPage() {
           </div>
         )}
       </div>
-    </PageTransition>
+    </>
   );
 }

@@ -45,7 +45,7 @@ export default function ComfortPage() {
         />
       </div>
 
-      <div className="flex-1 w-full relative">
+      <div key={activeTab} className="panel-enter flex-1 w-full relative">
         {activeTab === "hugs" && <ComfortView />}
         {activeTab === "gratitude" && <GratitudeView />}
         {activeTab === "journal" && <JournalView />}

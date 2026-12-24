@@ -44,8 +44,8 @@ export function PersonCard({ data, who }: { data: PracticePerson; who: Who }) {
           {data.todayCount} of {data.target} today{met ? " · target met" : ""}
         </p>
         <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
-          <div className={`h-full ${person[who].fill}`}
-            style={{ width: `${Math.min(100, (data.todayCount / Math.max(1, data.target)) * 100)}%` }} />
+          <div className={`h-full w-full origin-left transition-transform duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${person[who].fill}`}
+            style={{ transform: `scaleX(${Math.min(1, data.todayCount / Math.max(1, data.target))})` }} />
         </div>
       </div>
 

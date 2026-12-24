@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Music, Plus, Trash2, ExternalLink, Loader2, X, Play, Heart, Search, Sparkles, Globe, Link, Info } from "lucide-react";
+import { motion } from "framer-motion";
+import { Music, Plus, Trash2, Loader2, Play, Sparkles } from "lucide-react";
+import { Sheet } from "@/components/ui/Sheet";
 import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -442,37 +443,8 @@ export default function SongsPage() {
       )}
 
       {/* Creation Modal */}
-      <AnimatePresence>
         {isModalOpen && (
-          <div className="room-dialog fixed inset-0 z-50 flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-              onClick={() => setIsModalOpen(false)}
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              transition={{ type: "spring", duration: 0.4 }}
-              className="relative w-full max-w-lg bg-card border border-border rounded-3xl p-6 sm:p-8 shadow-2xl z-10 overflow-hidden"
-            >
-              {/* Gradient Top Line */}
-              <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary via-purple-500 to-emerald-500 animate-pulse-soft" />
-
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="absolute right-4 top-4 p-1.5 rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-
-              <h3 className="text-xl font-bold text-foreground flex items-center gap-2 mb-4 font-display">
-                <Music className="w-5 h-5 text-primary" /> Add Song to Playlist
-              </h3>
-
+          <Sheet title="Add Song to Playlist" onClose={() => setIsModalOpen(false)}>
               {/* Bot Helper Header */}
               <div className="bg-primary/5 dark:bg-primary/10 border border-primary/20 rounded-2xl p-4 mb-4 space-y-3">
                 <span className="text-[10px] font-extrabold text-primary uppercase tracking-widest flex items-center gap-1">
@@ -575,26 +547,26 @@ export default function SongsPage() {
                 )}
 
                 {/* Action Buttons */}
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full py-3 rounded-xl font-semibold text-sm bg-emerald-500 hover:bg-emerald-600 text-white active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-200 shadow-md hover:shadow-lg mt-2 cursor-pointer flex items-center justify-center gap-2"
-                >
-                  {submitting ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" /> Adding...
-                    </>
-                  ) : (
-                    <>
-                      <Music className="w-4 h-4" /> Add Song to Playlist
-                    </>
-                  )}
-                </button>
+                <div className="sheet-foot">
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="w-full py-3 rounded-xl font-semibold text-sm bg-primary text-white hover:bg-primary-hover active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-200 shadow-md hover:shadow-lg mt-2 cursor-pointer flex items-center justify-center gap-2"
+                  >
+                    {submitting ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" /> Adding...
+                      </>
+                    ) : (
+                      <>
+                        <Music className="w-4 h-4" /> Add Song to Playlist
+                      </>
+                    )}
+                  </button>
+                </div>
               </form>
-            </motion.div>
-          </div>
+          </Sheet>
         )}
-      </AnimatePresence>
     </div>
   );
 }

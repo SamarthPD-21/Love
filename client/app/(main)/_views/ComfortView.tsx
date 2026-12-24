@@ -5,9 +5,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import { HandHeart, Heart, Sparkles, Smile, Loader2 } from "lucide-react";
 import { LoadError } from "@/components/ui/States";
 import api from "@/lib/api";
+import { HugBurst } from "@/components/animations/HugBurst";
 import { cn } from "@/lib/utils";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
-import { useCelebration } from "@/stores/useCelebrationStore";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { addHug, onHugChange, pendingHugs, type HugTotals } from "@/lib/hugs";
 import { onNotification } from "@/lib/socket";
@@ -32,9 +32,8 @@ export default function ComfortPage() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [quoteIdx, setQuoteIdx] = useState(0);
-  const [showHeartBurst, setShowHeartBurst] = useState(false);
+  const [beat, setBeat] = useState(0);
   const { playSound } = useSoundEffects();
-  const celebrate = useCelebration();
   const myHugs = sent.myHugs + pending;
   const partnerHugs = sent.partnerHugs;
 
@@ -85,13 +84,9 @@ export default function ComfortPage() {
 
   const handleHugClick = () => {
     playSound("heartbeat");
-    setShowHeartBurst(true);
-    setTimeout(() => setShowHeartBurst(false), 800);
+    setBeat((n) => n + 1);
 
     addHug();
-
-    // Fire confetti on every tap
-    celebrate("small", "🫂");
   };
 
   const handleNextQuote = () => {
@@ -120,19 +115,6 @@ export default function ComfortPage() {
 
           {/* Interactive Hug Node */}
           <div className="relative">
-            <AnimatePresence>
-              {showHeartBurst && (
-                <motion.div
-                  initial={{ opacity: 1, scale: 0.8, y: 0 }}
-                  animate={{ opacity: 0, scale: 1.8, y: -40 }}
-                  exit={{ opacity: 0 }}
-                  className="absolute inset-0 flex items-center justify-center pointer-events-none text-4xl"
-                >
-                  ❤️
-                </motion.div>
-              )}
-            </AnimatePresence>
-
             <motion.button
               onClick={handleHugClick}
               whileHover={{ scale: 1.05 }}
@@ -143,7 +125,10 @@ export default function ComfortPage() {
                 "text-primary hover:shadow-xl transition-all duration-200"
               )}
             >
-              <Heart className="w-12 h-12 fill-primary/10 animate-pulse-soft" />
+              <span className="relative">
+                <Heart key={beat} className={cn("w-12 h-12 fill-primary/10", beat > 0 && "hug-beat")} />
+                <HugBurst beat={beat} />
+              </span>
               <span className="text-xs font-bold uppercase tracking-wider">Virtual Hug</span>
             </motion.button>
           </div>

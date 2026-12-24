@@ -3,9 +3,8 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { Plus, Loader2, PenLine, X } from "lucide-react";
-import { motion } from "framer-motion";
-import { PageTransition } from "@/components/animations/PageTransition";
+import { Plus, Loader2 } from "lucide-react";
+import { Sheet } from "@/components/ui/Sheet";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { useToastStore } from "@/stores/useToastStore";
 import { LoadError, StaleNote } from "@/components/ui/States";
@@ -93,7 +92,7 @@ export default function OpenWhenPage() {
   };
 
   return (
-    <PageTransition>
+    <>
       <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -160,31 +159,7 @@ export default function OpenWhenPage() {
 
         {/* Compose Modal */}
         {showModal && (
-          <div className="room-dialog fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in-up">
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              className="bg-card w-full max-w-xl rounded-2xl border border-border p-6 shadow-xl max-h-[90vh] overflow-y-auto space-y-4"
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-                    <PenLine className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-foreground text-lg">Compose Open When...</h3>
-                    <p className="text-xs text-muted-foreground">Add a sentiment pill to her private chest</p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
+          <Sheet title="Compose Open When..." onClose={() => setShowModal(false)}>
               <form onSubmit={handleComposeSubmit} className="space-y-4">
                 {/* Select Category */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -265,7 +240,7 @@ export default function OpenWhenPage() {
                 </div>
 
                 {/* Actions */}
-                <div className="flex justify-end gap-2 pt-2">
+                <div className="sheet-foot flex justify-end gap-2 pt-2">
                   <button
                     type="button"
                     onClick={() => setShowModal(false)}
@@ -289,10 +264,9 @@ export default function OpenWhenPage() {
                   </button>
                 </div>
               </form>
-            </motion.div>
-          </div>
+          </Sheet>
         )}
       </div>
-    </PageTransition>
+    </>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { duration, ease } from "@/lib/motion";
 import { Bell, X } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -161,10 +162,9 @@ export function NotificationPanel({ open, onClose, variant = "mobile-header", tr
       {open && (
         <motion.div
           ref={panelRef}
-          initial={{ opacity: 0, y: -8, scale: 0.95 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -8, scale: 0.95 }}
-          transition={{ type: "spring", stiffness: 350, damping: 25 }}
+          initial={{ opacity: 0, y: -6 }}
+          animate={{ opacity: 1, y: 0, transition: { duration: 0.16, ease: ease.out } }}
+          exit={{ opacity: 0, y: -6, transition: { duration: 0.1, ease: ease.in } }}
           className={cn(
             "max-h-[65vh] bg-card border border-border rounded-2xl shadow-xl z-[100] flex flex-col overflow-hidden",
             variant === "mobile-header"
@@ -218,7 +218,6 @@ export function NotificationPanel({ open, onClose, variant = "mobile-header", tr
                   <NotificationItem
                     key={notif._id}
                     notif={notif}
-                    index={i}
                     href={getNotificationHref(notif)}
                     onClose={onClose}
                     onDismiss={() => handleDismiss(notif._id, i)}
@@ -287,8 +286,9 @@ export function NotificationBell({ className }: { className?: string }) {
             {count > 0 && (
               <motion.span
                 key={count}
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
+                initial={{ scale: 0.9 }}
+                animate={{ scale: [0.9, 1.05, 1] }}
+                transition={{ duration: duration.normal }}
                 exit={{ scale: 0 }}
                 className={cn(
                   "absolute -top-1.5 -right-1.5 flex items-center justify-center",
@@ -400,13 +400,11 @@ export function NotificationActivityCard() {
 
 function NotificationItem({
   notif,
-  index,
   href,
   onClose,
   onDismiss,
 }: {
   notif: AppNotification;
-  index: number;
   href: string;
   onClose: () => void;
   onDismiss: () => void;
@@ -421,7 +419,10 @@ function NotificationItem({
   });
 
   return (
-    <div
+    <motion.div
+      layout="position"
+      exit={{ opacity: 0, x: 8, transition: { duration: duration.fast } }}
+      transition={{ duration: 0.16, ease: ease.out }}
       data-notification={notif._id}
       className={cn(
         "flex items-center border-b border-border/30 last:border-b-0",
@@ -434,9 +435,6 @@ function NotificationItem({
         if (!notif.isRead) markOneRead.mutate(notif._id);
         onClose();
       }}
-      initial={{ opacity: 0, x: 20 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ delay: index * 0.03, type: "spring", stiffness: 300, damping: 25 }}
       className={cn(
         "flex flex-1 min-w-0 items-start gap-3 pl-4 pr-2 py-3",
         "hover:bg-muted/40 transition-colors cursor-pointer group"
@@ -481,6 +479,6 @@ function NotificationItem({
     >
       <X aria-hidden="true" className="h-4 w-4" />
     </button>
-    </div>
+    </motion.div>
   );
 }

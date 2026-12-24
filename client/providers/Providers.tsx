@@ -1,6 +1,7 @@
 "use client";
 
 import { QueryClientProvider } from "@tanstack/react-query";
+import { MotionConfig } from "framer-motion";
 import { ThemeProvider } from "next-themes";
 import { useEffect } from "react";
 import { queryClient } from "@/lib/queryClient";
@@ -50,10 +51,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
       disableTransitionOnChange={true}
     >
       <QueryClientProvider client={queryClient}>
-        <AuthInitializer>
-          {children}
-          <ToastContainer />
-        </AuthInitializer>
+        <MotionConfig reducedMotion="user">
+          <AuthInitializer>
+            {children}
+            <ToastContainer />
+          </AuthInitializer>
+        </MotionConfig>
       </QueryClientProvider>
     </ThemeProvider>
   );

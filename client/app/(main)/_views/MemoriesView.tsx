@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { Plus, Search, Heart, Loader2 } from "lucide-react";
-import { PageTransition } from "@/components/animations/PageTransition";
 import { AlbumTabs } from "@/components/memories/AlbumTabs";
 import { MemoryCard } from "@/components/memories/MemoryCard";
 import { MasonryGrid } from "@/components/ui/MasonryGrid";
@@ -62,7 +61,7 @@ export default function MemoriesPage() {
   const memories = memoriesResponse || [];
 
   return (
-    <PageTransition>
+    <>
       <div className="space-y-6">
         {/* Header section */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -159,6 +158,6 @@ export default function MemoriesPage() {
           </MasonryGrid>
         )}
       </div>
-    </PageTransition>
+    </>
   );
 }

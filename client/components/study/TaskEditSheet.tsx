@@ -10,7 +10,7 @@ import {
   type TaskInput,
   type Track,
 } from "@/lib/study";
-import { Sheet } from "./Sheet";
+import { Sheet } from "@/components/ui/Sheet";
 import { button, checkbox, field, label, primaryButton, trackLabel } from "./styles";
 
 export function TaskEditSheet({

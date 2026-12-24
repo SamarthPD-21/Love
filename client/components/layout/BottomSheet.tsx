@@ -91,15 +91,15 @@ export function BottomSheet({ open, onClose }: BottomSheetProps) {
       // Keeps the closed menu out of the tab order.
       inert={!open}
       className={cn(
-        "fixed inset-0 z-[60] lg:hidden transition-all duration-300 ease-in-out",
-        open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+        "fixed inset-0 z-[60] lg:hidden transition-[visibility]",
+        open ? "visible duration-0" : "invisible pointer-events-none duration-[140ms]"
       )}
     >
       {/* Backdrop */}
       <div
         className={cn(
-          "absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity duration-300",
-          open ? "opacity-100" : "opacity-0"
+          "absolute inset-0 bg-black/40 transition-opacity",
+          open ? "opacity-100 duration-[160ms]" : "opacity-0 duration-[140ms]"
         )}
         onClick={onClose}
       />
@@ -114,8 +114,10 @@ export function BottomSheet({ open, onClose }: BottomSheetProps) {
           "bg-card/95 backdrop-blur-xl border-t border-border/60 rounded-t-3xl shadow-2xl",
           "max-h-[55dvh] overflow-y-auto",
           "pb-[env(safe-area-inset-bottom)]",
-          "transition-transform duration-300 ease-out",
-          open ? "translate-y-0" : "translate-y-full"
+          "transition-[transform,opacity]",
+          open
+            ? "translate-y-0 opacity-100 duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+            : "translate-y-4 opacity-0 duration-[140ms] ease-[cubic-bezier(0.4,0,1,1)]"
         )}
       >
         {/* Close indicator line */}

@@ -3,13 +3,11 @@
 import { useCallback, useEffect, useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { Heart, Gift, Camera, CloudSun, MessageCircleHeart, Clock, Sparkles, Loader2, ArrowRight, MapPin, Activity } from "lucide-react";
 import { useTimeOfDay } from "@/hooks/useTimeOfDay";
 import { useCountdown } from "@/hooks/useCountdown";
-import { PageTransition } from "@/components/animations/PageTransition";
 import { useAuthStore } from "@/stores/useAuthStore";
-import { useCelebration } from "@/stores/useCelebrationStore";
 import { cn, daysBetween, formatNumber } from "@/lib/utils";
 import api from "@/lib/api";
 import { format, formatDistanceToNow } from "date-fns";
@@ -23,18 +21,7 @@ import type { AppNotification, Countdown } from "@/types";
 
 const RELATIONSHIP_FALLBACK_START = "2024-10-01";
 
-const container = {
-  hidden: { opacity: 0 },
-  show: {
-    opacity: 1,
-    transition: { staggerChildren: 0.08, delayChildren: 0.15 },
-  },
-};
-
-const item = {
-  hidden: { opacity: 0, y: 24, scale: 0.98 },
-  show: { opacity: 1, y: 0, scale: 1, transition: { type: "spring" as const, stiffness: 180, damping: 20 } },
-};
+const SPARKS = [["-60px", "-24px"], ["0px", "-44px"], ["60px", "-24px"], ["-52px", "30px"], ["4px", "44px"], ["56px", "28px"]];
 
 export default function HomePage() {
   const { user } = useAuthStore();
@@ -42,7 +29,6 @@ export default function HomePage() {
   const { playSound } = useSoundEffects();
   const location = useDistance();
   const markRead = useMarkOneRead();
-  const celebrate = useCelebration();
 
   // Fetch recent notifications for the activity strip
   const { data: recentNotifs = [] } = useNotifications(5);
@@ -53,6 +39,8 @@ export default function HomePage() {
 
   // Today's surprise reveal state
   const [revealSurprise, setRevealSurprise] = useState(false);
+  // Only the tap that opens it animates; coming back shows it already open.
+  const [justOpened, setJustOpened] = useState(false);
 
   useEffect(() => {
     const todayStr = format(new Date(), "yyyy-MM-dd");
@@ -63,8 +51,9 @@ export default function HomePage() {
   }, [user?._id]);
 
   const handleOpenSurprise = () => {
+    if (revealSurprise) return;
     playSound("chime");
-    celebrate("big", "🎁");
+    setJustOpened(true);
     setRevealSurprise(true);
     const todayStr = format(new Date(), "yyyy-MM-dd");
     localStorage.setItem(`surprise-opened-${user?._id}-${todayStr}`, "true");
@@ -206,7 +195,7 @@ export default function HomePage() {
   const borderDividerColor = isNight ? "border-slate-200/15" : "border-foreground/10";
 
   return (
-    <PageTransition>
+    <>
       <div className="min-h-[calc(100dvh-6rem)] flex flex-col pb-8">
         {/* ── Hero Greeting ── */}
         <motion.div
@@ -214,9 +203,6 @@ export default function HomePage() {
             "rounded-3xl p-6 sm:p-10 mb-8 relative overflow-hidden shadow-xl border border-white/10 glass",
             bgClass,
           )}
-          initial={{ opacity: 0, scale: 0.97 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
         >
           {/* Animated glow effects */}
           <div className="absolute top-0 right-0 w-48 h-48 rounded-full bg-primary/20 blur-3xl -translate-y-1/2 translate-x-1/2 animate-pulse-soft" />
@@ -227,9 +213,6 @@ export default function HomePage() {
             <div className="space-y-1">
               <motion.h1
                 className={cn("text-3.5xl sm:text-4xl font-bold tracking-tight font-display", titleColor)}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 }}
               >
                 Our Little Universe <span className="inline-block animate-float">💫</span>
               </motion.h1>
@@ -238,9 +221,6 @@ export default function HomePage() {
                   "text-base sm:text-lg font-medium handwritten text-xl italic leading-relaxed",
                   subGreetingColor,
                 )}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.35 }}
               >
                 {subGreeting}
               </motion.p>
@@ -249,9 +229,6 @@ export default function HomePage() {
             {/* Daily Message integrated inside the banner */}
             <motion.div
               className={cn("pt-4 border-t flex flex-col gap-1.5", borderDividerColor)}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.5 }}
             >
               <div className={cn("flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest", messageLabelColor)}>
                 <MessageCircleHeart className="w-3.5 h-3.5 text-primary fill-primary animate-pulse-soft" />
@@ -273,9 +250,6 @@ export default function HomePage() {
         {recentNotifs.length > 0 && (
           <motion.div
             className="mb-8"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.6 }}
           >
             <div className="flex items-center gap-2 mb-3">
               <Activity className="w-3.5 h-3.5 text-primary animate-pulse-soft" />
@@ -316,9 +290,6 @@ export default function HomePage() {
         {/* ── Quick Shortcuts ── */}
         <motion.div
           className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8"
-          variants={container}
-          initial="hidden"
-          animate="show"
         >
           {[
             { label: "Scrapbook", href: "/scrapbook", emoji: "📸", colorClass: "hover:border-primary/50 hover:shadow-[0_0_15px_rgba(232,88,122,0.15)]", color: "from-[#F2D4D8] to-[#E8B8C4] dark:from-[#3D1520] dark:to-[#4D1A2A]" },
@@ -351,15 +322,12 @@ export default function HomePage() {
         {/* ── Cards Grid ── */}
         <motion.div
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-          variants={container}
-          initial="hidden"
-          animate="show"
         >
           {/* Together Counter */}
           {profileFailed ? (
             <LoadError message="Couldn't load your journey." onRetry={() => refetchProfile()} />
           ) : (
-          <motion.div variants={item} className="card-cozy p-6 flex flex-col justify-between">
+          <motion.div className="card-cozy p-6 flex flex-col justify-between">
             <div className="flex items-center justify-between">
               <div>
                 <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
@@ -439,7 +407,7 @@ export default function HomePage() {
           )}
 
           {/* Dynamic Next Countdown Card */}
-          <motion.div variants={item} className="card-cozy p-6 flex flex-col justify-between">
+          <motion.div className="card-cozy p-6 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground mb-3">
               <div className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-primary animate-pulse-soft" />
@@ -485,7 +453,7 @@ export default function HomePage() {
           </motion.div>
 
           {/* Live Distance Card */}
-          <motion.div variants={item} className="card-cozy p-6 flex flex-col justify-between group">
+          <motion.div className="card-cozy p-6 flex flex-col justify-between group">
             <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground mb-3">
               <div className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-primary animate-bounce" />
@@ -545,44 +513,29 @@ export default function HomePage() {
             <LoadError message="Couldn't load today's surprise." onRetry={() => refetchSurprise()} />
           ) : (
           <motion.div
-            variants={item}
+           
             className="card-cozy p-6 cursor-pointer group flex flex-col justify-between"
             onClick={handleOpenSurprise}
-            whileHover={!revealSurprise ? { scale: 1.02 } : {}}
-            whileTap={!revealSurprise ? { scale: 0.98 } : {}}
           >
             <div className="flex items-center gap-2 text-sm text-muted-foreground mb-3">
-              <Gift className="w-4 h-4 text-primary animate-bounce" />
+              <Gift className="w-4 h-4 text-primary" />
               <span className="font-bold uppercase tracking-wider text-xs">Today&apos;s Surprise</span>
             </div>
             
-            <AnimatePresence mode="wait">
-              {!revealSurprise ? (
-                <motion.div
-                  key="closed"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="flex flex-col items-center justify-center py-4"
-                >
-                  <motion.div
-                    className="text-4xl filter drop-shadow-md"
-                    animate={{ rotate: [0, -8, 8, -5, 5, 0], scale: [1, 1.08, 1] }}
-                    transition={{ duration: 2, repeat: Infinity, repeatDelay: 2 }}
-                  >
-                    🎁
-                  </motion.div>
-                  <p className="text-[10px] text-muted-foreground group-hover:text-primary transition-colors mt-3 font-bold">
+            {/* Both faces share one cell, so the card keeps its height when the gift opens. */}
+            <div className="grid flex-1 items-center">
+              {(!revealSurprise || justOpened) && (
+                <div aria-hidden={revealSurprise} className={cn("[grid-area:1/1] flex flex-col items-center justify-center py-4", revealSurprise && "gift-out pointer-events-none")}>
+                  <div className="text-4xl filter drop-shadow-md">🎁</div>
+                  <button type="button" className="text-[10px] text-muted-foreground group-hover:text-primary transition-colors mt-3 font-bold">
                     Tap to open
-                  </p>
-                </motion.div>
-              ) : (
-                <motion.div
-                  key="opened"
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  className="space-y-2 py-1 text-center"
-                >
+                  </button>
+                </div>
+              )}
+              <div className={cn("[grid-area:1/1] relative space-y-2 py-1 text-center", !revealSurprise && "invisible", justOpened && "rise-in")}>
+                {justOpened && SPARKS.map(([x, y]) => (
+                  <span key={x + y} aria-hidden="true" className="spark" style={{ "--x": x, "--y": y } as React.CSSProperties} />
+                ))}
                   <span className="text-xl">✨</span>
                   <h4 className="text-xs font-black text-foreground truncate">
                     {surpriseResponse?.title || "Daily Surprise"}
@@ -600,14 +553,13 @@ export default function HomePage() {
                   >
                     View details →
                   </Link>
-                </motion.div>
-              )}
-            </AnimatePresence>
+              </div>
+            </div>
           </motion.div>
           )}
 
           {/* Memory of the Day */}
-          <motion.div variants={item} className="card-cozy p-6 cursor-pointer group flex flex-col justify-between">
+          <motion.div className="card-cozy p-6 cursor-pointer group flex flex-col justify-between">
             {memoriesLoading ? (
               <div className="flex items-center justify-center h-full min-h-14">
                 <Loader2 className="w-5 h-5 text-primary animate-spin" />
@@ -663,7 +615,7 @@ export default function HomePage() {
           </motion.div>
 
           {/* Dynamic Weather Widget */}
-          <motion.div variants={item} className="card-cozy p-6 flex flex-col justify-between">
+          <motion.div className="card-cozy p-6 flex flex-col justify-between">
             <div className="flex items-center gap-2 text-sm text-muted-foreground mb-3">
               <CloudSun className="w-4 h-4 text-primary animate-pulse-soft" />
               <span className="font-bold uppercase tracking-wider text-xs">Weather</span>
@@ -701,7 +653,7 @@ export default function HomePage() {
 
         </motion.div>
       </div>
-    </PageTransition>
+    </>
   );
 }
 

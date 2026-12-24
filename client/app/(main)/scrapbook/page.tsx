@@ -45,7 +45,7 @@ export default function ScrapbookPage() {
         />
       </div>
 
-      <div className="flex-1 w-full relative">
+      <div key={activeTab} className="panel-enter flex-1 w-full relative">
         {activeTab === "photos" && <MemoriesView />}
         {activeTab === "jar" && <MemoryJarView />}
         {activeTab === "milestones" && <TimelineView />}

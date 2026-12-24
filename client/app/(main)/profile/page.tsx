@@ -2,21 +2,10 @@
 
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  Heart,
-  User,
-  Mail,
-  Calendar,
-  Sparkles,
-  Loader2,
-  Edit3,
-  Save,
-  X,
-  CloudSun,
-  Check,
-} from "lucide-react";
+import { motion } from "framer-motion";
+import { Heart, User, Mail, Calendar, Sparkles, Loader2, Edit3, Save, X, Check } from "lucide-react";
 import { format } from "date-fns";
+import { HugBurst } from "@/components/animations/HugBurst";
 import { LoadError, StaleNote } from "@/components/ui/States";
 import { LocationSharing } from "@/components/profile/LocationSharing";
 import api from "@/lib/api";
@@ -24,16 +13,8 @@ import { useAuthStore } from "@/stores/useAuthStore";
 import { useToastStore } from "@/stores/useToastStore";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
-import { PageTransition } from "@/components/animations/PageTransition";
 import { cn, daysBetween } from "@/lib/utils";
 
-interface HeartParticle {
-  id: number;
-  x: number;
-  y: number;
-  scale: number;
-  emoji: string;
-}
 
 export default function ProfilePage() {
   const queryClient = useQueryClient();
@@ -44,7 +25,7 @@ export default function ProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState("");
   const [editAvatar, setEditAvatar] = useState<string[]>([]);
-  const [hearts, setHearts] = useState<HeartParticle[]>([]);
+  const [beat, setBeat] = useState(0);
   const [anniversaryDate, setAnniversaryDate] = useState("");
   const [isSavingAnniversary, setIsSavingAnniversary] = useState(false);
 
@@ -171,37 +152,12 @@ export default function ProfilePage() {
     // Accumulate into batch
     pendingHugsRef.current += 1;
 
-    // Trigger local floating particle explosions (capped to avoid lag)
-    const emojis = ["❤️", "💖", "🫂", "✨", "🌸", "💕"];
-    const particleCount = pendingHugsRef.current <= 3 ? 8 : 3; // fewer particles on rapid taps
-    const newHearts = Array.from({ length: particleCount }).map((_, i) => ({
-      id: Date.now() + i,
-      x: (Math.random() - 0.5) * 260,
-      y: -100 - Math.random() * 160,
-      scale: 0.6 + Math.random() * 0.9,
-      emoji: emojis[Math.floor(Math.random() * emojis.length)],
-    }));
-
-    setHearts((prev) => {
-      const combined = [...prev, ...newHearts];
-      // Cap total heart particles to 30 to prevent DOM bloat
-      return combined.length > 30 ? combined.slice(-30) : combined;
-    });
+    setBeat((n) => n + 1);
 
     // Reset the debounce timer
     if (hugFlushTimerRef.current) clearTimeout(hugFlushTimerRef.current);
     hugFlushTimerRef.current = setTimeout(flushHugs, 1000);
   };
-
-  // Clean up heart particles after animation finishes
-  useEffect(() => {
-    if (hearts.length > 0) {
-      const timer = setTimeout(() => {
-        setHearts([]);
-      }, 1800);
-      return () => clearTimeout(timer);
-    }
-  }, [hearts]);
 
   if (profileLoading) {
     return (
@@ -221,7 +177,7 @@ export default function ProfilePage() {
   const togetherDays = relationshipStart ? daysBetween(new Date(relationshipStart), new Date()) : 0;
 
   return (
-    <PageTransition>
+    <>
       <div className="min-h-[calc(100dvh-6rem)] pb-12 max-w-5xl mx-auto px-4 sm:px-6">
         
         {/* Title Banner */}
@@ -243,9 +199,6 @@ export default function ProfilePage() {
           {/* Your Profile Card */}
           <motion.div
             className="card-cozy p-6 sm:p-8 flex flex-col justify-between"
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
           >
             <div>
               <div className="flex items-center justify-between border-b border-border/40 pb-4 mb-6">
@@ -359,9 +312,6 @@ export default function ProfilePage() {
           {/* Partner Profile Card */}
           <motion.div
             className="card-cozy p-6 sm:p-8 flex flex-col justify-between"
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.1 }}
           >
             <div>
               <div className="flex items-center justify-between border-b border-border/40 pb-4 mb-6">
@@ -437,9 +387,6 @@ export default function ProfilePage() {
         {/* Cozy Hugs Station Card */}
         <motion.div
           className="card-cozy p-8 text-center relative overflow-hidden mb-10 border border-primary/10 shadow-md"
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.2 }}
         >
           {/* Decorative gradients */}
           <div className="absolute top-0 left-0 w-32 h-32 bg-primary/5 blur-2xl rounded-full" />
@@ -462,20 +409,9 @@ export default function ProfilePage() {
 
           {/* Exploding heart particle container */}
           <div className="relative h-16 w-32 mx-auto flex items-center justify-center">
-            <AnimatePresence>
-              {hearts.map((h) => (
-                <motion.span
-                  key={h.id}
-                  className="absolute text-3xl select-none pointer-events-none filter drop-shadow-sm"
-                  initial={{ opacity: 1, scale: 0, x: 0, y: 0 }}
-                  animate={{ opacity: 0, scale: h.scale, x: h.x, y: h.y }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 1.5, ease: "easeOut" }}
-                >
-                  {h.emoji}
-                </motion.span>
-              ))}
-            </AnimatePresence>
+            <span className="pointer-events-none absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2">
+              <HugBurst beat={beat} />
+            </span>
           </div>
 
           {/* Symmetrical split counter displays */}
@@ -522,9 +458,6 @@ export default function ProfilePage() {
         {/* Anniversary Setting Manager */}
         <motion.div
           className="card-cozy p-6 sm:p-8"
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.3 }}
         >
           <div className="flex items-center gap-2 border-b border-border/40 pb-4 mb-6">
             <Sparkles className="w-4.5 h-4.5 text-primary fill-primary animate-pulse-soft" />
@@ -569,6 +502,6 @@ export default function ProfilePage() {
         </motion.div>
 
       </div>
-    </PageTransition>
+    </>
   );
 }

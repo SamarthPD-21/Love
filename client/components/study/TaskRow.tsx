@@ -1,4 +1,6 @@
+import { motion, useIsPresent, usePresenceData, useReducedMotion } from "framer-motion";
 import { Pin } from "lucide-react";
+import { duration, ease } from "@/lib/motion";
 import type { Task, Track } from "@/lib/study";
 import { checkbox, meta, trackLabel } from "./styles";
 
@@ -29,13 +31,28 @@ export function TaskRow({
 }) {
   // A task planned for a later day can't be finished yet.
   const locked = !task.done && task.date > today;
+  // A row on its way out still holds its old task; show what it has just become.
+  const present = useIsPresent();
+  const reducedMotion = useReducedMotion();
+  const latest = usePresenceData() as Task[];
+  const done = present ? task.done : (latest.find((t) => t._id === task._id)?.done ?? task.done);
   return (
-    <li className="flex items-start gap-1 border-t border-border py-1 first:border-t-0">
+    <motion.li
+      layout="position"
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      // The check is seen first, then the row goes and its neighbours close up.
+      exit={{ opacity: 0, transition: { duration: reducedMotion ? 0 : 0.1, delay: reducedMotion ? 0 : 0.09 } }}
+      transition={{ duration: duration.normal, ease: ease.out }}
+      inert={!present}
+      className="flex items-start gap-1 border-t border-border py-1 first:border-t-0"
+    >
       <label className="flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center">
         <span className="sr-only">
           Mark {task.title} as {task.done ? "not done" : "done"}
         </span>
-        <input type="checkbox" className={checkbox} checked={task.done} disabled={locked}
+        <input type="checkbox" data-task-check className={`${checkbox} ${present ? "" : "pop-in"}`} checked={done}
+          disabled={locked}
           onChange={() => onToggle(task)} />
       </label>
       <button
@@ -44,7 +61,7 @@ export function TaskRow({
         onClick={() => onOpen(task)}
       >
         <span
-          className={`block break-words text-[16px] leading-6 ${task.done ? "text-muted-foreground line-through" : "text-foreground"}`}
+          className={`block break-words text-[16px] leading-6 ${done ? "text-muted-foreground line-through" : "text-foreground"}`}
         >
           {task.pinned ? <Pin aria-hidden="true" className="mr-1 inline h-4 w-4 text-primary" /> : null}
           {task.title}
@@ -52,6 +69,6 @@ export function TaskRow({
         <span className={`block ${meta}`}>{details(task, tracks)}</span>
         <span className="sr-only">Edit task</span>
       </button>
-    </li>
+    </motion.li>
   );
 }

@@ -45,7 +45,7 @@ export default function DreamsPage() {
         />
       </div>
 
-      <div className="flex-1 w-full relative">
+      <div key={activeTab} className="panel-enter flex-1 w-full relative">
         {activeTab === "dreams" && <DreamsView />}
         {activeTab === "countdowns" && <CountdownsView />}
         {activeTab === "map" && <MapView />}

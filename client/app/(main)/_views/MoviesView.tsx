@@ -3,11 +3,8 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { 
-  Film, Plus, Trash2, CheckCircle2, Star, Loader2, X, 
-  AlertCircle, Play, Users, Link as LinkIcon, Tv, 
-  Settings, ChevronDown, Check, Image as ImageIcon
-} from "lucide-react";
+import { Film, Plus, Trash2, CheckCircle2, Star, Loader2, AlertCircle, Play, Users, Link as LinkIcon, Tv, Settings, ChevronDown, Check, Image as ImageIcon } from "lucide-react";
+import { Sheet } from "@/components/ui/Sheet";
 import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { cn, getRelationshipId } from "@/lib/utils";
@@ -430,7 +427,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
           "grid gap-6",
           activeTab === "watchlist" ? "grid-cols-1 lg:grid-cols-2" : "grid-cols-2 md:grid-cols-3 lg:grid-cols-4 lg:gap-8"
         )}>
-          <AnimatePresence mode="popLayout">
+          <AnimatePresence initial={false} mode="popLayout">
             {filteredMovies.map((movie) => {
               const isGdrive = movie.watchLink?.includes("drive.google.com");
               const hasLink = !!movie.watchLink;
@@ -686,34 +683,8 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
       )}
 
       {/* Creation Modal */}
-      <AnimatePresence>
         {isModalOpen && (
-          <div className="room-dialog fixed inset-0 z-50 flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-              onClick={() => setIsModalOpen(false)}
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              transition={{ type: "spring", duration: 0.4 }}
-              className="relative w-full max-w-md bg-card text-card-foreground border border-border rounded-3xl p-6 sm:p-8 shadow-2xl z-10"
-            >
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="absolute right-4 top-4 p-2 rounded-xl hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-
-              <h3 className="text-xl font-bold text-foreground flex items-center gap-2 mb-6">
-                <Film className="w-5 h-5 text-primary" /> Add Watchlist Item
-              </h3>
-
+          <Sheet title="Add Watchlist Item" onClose={() => setIsModalOpen(false)}>
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div className="space-y-2">
                   <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Title <span className="text-rose-500">*</span></label>
@@ -774,6 +745,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                         🤖 <strong className="text-foreground">Auto Source:</strong> The app will automatically try to find a high-quality streaming source for you. You can change this later!
                       </motion.div>
                     )}
+                    </AnimatePresence>
                     {linkType === "custom" && (
                       <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="space-y-2">
                         <input
@@ -796,7 +768,6 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                         />
                       </motion.div>
                     )}
-                  </AnimatePresence>
                 </div>
 
                 {error && (
@@ -806,54 +777,28 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                   </p>
                 )}
 
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full py-3.5 rounded-xl font-bold text-sm bg-primary text-white hover:bg-primary-hover active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-xl shadow-primary/20 mt-4 cursor-pointer"
-                >
-                  {submitting ? (
-                    <span className="flex items-center justify-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin" /> Adding...
-                    </span>
-                  ) : (
-                    "Save to Watchlist"
-                  )}
-                </button>
+                <div className="sheet-foot">
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="w-full py-3.5 rounded-xl font-bold text-sm bg-primary text-white hover:bg-primary-hover active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-xl shadow-primary/20 mt-4 cursor-pointer"
+                  >
+                    {submitting ? (
+                      <span className="flex items-center justify-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin" /> Adding...
+                      </span>
+                    ) : (
+                      "Save to Watchlist"
+                    )}
+                  </button>
+                </div>
               </form>
-            </motion.div>
-          </div>
+          </Sheet>
         )}
-      </AnimatePresence>
 
       {/* Review Modal */}
-      <AnimatePresence>
         {editingMovieId && (
-          <div className="room-dialog fixed inset-0 z-50 flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-              onClick={() => setEditingMovieId(null)}
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              transition={{ type: "spring", duration: 0.4 }}
-              className="relative w-full max-w-md bg-zinc-900 border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl z-10"
-            >
-              <button
-                onClick={() => setEditingMovieId(null)}
-                className="absolute right-4 top-4 p-2 rounded-xl hover:bg-white/5 text-zinc-400 hover:text-white transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-
-              <h3 className="text-xl font-bold text-white flex items-center gap-2 mb-6">
-                <CheckCircle2 className="w-5 h-5 text-emerald-500" /> Complete & Review
-              </h3>
-
+          <Sheet title="Complete & Review" onClose={() => setEditingMovieId(null)} theme="dark">
               <form onSubmit={handleSaveReview} className="space-y-5">
                 <div className="space-y-2 flex flex-col items-center">
                   <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider text-center">Rate this</label>
@@ -887,54 +832,28 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                   />
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={updatingReview}
-                  className="w-full py-3.5 rounded-xl font-bold text-sm bg-emerald-500 text-white hover:bg-emerald-600 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-xl shadow-emerald-500/20 mt-2 cursor-pointer"
-                >
-                  {updatingReview ? (
-                    <span className="flex items-center justify-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin" /> Saving...
-                    </span>
-                  ) : (
-                    "Save & Mark Watched"
-                  )}
-                </button>
+                <div className="sheet-foot">
+                  <button
+                    type="submit"
+                    disabled={updatingReview}
+                    className="w-full py-3.5 rounded-xl font-bold text-sm bg-primary text-white hover:bg-primary-hover active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-xl shadow-primary/20 mt-2 cursor-pointer"
+                  >
+                    {updatingReview ? (
+                      <span className="flex items-center justify-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin" /> Saving...
+                      </span>
+                    ) : (
+                      "Save & Mark Watched"
+                    )}
+                  </button>
+                </div>
               </form>
-            </motion.div>
-          </div>
+          </Sheet>
         )}
-      </AnimatePresence>
 
       {/* Edit Watch Link Modal (Custom URL specific) */}
-      <AnimatePresence>
         {editingLinkMovieId && (
-          <div className="room-dialog fixed inset-0 z-50 flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-              onClick={() => setEditingLinkMovieId(null)}
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              transition={{ type: "spring", duration: 0.4 }}
-              className="relative w-full max-w-md bg-zinc-900 border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl z-10"
-            >
-              <button
-                onClick={() => setEditingLinkMovieId(null)}
-                className="absolute right-4 top-4 p-2 rounded-xl hover:bg-white/5 text-zinc-400 hover:text-white transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-
-              <h3 className="text-xl font-bold text-white flex items-center gap-2 mb-6">
-                <LinkIcon className="w-5 h-5 text-amber-500" /> Custom Watch Link
-              </h3>
-
+          <Sheet title="Custom Watch Link" onClose={() => setEditingLinkMovieId(null)} theme="dark">
               <form onSubmit={handleSaveWatchLink} className="space-y-5">
                 <div className="space-y-2">
                   <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Streaming / Embed / Drive URL</label>
@@ -951,17 +870,17 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                   </p>
                 </div>
 
-                <button
-                  type="submit"
-                  className="w-full py-3.5 rounded-xl font-bold text-sm bg-amber-500 text-black hover:bg-amber-600 active:scale-[0.98] transition-all duration-200 shadow-xl shadow-amber-500/20 mt-2 cursor-pointer"
-                >
-                  Save Custom Link
-                </button>
+                <div className="sheet-foot">
+                  <button
+                    type="submit"
+                    className="w-full py-3.5 rounded-xl font-bold text-sm bg-primary text-white hover:bg-primary-hover active:scale-[0.98] transition-all duration-200 shadow-xl shadow-primary/20 mt-2 cursor-pointer"
+                  >
+                    Save Custom Link
+                  </button>
+                </div>
               </form>
-            </motion.div>
-          </div>
+          </Sheet>
         )}
-      </AnimatePresence>
     </div>
   );
 }

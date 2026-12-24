@@ -1,15 +1,26 @@
 "use client";
 
+import { useLayoutEffect, useRef } from "react";
 import { useToastStore, Toast } from "@/stores/useToastStore";
 import { motion, AnimatePresence } from "framer-motion";
-import { CheckCircle2, AlertCircle, Info, X, PartyPopper } from "lucide-react";
+import { CheckCircle2, AlertCircle, Info, X, PartyPopper, Heart } from "lucide-react";
+import { duration, ease } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 export function ToastContainer() {
   const { toasts, dismissToast } = useToastStore();
 
+  // A modal sheet sits in the browser's top layer; joining it keeps errors visible above the sheet.
+  const stack = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = stack.current;
+    if (!el?.showPopover) return;
+    if (el.matches(":popover-open")) el.hidePopover();
+    if (toasts.length) el.showPopover();
+  }, [toasts]);
+
   return (
-    <div className="toast-stack fixed right-0 sm:right-6 z-[9999] flex flex-col gap-3 pointer-events-none max-w-sm w-full px-4 sm:px-0">
+    <div ref={stack} popover="manual" role="status" className="toast-stack top-auto left-auto m-0 border-0 bg-transparent overflow-visible text-foreground fixed right-0 sm:right-6 z-[9999] flex flex-col gap-3 pointer-events-none max-w-sm w-full px-4 sm:px-0">
       <AnimatePresence>
         {toasts.map((toast) => (
           <ToastCard
@@ -38,6 +49,12 @@ function ToastCard({ toast, onClose }: { toast: Toast; onClose: () => void }) {
           icon: <AlertCircle className="w-5 h-5 text-rose-500 shrink-0" />,
           containerClass: "",
         };
+      case "hug":
+        return {
+          borderClass: "border-l-4 border-l-primary",
+          icon: <Heart className="w-5 h-5 text-primary fill-primary shrink-0 animate-heartbeat" />,
+          containerClass: "",
+        };
       case "celebration":
         return {
           borderClass: "border-l-4 border-l-amber-400",
@@ -59,15 +76,13 @@ function ToastCard({ toast, onClose }: { toast: Toast; onClose: () => void }) {
 
   return (
     <motion.div
-      layout
-      initial={toast.type === "celebration"
-        ? { opacity: 0, y: 30, scale: 0.9 }
-        : { opacity: 0, y: 20, scale: 0.95 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -20, scale: 0.95 }}
-      transition={{ type: "spring", stiffness: 350, damping: 25 }}
+      layout="position"
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, transition: { duration: 0.14, ease: ease.in } }}
+      transition={{ duration: duration.normal, ease: ease.out }}
       className={cn(
-        "pointer-events-auto flex items-start gap-3 p-4 rounded-xl shadow-lg border border-border/40 glass",
+        "pointer-events-auto flex items-start gap-3 p-4 rounded-xl shadow-lg border border-border/40 bg-card",
         borderClass,
         containerClass
       )}

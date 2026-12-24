@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { Heart } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -33,18 +32,7 @@ export function Envelope({
         className
       )}
     >
-      <motion.div
-        animate={{
-          rotateY: isLocked ? 0 : [0, 2, -2, 0],
-          y: isLocked ? 0 : [0, -3, 0],
-        }}
-        transition={{
-          repeat: Infinity,
-          repeatDelay: 5,
-          duration: 1.5,
-        }}
-        className="relative w-full h-full preserve-3d transition-transform duration-500 group-hover:scale-[1.02]"
-      >
+      <div className="relative w-full h-full preserve-3d transition-transform duration-[80ms] group-hover:scale-[1.02] group-active:scale-[0.98]">
         {/* Envelope Back & Bottom Folds */}
         <div className="absolute inset-0 bg-[#E3DCD5] dark:bg-[#2C2736] rounded-xl shadow-md border border-[#D5CEC7] dark:border-[#383245] overflow-hidden">
           {/* Left Fold */}
@@ -80,19 +68,15 @@ export function Envelope({
         </div>
 
         {/* Heart Seal (Sticker) */}
-        <motion.div
-            animate={isLocked ? {} : { scale: [1, 1.05, 1] }}
-            transition={{ duration: 2, repeat: Infinity }}
-            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-40 bg-white dark:bg-zinc-800 rounded-full w-8 h-8 flex items-center justify-center shadow-md border border-zinc-200/40"
-          >
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-40 bg-white dark:bg-zinc-800 rounded-full w-8 h-8 flex items-center justify-center shadow-md border border-zinc-200/40">
             <Heart
               className={cn(
                 "w-4 h-4",
                 isLocked ? "text-zinc-400" : "text-rose-500 fill-rose-500"
               )}
             />
-        </motion.div>
-      </motion.div>
+        </div>
+      </div>
 
       {/* Lock Criteria message under envelope */}
       {isLocked && unlockInfo && (

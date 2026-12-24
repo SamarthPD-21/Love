@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
+import { duration, ease } from "@/lib/motion";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn, daysBetween } from "@/lib/utils";
 import api from "@/lib/api";
@@ -194,7 +195,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                   <motion.div
                     layoutId="sidebar-indicator"
                     className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-gradient-to-b from-primary to-accent"
-                    transition={{ type: "spring", damping: 20, stiffness: 200 }}
+                    transition={{ duration: duration.normal, ease: ease.out }}
                   />
                 )}
                 <span className="text-base group-hover:scale-110 transition-transform duration-200">{item.emoji}</span>

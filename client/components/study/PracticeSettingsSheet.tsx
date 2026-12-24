@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { errorText, useSaveHandle, useSaveTarget, type Platform, type PracticePerson, type StudyPractice } from "@/lib/study";
-import { Sheet } from "./Sheet";
+import { Sheet } from "@/components/ui/Sheet";
 import { field, label, meta, platformName, primaryButton } from "./styles";
 
 const PLATFORMS: Platform[] = ["leetcode", "codeforces", "codechef"];

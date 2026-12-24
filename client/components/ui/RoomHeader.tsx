@@ -22,9 +22,6 @@ export function RoomHeader({
 }: RoomHeaderProps) {
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.98, y: 10 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: "easeOut" }}
       className={cn(
         "relative w-full rounded-3xl p-6 sm:p-8 mb-8 border border-border/50 shadow-sm overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6",
         gradientClass,

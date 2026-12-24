@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Timer, Plus, Trash2, Calendar, Clock, Loader2, X, Heart } from "lucide-react";
+import { motion } from "framer-motion";
+import { Timer, Plus, Trash2, Calendar, Clock, Loader2 } from "lucide-react";
+import { Sheet } from "@/components/ui/Sheet";
 import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { useCountdown } from "@/hooks/useCountdown";
@@ -134,34 +135,8 @@ export default function CountdownsPage() {
       )}
 
       {/* Creation Modal */}
-      <AnimatePresence>
         {isModalOpen && (
-          <div className="room-dialog fixed inset-0 z-50 flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-              onClick={() => setIsModalOpen(false)}
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              transition={{ type: "spring", duration: 0.4 }}
-              className="relative w-full max-w-md bg-card border border-border rounded-3xl p-6 sm:p-8 shadow-2xl z-10"
-            >
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="absolute right-4 top-4 p-1.5 rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-
-              <h3 className="text-xl font-bold text-foreground flex items-center gap-2 mb-6">
-                <Heart className="w-5 h-5 text-primary fill-primary animate-pulse" /> New Countdown
-              </h3>
-
+          <Sheet title="New Countdown" onClose={() => setIsModalOpen(false)}>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Title</label>
@@ -202,24 +177,24 @@ export default function CountdownsPage() {
                   </p>
                 )}
 
-                <button
-                  type="submit"
-                  disabled={creating}
-                  className="w-full py-3 rounded-xl font-semibold text-sm bg-primary text-white hover:bg-primary-hover active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-200 shadow-md hover:shadow-lg mt-2 cursor-pointer"
-                >
-                  {creating ? (
-                    <span className="flex items-center justify-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin" /> Creating...
-                    </span>
-                  ) : (
-                    "Create Countdown"
-                  )}
-                </button>
+                <div className="sheet-foot">
+                  <button
+                    type="submit"
+                    disabled={creating}
+                    className="w-full py-3 rounded-xl font-semibold text-sm bg-primary text-white hover:bg-primary-hover active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-200 shadow-md hover:shadow-lg mt-2 cursor-pointer"
+                  >
+                    {creating ? (
+                      <span className="flex items-center justify-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin" /> Creating...
+                      </span>
+                    ) : (
+                      "Create Countdown"
+                    )}
+                  </button>
+                </div>
               </form>
-            </motion.div>
-          </div>
+          </Sheet>
         )}
-      </AnimatePresence>
     </div>
   );
 }

@@ -5,23 +5,11 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  ArrowLeft,
-  Loader2,
-  Calendar,
-  Sparkles,
-  User,
-  Music,
-  Trash2,
-  MailOpen,
-  X,
-  Mic,
-} from "lucide-react";
+import { ArrowLeft, Loader2, Calendar, User, Music, Trash2, MailOpen, X, Mic } from "lucide-react";
 import { format } from "date-fns";
 import { LoadError, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
 import { useToastStore } from "@/stores/useToastStore";
-import { PageTransition } from "@/components/animations/PageTransition";
 import { AudioPlayer } from "@/components/voice/AudioPlayer";
 import { cn } from "@/lib/utils";
 import type { OpenWhenLetter } from "@/types";
@@ -108,7 +96,7 @@ export default function CategoryCabinetPage() {
   };
 
   return (
-    <PageTransition>
+    <>
       <div className="max-w-5xl mx-auto space-y-6 pb-12 px-4 sm:px-6">
         
         {/* Back header */}
@@ -316,6 +304,6 @@ export default function CategoryCabinetPage() {
         </AnimatePresence>
 
       </div>
-    </PageTransition>
+    </>
   );
 }

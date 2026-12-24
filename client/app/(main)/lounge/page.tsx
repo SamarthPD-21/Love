@@ -62,7 +62,7 @@ export default function LoungePage() {
         />
       </div>
 
-      <div className="flex-1 w-full relative">
+      <div key={activeTab} className="panel-enter flex-1 w-full relative">
         {activeTab === "playlist" && <SongsView />}
         {activeTab === "watchlist" && (
           <MoviesView onStartCinema={() => router.push("/cinema")} />

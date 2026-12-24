@@ -229,6 +229,12 @@ export function useLiveNotifications() {
       // Sound
       playSound("notification");
 
+      // A hug gets a quiet toast of its own, never a burst over what you are doing.
+      if (notif.type === "hug_sent") {
+        showToast(notif.title, "hug");
+        return;
+      }
+
       // Toast
       showToast(notif.title, "celebration", notif.emoji);
 

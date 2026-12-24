@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { errorText, useDeleteTrack, useSaveTrack, type Track } from "@/lib/study";
-import { Sheet } from "./Sheet";
+import { Sheet } from "@/components/ui/Sheet";
 import { button, field, meta, primaryButton } from "./styles";
 
 const NEW_NAME_ID = "study-new-track";

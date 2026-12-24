@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { motion } from "framer-motion";
+import { spring } from "@/lib/motion";
 import { useStudyLive } from "@/lib/study";
 import { PracticeView } from "./PracticeView";
 import { TodayView } from "./TodayView";
@@ -28,15 +30,21 @@ export function StudyRoom() {
             href={t.href}
             scroll={false}
             aria-current={tab === t.id ? "page" : undefined}
-            className={`flex min-h-[44px] items-center rounded-full border px-5 text-[15px] font-semibold motion-reduce:transition-none! motion-reduce:active:transform-none! ${
-              tab === t.id ? "border-border bg-card text-foreground" : "border-transparent text-foreground/75"
+            className={`relative flex min-h-[44px] items-center rounded-full border border-transparent px-5 text-[15px] font-semibold motion-reduce:transition-none! motion-reduce:active:transform-none! ${
+              tab === t.id ? "text-foreground" : "text-foreground/75"
             }`}
           >
-            {t.label}
+            {tab === t.id ? (
+              <motion.span layoutId="study-tab" transition={spring.control}
+                className="absolute -inset-px rounded-full border border-border bg-card" />
+            ) : null}
+            <span className="relative">{t.label}</span>
           </Link>
         ))}
       </nav>
-      {tab === "practice" ? <PracticeView /> : <TodayView />}
+      <div key={tab} className="panel-enter">
+        {tab === "practice" ? <PracticeView /> : <TodayView />}
+      </div>
     </div>
   );
 }

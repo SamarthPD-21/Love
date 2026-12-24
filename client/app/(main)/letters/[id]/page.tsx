@@ -1,28 +1,17 @@
 "use client";
 
-import { useState, use } from "react";
+import { useState, useEffect, use } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { motion } from "framer-motion";
-import {
-  ArrowLeft,
-  Trash2,
-  Calendar,
-  Gift,
-  Music,
-  Mic,
-  Image as ImageIcon,
-  Sparkles,
-  Loader2,
-  MailOpen,
-  X,
-} from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
+import { ArrowLeft, Trash2, Calendar, Gift, Music, Mic, Image as ImageIcon, Sparkles, Loader2, MailOpen } from "lucide-react";
 import { format } from "date-fns";
-import { PageTransition } from "@/components/animations/PageTransition";
+import { Sheet } from "@/components/ui/Sheet";
 import { AudioPlayer } from "@/components/voice/AudioPlayer";
 import { LoadError, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
 import { useToastStore } from "@/stores/useToastStore";
+import { duration, ease } from "@/lib/motion";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { cn } from "@/lib/utils";
 
@@ -38,6 +27,15 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
   const { playSound } = useSoundEffects();
 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [confirmEvent, setConfirmEvent] = useState(false);
+  // The seal breaking. Only after the server has said yes, and a tap ends it early.
+  const [opening, setOpening] = useState(false);
+  const reducedMotion = useReducedMotion();
+  useEffect(() => {
+    if (!opening) return;
+    const timer = setTimeout(() => setOpening(false), 520);
+    return () => clearTimeout(timer);
+  }, [opening]);
 
   // Fetch letter details
   const { data: letter, isLoading, error, isLoadingError, isRefetchError, refetch } = useQuery({
@@ -61,6 +59,7 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
         userId: old?.userId ?? updatedLetter.userId,
       }));
       queryClient.invalidateQueries({ queryKey: ["letters"] });
+      setOpening(!reducedMotion);
       playSound("chime");
     },
     onError: () => {
@@ -87,7 +86,7 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] text-muted-foreground gap-3">
         <Loader2 className="w-8 h-8 text-primary animate-spin" />
-        <p className="text-sm font-medium">Unsealing envelope...</p>
+        <p className="text-sm font-medium">Opening letter...</p>
       </div>
     );
   }
@@ -118,7 +117,7 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
   };
 
   return (
-    <PageTransition>
+    <>
       <div className="max-w-2xl mx-auto space-y-6 pb-12 px-4 sm:px-0">
         
         {/* Header navigation bar */}
@@ -149,45 +148,63 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
         {isRefetchError && <StaleNote onRetry={() => refetch()} />}
 
         {/* Sealed envelope until the letter is unlocked */}
-        {!letter.isUnlocked ? (
+        {!letter.isUnlocked || opening ? (
           <div className="flex flex-col items-center justify-center py-12 text-center space-y-8">
             
-            {/* The 3D Animated Envelope Container */}
-            <div 
+            {/* The envelope. The paper stays blank: the words arrive with the letter itself. */}
+            <div
               style={{ perspective: "1200px" }}
-              className="w-full max-w-md aspect-[1.58] relative flex items-center justify-center overflow-visible"
+              className={cn("w-full max-w-md aspect-[1.58] relative flex items-center justify-center overflow-visible", opening && "cursor-pointer")}
+              onClick={opening ? () => setOpening(false) : undefined}
             >
               {/* Backside flap & base pocket */}
-              <div className="absolute inset-0 bg-[#E0D9D0] dark:bg-[#2B2635] rounded-2xl shadow-xl border border-[#D5CDC3] dark:border-[#383144] overflow-visible" />
-              
+              <div className="absolute inset-0 bg-[#E0D9D0] dark:bg-[#2B2635] rounded-2xl shadow-xl border border-[#D5CDC3] dark:border-[#383144]" />
+
+              {opening && (
+                <motion.div
+                  aria-hidden="true"
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: "-42%" }}
+                  transition={{ duration: 0.3, delay: 0.22, ease: ease.out }}
+                  className="absolute inset-x-5 top-4 bottom-4 z-20 rounded-lg bg-[#FAF9F6] dark:bg-zinc-800 border border-[#F0EFEA] dark:border-zinc-700 shadow-md"
+                />
+              )}
+
               {/* Triangular Front Pocket Cover (Z-index 25) */}
-              <div 
-                className="absolute inset-0 z-25 bg-[#D2CAC0] dark:bg-[#241F2D] rounded-2xl border-t border-white/5"
-                style={{
-                  clipPath: "polygon(0% 100%, 100% 100%, 100% 30%, 50% 65%, 0% 30%)",
-                }}
-              />
-
-              {/* Top Flap (Z-index 30, Rotates on X-axis) */}
               <div
-                style={{
-                  clipPath: "polygon(0% 0%, 100% 0%, 50% 65%)",
-                }}
-                className="absolute inset-0 bg-[#E8E1D9] dark:bg-[#342D3E] rounded-t-2xl z-30 shadow-sm border-b border-black/5"
+                className="absolute inset-0 z-25 bg-[#D2CAC0] dark:bg-[#241F2D] rounded-2xl border-t border-white/5"
+                style={{ clipPath: "polygon(0% 100%, 100% 100%, 100% 30%, 50% 65%, 0% 30%)" }}
               />
 
-              <div className="absolute z-35 bg-card/90 backdrop-blur-xs border border-border shadow-md px-4 py-2.5 rounded-full flex items-center gap-2">
+              {/* Top flap, hinged on the top edge */}
+              <motion.div
+                style={{ clipPath: "polygon(0% 0%, 100% 0%, 50% 65%)", transformOrigin: "top" }}
+                animate={opening ? { rotateX: 165, zIndex: 10 } : { rotateX: 0, zIndex: 30 }}
+                transition={{ duration: duration.normal, delay: 0.08, ease: ease.standard, zIndex: { delay: 0.17, duration: 0 } }}
+                className="absolute inset-0 bg-[#E8E1D9] dark:bg-[#342D3E] rounded-t-2xl shadow-sm border-b border-black/5"
+              />
+
+              <motion.div
+                animate={opening ? { opacity: 0, scale: 0.8 } : { opacity: 1, scale: 1 }}
+                transition={{ duration: 0.1 }}
+                className="absolute z-35 bg-card/90 backdrop-blur-xs border border-border shadow-md px-4 py-2.5 rounded-full flex items-center gap-2"
+              >
                 <span className="text-lg">🔒</span>
                 <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
                   Sealed Letter
                 </span>
-              </div>
+              </motion.div>
             </div>
 
             {letter.userId?.name && <p className="text-xs text-muted-foreground">From {letter.userId.name}</p>}
 
             {/* Lock Details Info */}
-            <div className="space-y-4 max-w-sm w-full">
+            <div className={cn("relative space-y-4 max-w-sm w-full", opening && "invisible")}>
+              {opening && (
+                <button type="button" onClick={() => setOpening(false)} className="visible absolute left-1/2 top-0 -translate-x-1/2 min-h-[44px] px-4 text-xs font-semibold text-muted-foreground underline cursor-pointer">
+                  Skip
+                </button>
+              )}
               {letter.unlockType === "date" && letter.unlockDate && (
                 <div className="p-4 bg-rose-50/50 dark:bg-rose-950/10 border border-rose-100 dark:border-rose-950/30 rounded-2xl">
                   <p className="text-xs text-rose-500 font-semibold flex items-center justify-center gap-1.5">
@@ -206,6 +223,28 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
                 </div>
               )}
 
+              {letter.unlockType === "event" &&
+                (confirmEvent ? (
+                  <div role="group" aria-label="Confirm opening" className="space-y-2">
+                    <p className="text-sm text-foreground">Open it now? It can&apos;t be sealed again.</p>
+                    <div className="flex justify-center gap-2">
+                      <button type="button" autoFocus onClick={() => setConfirmEvent(false)}
+                        className="min-h-[44px] px-4 text-xs font-semibold border border-border rounded-xl cursor-pointer">
+                        Not yet
+                      </button>
+                      <button type="button" onClick={handleManualUnlock} disabled={unlockMutation.isPending}
+                        className="min-h-[44px] min-w-28 px-4 text-xs font-bold bg-primary text-primary-foreground rounded-xl cursor-pointer disabled:opacity-60">
+                        {unlockMutation.isPending ? "Opening…" : "Yes, open it"}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => setConfirmEvent(true)}
+                    className="min-h-[44px] px-6 text-xs font-bold bg-primary text-primary-foreground rounded-xl shadow-md cursor-pointer active:scale-[0.98]">
+                    It happened, open it
+                  </button>
+                ))}
+
               {letter.unlockType === "manual" && (
                 <div className="space-y-3">
                   <p className="text-xs text-muted-foreground italic handwritten text-sm">
@@ -216,14 +255,8 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
                     disabled={unlockMutation.isPending}
                     className="px-6 py-3 bg-gradient-to-r from-primary to-accent text-primary-foreground font-extrabold text-xs rounded-xl shadow-md hover:shadow-lg transition-all inline-flex items-center gap-1.5 cursor-pointer hover:scale-[1.02]"
                   >
-                    {unlockMutation.isPending ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <>
-                        <Sparkles className="w-3.5 h-3.5" />
-                        Unlock & Read
-                      </>
-                    )}
+                    <Sparkles className="w-3.5 h-3.5" />
+                    {unlockMutation.isPending ? "Opening…" : "Open letter"}
                   </button>
                 </div>
               )}
@@ -231,10 +264,10 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
           </div>
         ) : (
           /* Opened Handwritten Letter View (If Unlocked) */
-          <motion.div 
-            initial={{ opacity: 0, y: 30 }}
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ type: "spring", stiffness: 260, damping: 25 }}
+            transition={{ duration: duration.normal, ease: ease.out }}
             className="space-y-6"
           >
             <div className="bg-[#FAF9F6] dark:bg-zinc-800 text-zinc-800 dark:text-zinc-50 border border-[#F0EFEA] dark:border-zinc-700/50 shadow-lg rounded-2xl p-8 sm:p-12 relative overflow-hidden">
@@ -340,12 +373,10 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
 
         {/* Cozy Delete Confirm Dialog */}
         {showDeleteConfirm && (
-          <div className="room-dialog fixed inset-0 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in-up">
-            <div className="bg-card w-full max-w-sm rounded-2xl border border-border p-6 shadow-xl space-y-4">
-              <h3 className="font-extrabold text-foreground text-base">Delete this letter?</h3>
-              <p className="text-xs text-muted-foreground">
-                This action is permanent and cannot be undone. This letter will be lost forever.
-              </p>
+          <Sheet title="Delete this letter?" onClose={() => setShowDeleteConfirm(false)}>
+            <p className="text-sm text-muted-foreground">
+              This action is permanent and cannot be undone. This letter will be lost forever.
+            </p>
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   onClick={() => {
@@ -372,10 +403,9 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
                   )}
                 </button>
               </div>
-            </div>
-          </div>
+          </Sheet>
         )}
       </div>
-    </PageTransition>
+    </>
   );
 }

@@ -164,7 +164,10 @@ export function AppShell({ children }: AppShellProps) {
         </header>
 
         <div className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          {children}
+          {/* The shell stays; only the page inside it arrives. */}
+          <div key={pathname} className="page-enter">
+            {children}
+          </div>
         </div>
       </main>
 

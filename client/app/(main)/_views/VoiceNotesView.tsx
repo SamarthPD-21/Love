@@ -3,9 +3,8 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { Mic, ArrowRight, Loader2, Trash2, Calendar, Radio } from "lucide-react";
+import { Mic, Loader2, Trash2, Calendar } from "lucide-react";
 import { format } from "date-fns";
-import { PageTransition } from "@/components/animations/PageTransition";
 import { AudioRecorder } from "@/components/voice/AudioRecorder";
 import { AudioPlayer } from "@/components/voice/AudioPlayer";
 import { useToastStore } from "@/stores/useToastStore";
@@ -99,7 +98,7 @@ export default function VoiceNotesPage() {
   };
 
   return (
-    <PageTransition>
+    <>
       <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -258,6 +257,6 @@ export default function VoiceNotesPage() {
           </div>
         )}
       </div>
-    </PageTransition>
+    </>
   );
 }
