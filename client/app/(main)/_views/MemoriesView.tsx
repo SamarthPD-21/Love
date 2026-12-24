@@ -8,6 +8,7 @@ import { PageTransition } from "@/components/animations/PageTransition";
 import { AlbumTabs } from "@/components/memories/AlbumTabs";
 import { MemoryCard } from "@/components/memories/MemoryCard";
 import { MasonryGrid } from "@/components/ui/MasonryGrid";
+import { LoadError, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
 import type { Memory } from "@/types";
 
@@ -27,7 +28,7 @@ export default function MemoriesPage() {
   });
 
   // Fetch Memories with query parameters
-  const { data: memoriesResponse, isLoading } = useQuery({
+  const { data: memoriesResponse, isLoading, isLoadingError, isRefetchError, refetch } = useQuery({
     queryKey: ["memories", selectedAlbumId, searchQuery, showOnlyFavorites],
     queryFn: async () => {
       const params: Record<string, string> = {};
@@ -120,11 +121,14 @@ export default function MemoriesPage() {
         />
 
         {/* Gallery grid */}
+        {isRefetchError && <StaleNote onRetry={() => refetch()} />}
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
             <Loader2 className="w-8 h-8 text-primary animate-spin" />
             <p className="text-sm font-medium">Opening scrapbooks...</p>
           </div>
+        ) : isLoadingError ? (
+          <LoadError message="Couldn't load your memories." onRetry={() => refetch()} />
         ) : memories.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center glass rounded-2xl border border-border/40 p-8 space-y-3">
             <span className="text-5xl">📷</span>

@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Globe, Plus, Trash2, Calendar, Loader2, X, Heart, Plane, Gift, Star, Sparkles } from "lucide-react";
+import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -41,13 +42,17 @@ export default function TimelinePage() {
   const [icon, setIcon] = useState("heart");
   const [creating, setCreating] = useState(false);
 
+  const load = useLoadStatus();
+
   const fetchMilestones = async () => {
     try {
       const response = await api.get("/timeline");
+      load.ok();
       if (response.data.success) {
         setMilestones(response.data.data);
       }
     } catch (err) {
+      load.fail();
       console.error("Failed to fetch milestones:", err);
     } finally {
       setLoading(false);
@@ -98,7 +103,7 @@ export default function TimelinePage() {
   };
 
   return (
-    <div className="min-h-[calc(100dvh-6rem)] flex flex-col pb-8">
+    <div className="flex flex-col pb-8">
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
@@ -118,10 +123,13 @@ export default function TimelinePage() {
       </div>
 
       {/* Content */}
+      {load.isRefetchError && <div className="mb-4"><StaleNote onRetry={() => fetchMilestones()} /></div>}
       {loading ? (
         <div className="flex-1 flex items-center justify-center">
           <Loader2 className="w-8 h-8 text-primary animate-spin" />
         </div>
+      ) : load.isLoadingError ? (
+        <LoadError message="Couldn't load your milestones." onRetry={() => { setLoading(true); fetchMilestones(); }} />
       ) : milestones.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center p-8 bg-card/50 border border-border/50 rounded-3xl backdrop-blur-sm text-center">
           <Sparkles className="w-12 h-12 text-muted-foreground/30 mb-3 animate-float" />
@@ -200,7 +208,7 @@ export default function TimelinePage() {
       {/* Creation Modal */}
       <AnimatePresence>
         {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="room-dialog fixed inset-0 z-50 flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}

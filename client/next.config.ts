@@ -9,6 +9,19 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Addresses that older links and cached daily surprises still carry
+  async redirects() {
+    return [
+      { source: "/memories/:id", destination: "/scrapbook/:id", permanent: false },
+      { source: "/voice-notes", destination: "/letters?tab=voice-notes", permanent: false },
+      {
+        source: "/scrapbook",
+        has: [{ type: "query", key: "id", value: "(?<memory>[a-f0-9]{24})" }],
+        destination: "/scrapbook/:memory",
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

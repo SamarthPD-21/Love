@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Map as MapIcon, Plus, Trash2, MapPin, Loader2, X, Search } from "lucide-react";
+import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -60,13 +61,17 @@ export default function MapPage() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [markersGroup, setMarkersGroup] = useState<any>(null);
 
+  const load = useLoadStatus();
+
   const fetchPins = async () => {
     try {
       const response = await api.get("/map");
+      load.ok();
       if (response.data.success) {
         setPins(response.data.data);
       }
     } catch (err) {
+      load.fail();
       console.error("Failed to load map pins:", err);
     }
   };
@@ -290,7 +295,7 @@ export default function MapPage() {
   };
 
   return (
-    <div className="min-h-[calc(100dvh-6rem)] flex flex-col pb-8">
+    <div className="flex flex-col pb-8">
       {/* Script Loader for Leaflet CDN */}
       <Script 
         src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" 
@@ -359,7 +364,10 @@ export default function MapPage() {
             ))}
           </div>
 
-          {filteredPins.length === 0 ? (
+          {load.isRefetchError && <StaleNote onRetry={() => fetchPins()} />}
+          {load.isLoadingError ? (
+            <LoadError message="Couldn't load your map pins." onRetry={() => fetchPins()} />
+          ) : filteredPins.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center p-6 border border-dashed border-border rounded-3xl bg-card/50 text-center">
               <MapPin className="w-8 h-8 text-muted-foreground/30 mb-2" />
               <p className="text-xs text-muted-foreground italic">No pins recorded yet.</p>
@@ -410,7 +418,7 @@ export default function MapPage() {
       {/* Creation Modal */}
       <AnimatePresence>
         {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="room-dialog fixed inset-0 z-50 flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}

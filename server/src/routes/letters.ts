@@ -237,6 +237,11 @@ router.post("/:id/unlock", async (req: any, res: Response) => {
       return;
     }
 
+    if (letter.unlockType === "date" && letter.unlockDate && letter.unlockDate > new Date()) {
+      res.status(403).json({ error: "This letter stays sealed until its unlock date." });
+      return;
+    }
+
     letter.isUnlocked = true;
     await letter.save();
 

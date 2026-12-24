@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { HandHeart, Heart, Sparkles, Smile, Loader2 } from "lucide-react";
+import { LoadError } from "@/components/ui/States";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
@@ -28,6 +29,8 @@ export default function ComfortPage() {
   const [sent, setSent] = useState({ myHugs: 0, partnerHugs: 0 });
   const [pending, setPending] = useState(() => (userId ? pendingHugs(userId) : 0));
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [quoteIdx, setQuoteIdx] = useState(0);
   const [showHeartBurst, setShowHeartBurst] = useState(false);
   const { playSound } = useSoundEffects();
@@ -51,9 +54,13 @@ export default function ComfortPage() {
     const fetchHugs = async () => {
       try {
         const res = await api.get("/users/hugs");
-        if (res.data.success && active) show(res.data);
+        if (res.data.success && active) {
+          show(res.data);
+          setLoadFailed(false);
+        }
       } catch (e) {
         console.error("Failed to load hugs count:", e);
+        if (active) setLoadFailed(true);
       } finally {
         if (active) setLoading(false);
       }
@@ -74,7 +81,7 @@ export default function ComfortPage() {
       stopHugs();
       stopNotifications();
     };
-  }, [userId]);
+  }, [userId, attempt]);
 
   const handleHugClick = () => {
     playSound("heartbeat");
@@ -93,7 +100,7 @@ export default function ComfortPage() {
   };
 
   return (
-    <div className="min-h-[calc(100dvh-6rem)] flex flex-col pb-8">
+    <div className="flex flex-col pb-8">
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-foreground flex items-center gap-2">
@@ -154,6 +161,8 @@ export default function ComfortPage() {
               <div className="flex justify-center pt-2">
                 <Loader2 className="w-5 h-5 text-primary animate-spin" />
               </div>
+            ) : loadFailed && !myHugs && !partnerHugs ? (
+              <LoadError bare message="Couldn't load your hug counts." onRetry={() => setAttempt((n) => n + 1)} />
             ) : (
               <div className="grid grid-cols-2 gap-4 pt-4 border-t border-zinc-100 dark:border-zinc-800/80">
                 <div className="p-3 bg-primary/5 dark:bg-primary/10 rounded-2xl border border-primary/15">

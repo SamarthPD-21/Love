@@ -10,7 +10,7 @@ import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { useToastStore } from "@/stores/useToastStore";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
-import { sidebarNavItems } from "@/lib/navigation";
+import { sidebarNavItems, isActivePath } from "@/lib/navigation";
 import { usePartnerPresence } from "@/hooks/usePartnerPresence";
 import {
   Heart,
@@ -173,8 +173,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         {/* Navigation */}
         <nav className="flex-1 overflow-y-auto py-3 px-3 space-y-1">
           {sidebarNavItems.map((item) => {
-            const isActive = pathname === item.href || 
-              (item.href !== "/" && pathname.startsWith(item.href));
+            const isActive = isActivePath(pathname, item.href);
 
             return (
               <Link

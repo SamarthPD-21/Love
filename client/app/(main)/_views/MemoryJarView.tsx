@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Archive, Plus, Trash2, Loader2, X, Heart, RefreshCw } from "lucide-react";
+import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -34,15 +35,19 @@ export default function MemoryJarPage() {
   const [isDrawing, setIsDrawing] = useState(false);
   const [drawnNote, setDrawnNote] = useState<JarNote | null>(null);
 
+  const load = useLoadStatus();
+
   const fetchNotes = async (silent = false) => {
     if (!silent) setLoading(true);
     try {
       const response = await api.get("/memory-jar");
+      load.ok();
       if (response.data.success) {
         setNotes(response.data.data);
         setUndrawnCount(response.data.undrawnCount || 0);
       }
     } catch (err) {
+      load.fail();
       console.error("Failed to fetch jar notes:", err);
     } finally {
       setLoading(false);
@@ -124,7 +129,7 @@ export default function MemoryJarPage() {
   };
 
   return (
-    <div className="min-h-[calc(100dvh-6rem)] flex flex-col pb-8">
+    <div className="flex flex-col pb-8">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
@@ -157,7 +162,12 @@ export default function MemoryJarPage() {
         </button>
       </div>
 
+      {load.isRefetchError && <div className="mb-4"><StaleNote onRetry={() => fetchNotes(true)} /></div>}
+
       {/* Main Area: Jar Visual & Drawn Note display */}
+      {load.isLoadingError ? (
+        <LoadError message="Couldn't open the Memory Jar." onRetry={() => fetchNotes()} />
+      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch flex-1">
         {/* Left/Middle: The Glass Jar */}
         <div className="lg:col-span-2 flex flex-col items-center justify-center p-8 bg-card/60 border border-border/50 backdrop-blur-md rounded-3xl relative overflow-hidden min-h-[420px] shadow-xl">
@@ -334,6 +344,7 @@ export default function MemoryJarPage() {
           </AnimatePresence>
         </div>
       </div>
+      )}
 
       {/* Jar Scrolls History Chest */}
       {notes.length > 0 && (
@@ -370,7 +381,7 @@ export default function MemoryJarPage() {
       {/* Creation Modal */}
       <AnimatePresence>
         {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="room-dialog fixed inset-0 z-50 flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}

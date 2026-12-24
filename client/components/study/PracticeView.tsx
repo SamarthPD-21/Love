@@ -7,7 +7,7 @@ import { errorText, useStudyPractice, useSyncPractice } from "@/lib/study";
 import { ContestList } from "./ContestList";
 import { PersonCard } from "./PersonCard";
 import { PracticeSettingsSheet } from "./PracticeSettingsSheet";
-import { LoadError, Loading, StaleNote } from "./States";
+import { LoadError, Loading, StaleNote } from "@/components/ui/States";
 import { button, card, meta } from "./styles";
 
 export function PracticeView() {

@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { BookOpen, Plus, Trash2, Edit2, Loader2, X, Heart, Smile } from "lucide-react";
+import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -40,13 +41,17 @@ export default function JournalPage() {
   const [mood, setMood] = useState<"loved" | "cozy" | "happy" | "excited" | "thoughtful">("cozy");
   const [submitting, setSubmitting] = useState(false);
 
+  const load = useLoadStatus();
+
   const fetchEntries = async () => {
     try {
       const response = await api.get("/journal");
+      load.ok();
       if (response.data.success) {
         setEntries(response.data.data);
       }
     } catch (err) {
+      load.fail();
       console.error("Failed to load journal entries:", err);
     } finally {
       setLoading(false);
@@ -96,7 +101,7 @@ export default function JournalPage() {
   };
 
   return (
-    <div className="min-h-[calc(100dvh-6rem)] flex flex-col pb-8">
+    <div className="flex flex-col pb-8">
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
@@ -116,10 +121,13 @@ export default function JournalPage() {
       </div>
 
       {/* Grid of Journal logs */}
+      {load.isRefetchError && <div className="mb-4"><StaleNote onRetry={() => fetchEntries()} /></div>}
       {loading ? (
         <div className="flex-1 flex items-center justify-center">
           <Loader2 className="w-8 h-8 text-primary animate-spin" />
         </div>
+      ) : load.isLoadingError ? (
+        <LoadError message="Couldn't load your journal." onRetry={() => { setLoading(true); fetchEntries(); }} />
       ) : entries.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center p-8 bg-card/50 border border-border/50 rounded-3xl backdrop-blur-sm text-center">
           <BookOpen className="w-12 h-12 text-muted-foreground/30 mb-3 animate-float" />
@@ -183,7 +191,7 @@ export default function JournalPage() {
       {/* Creation Modal */}
       <AnimatePresence>
         {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="room-dialog fixed inset-0 z-50 flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}

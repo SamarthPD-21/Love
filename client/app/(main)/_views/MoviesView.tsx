@@ -8,6 +8,7 @@ import {
   AlertCircle, Play, Users, Link as LinkIcon, Tv, 
   Settings, ChevronDown, Check, Image as ImageIcon
 } from "lucide-react";
+import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { cn, getRelationshipId } from "@/lib/utils";
 import { format } from "date-fns";
@@ -154,13 +155,17 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
   const [sourceDropdownOpen, setSourceDropdownOpen] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
+  const load = useLoadStatus();
+
   const fetchMovies = async () => {
     try {
       const response = await api.get("/movies");
+      load.ok();
       if (response.data.success) {
         setMovies(response.data.data);
       }
     } catch (err) {
+      load.fail();
       console.error("Failed to load movies:", err);
     } finally {
       setLoading(false);
@@ -330,7 +335,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
   const filteredMovies = movies.filter((m) => m.status === activeTab);
 
   return (
-    <div className="min-h-[calc(100dvh-6rem)] flex flex-col pb-8">
+    <div className="flex flex-col pb-8">
       {/* Full-screen Theater Date Experience Banner */}
       <div className="relative overflow-hidden rounded-3xl p-5 mb-8 bg-gradient-to-r from-rose-500/10 via-purple-500/10 to-amber-500/10 border border-primary/20 backdrop-blur-sm flex flex-col sm:flex-row items-center justify-between gap-4 shadow-lg">
         <div className="flex items-center gap-4">
@@ -387,7 +392,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
               : "border-transparent text-muted-foreground hover:text-foreground"
           )}
         >
-          Watch Queue ({movies.filter((m) => m.status === "watchlist").length})
+          Watch Queue {!load.isLoadingError && `(${movies.filter((m) => m.status === "watchlist").length})`}
         </button>
         <button
           onClick={() => setActiveTab("watched")}
@@ -398,15 +403,18 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
               : "border-transparent text-muted-foreground hover:text-foreground"
           )}
         >
-          Already Watched ({movies.filter((m) => m.status === "watched").length})
+          Already Watched {!load.isLoadingError && `(${movies.filter((m) => m.status === "watched").length})`}
         </button>
       </div>
 
       {/* Grid List */}
+      {load.isRefetchError && <div className="mb-4"><StaleNote onRetry={() => fetchMovies()} /></div>}
       {loading ? (
         <div className="flex-1 flex items-center justify-center">
           <Loader2 className="w-8 h-8 text-primary animate-spin" />
         </div>
+      ) : load.isLoadingError ? (
+        <LoadError message="Couldn't load your watchlist." onRetry={() => { setLoading(true); fetchMovies(); }} />
       ) : filteredMovies.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center p-8 bg-card/50 border border-border/50 rounded-3xl backdrop-blur-sm text-center">
           <Film className="w-12 h-12 text-muted-foreground/30 mb-3 animate-float" />
@@ -680,7 +688,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
       {/* Creation Modal */}
       <AnimatePresence>
         {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="room-dialog fixed inset-0 z-50 flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -820,7 +828,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
       {/* Review Modal */}
       <AnimatePresence>
         {editingMovieId && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="room-dialog fixed inset-0 z-50 flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -901,7 +909,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
       {/* Edit Watch Link Modal (Custom URL specific) */}
       <AnimatePresence>
         {editingLinkMovieId && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="room-dialog fixed inset-0 z-50 flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}

@@ -179,6 +179,7 @@ export default function PersistentPlayer() {
           isMinimized ? (
             /* Minimized State: Tiny Floating Disc in bottom right */
             <motion.button
+              data-player="mini"
               key="minimized"
               initial={{ opacity: 0, scale: 0.8, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -209,6 +210,7 @@ export default function PersistentPlayer() {
           ) : (
             /* Expanded Full Player Panel */
             <motion.div
+              data-player="full"
               key="expanded"
               initial={{ opacity: 0, y: 50, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}

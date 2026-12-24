@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, use, useEffect } from "react";
+import { useState, use } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   ArrowLeft,
   Trash2,
@@ -20,6 +20,7 @@ import {
 import { format } from "date-fns";
 import { PageTransition } from "@/components/animations/PageTransition";
 import { AudioPlayer } from "@/components/voice/AudioPlayer";
+import { LoadError, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
 import { useToastStore } from "@/stores/useToastStore";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
@@ -37,11 +38,9 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
   const { playSound } = useSoundEffects();
 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [isAnimatingOpen, setIsAnimatingOpen] = useState(false);
-  const [showFullyOpen, setShowFullyOpen] = useState(false);
 
   // Fetch letter details
-  const { data: letter, isLoading, error } = useQuery({
+  const { data: letter, isLoading, error, isLoadingError, isRefetchError, refetch } = useQuery({
     queryKey: ["letter", id],
     queryFn: async () => {
       const res = await api.get(`/letters/${id}`);
@@ -56,18 +55,13 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
       return res.data.data;
     },
     onSuccess: (updatedLetter) => {
-      queryClient.setQueryData(["letter", id], updatedLetter);
+      // The unlock reply names the sender by id only; keep the name already loaded.
+      queryClient.setQueryData(["letter", id], (old: { userId?: unknown } | undefined) => ({
+        ...updatedLetter,
+        userId: old?.userId ?? updatedLetter.userId,
+      }));
       queryClient.invalidateQueries({ queryKey: ["letters"] });
-      
-      // Play envelope open animation
-      setIsAnimatingOpen(true);
       playSound("chime");
-      
-      // Transition to open letter view after animation completes
-      setTimeout(() => {
-        setShowFullyOpen(true);
-        setIsAnimatingOpen(false);
-      }, 1600);
     },
     onError: () => {
       showToast("Failed to unlock letter. Please try again.", "error");
@@ -89,13 +83,6 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
     },
   });
 
-  // Automatically show open letter if it's already unlocked
-  useEffect(() => {
-    if (letter?.isUnlocked) {
-      Promise.resolve().then(() => setShowFullyOpen(true));
-    }
-  }, [letter]);
-
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] text-muted-foreground gap-3">
@@ -105,7 +92,12 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
     );
   }
 
-  if (error || !letter) {
+  const missing = (error as { response?: { status?: number } } | null)?.response?.status === 404;
+  if (isLoadingError && !missing) {
+    return <LoadError message="Couldn't open this letter." onRetry={() => refetch()} />;
+  }
+
+  if (missing || !letter) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-4">
         <span className="text-5xl">⚠️</span>
@@ -154,8 +146,10 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
           </button>
         </div>
 
-        {/* Outer Perspective Box for 3D Envelope Fold */}
-        {!showFullyOpen ? (
+        {isRefetchError && <StaleNote onRetry={() => refetch()} />}
+
+        {/* Sealed envelope until the letter is unlocked */}
+        {!letter.isUnlocked ? (
           <div className="flex flex-col items-center justify-center py-12 text-center space-y-8">
             
             {/* The 3D Animated Envelope Container */}
@@ -175,58 +169,22 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
               />
 
               {/* Top Flap (Z-index 30, Rotates on X-axis) */}
-              <motion.div
-                initial={{ rotateX: 0 }}
-                animate={{ rotateX: isAnimatingOpen ? 180 : 0 }}
-                transition={{ duration: 0.8, ease: [0.4, 0, 0.2, 1] }}
-                style={{ 
-                  transformOrigin: "top",
+              <div
+                style={{
                   clipPath: "polygon(0% 0%, 100% 0%, 50% 65%)",
                 }}
                 className="absolute inset-0 bg-[#E8E1D9] dark:bg-[#342D3E] rounded-t-2xl z-30 shadow-sm border-b border-black/5"
               />
 
-              {/* The Letter Paper inside (Z-index 10, slides out to Z-index 40) */}
-              <motion.div
-                initial={{ y: 8, scale: 0.94, zIndex: 10, opacity: 0.95 }}
-                animate={
-                  isAnimatingOpen 
-                    ? { y: -160, scale: 1.02, zIndex: 40, opacity: 1 } 
-                    : { y: 8, scale: 0.94, zIndex: 10, opacity: 0.95 }
-                }
-                transition={{ delay: 0.4, duration: 0.7, ease: "easeOut" }}
-                className="absolute w-[92%] h-[85%] bg-[#FAF9F6] dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100 p-5 rounded-xl shadow-md border border-[#F0EFEA] dark:border-zinc-700/40 flex flex-col justify-between"
-              >
-                <div className="space-y-1.5 text-left">
-                  <div className="h-2 w-12 bg-primary/20 rounded-full" />
-                  <div className="h-4 w-3/4 bg-foreground/10 rounded-md" />
-                  <div className="space-y-1 pt-1">
-                    <div className="h-3 w-full bg-muted/60 rounded-md" />
-                    <div className="h-3 w-5/6 bg-muted/60 rounded-md" />
-                  </div>
-                </div>
-                <div className="flex justify-between items-center text-[10px] uppercase tracking-wider font-extrabold opacity-40">
-                  <span>To: My Love</span>
-                  <span>From: {letter.userId?.name}</span>
-                </div>
-              </motion.div>
-
-              {/* Center Lock Badge overlay (Z-index 35) */}
-              <AnimatePresence>
-                {!isAnimatingOpen && (
-                  <motion.div 
-                    exit={{ scale: 0, opacity: 0 }}
-                    transition={{ duration: 0.3 }}
-                    className="absolute z-35 bg-card/90 backdrop-blur-xs border border-border shadow-md px-4 py-2.5 rounded-full flex items-center gap-2"
-                  >
-                    <span className="text-lg">🔒</span>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
-                      Locked Letter
-                    </span>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              <div className="absolute z-35 bg-card/90 backdrop-blur-xs border border-border shadow-md px-4 py-2.5 rounded-full flex items-center gap-2">
+                <span className="text-lg">🔒</span>
+                <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
+                  Sealed Letter
+                </span>
+              </div>
             </div>
+
+            {letter.userId?.name && <p className="text-xs text-muted-foreground">From {letter.userId.name}</p>}
 
             {/* Lock Details Info */}
             <div className="space-y-4 max-w-sm w-full">
@@ -248,7 +206,7 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
                 </div>
               )}
 
-              {letter.unlockType === "manual" && !isAnimatingOpen && (
+              {letter.unlockType === "manual" && (
                 <div className="space-y-3">
                   <p className="text-xs text-muted-foreground italic handwritten text-sm">
                     This letter requires manual unlock. Ready to break the seal?
@@ -302,8 +260,12 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
 
               {/* Letter Footer */}
               <div className="relative pl-6 sm:pl-10 mt-8 pt-4 border-t border-zinc-200/50 dark:border-zinc-700/50 text-right">
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-extrabold">Written with love by</p>
-                <p className="font-black text-sm text-foreground">{letter.userId?.name}</p>
+                {letter.userId?.name && (
+                  <>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-extrabold">Written with love by</p>
+                    <p className="font-black text-sm text-foreground">{letter.userId.name}</p>
+                  </>
+                )}
               </div>
             </div>
 
@@ -378,7 +340,7 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
 
         {/* Cozy Delete Confirm Dialog */}
         {showDeleteConfirm && (
-          <div className="fixed inset-0 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in-up">
+          <div className="room-dialog fixed inset-0 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in-up">
             <div className="bg-card w-full max-w-sm rounded-2xl border border-border p-6 shadow-xl space-y-4">
               <h3 className="font-extrabold text-foreground text-base">Delete this letter?</h3>
               <p className="text-xs text-muted-foreground">

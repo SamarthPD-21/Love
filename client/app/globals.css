@@ -644,3 +644,30 @@ button:active, a:active {
     opacity: 0.9;
   }
 }
+
+/* Room dialogs: the card scrolls inside the screen, and the page holding it rises above the phone bar. */
+.room-dialog > :last-child {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+main:has(.room-dialog) {
+  z-index: 60;
+}
+
+/* Toasts sit above the phone bar, and above the music player when it is showing. */
+.toast-stack {
+  --toast-gap: calc(80px + env(safe-area-inset-bottom));
+  bottom: var(--toast-gap);
+}
+@media (min-width: 64rem) {
+  .toast-stack {
+    --toast-gap: 1.5rem;
+  }
+}
+body:has([data-player="mini"]) .toast-stack {
+  bottom: max(var(--toast-gap), 156px);
+}
+body:has([data-player="full"]) .toast-stack {
+  bottom: 300px;
+}

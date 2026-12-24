@@ -67,7 +67,7 @@ export default function GamesPage() {
   };
 
   return (
-    <div className="min-h-[calc(100dvh-6rem)] flex flex-col pb-8">
+    <div className="flex flex-col pb-8">
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div>

@@ -14,6 +14,7 @@ export interface IUser extends Document {
     lng: number;
     updatedAt: Date;
   };
+  locationSharing: boolean;
   // Partner-issued password reset code (stored hashed, short-lived)
   resetCodeHash?: string;
   resetCodeExpires?: Date;
@@ -63,6 +64,8 @@ const userSchema = new Schema<IUser>({
     lng: { type: Number },
     updatedAt: { type: Date }
   },
+  // Off until the person turns it on; accounts without the field count as off
+  locationSharing: { type: Boolean, default: false },
   resetCodeHash: { type: String, default: undefined },
   resetCodeExpires: { type: Date, default: undefined },
   resetCodeAttempts: { type: Number, default: 0 },
@@ -86,6 +89,8 @@ userSchema.set("toJSON", {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   transform(_doc: any, ret: any) {
     delete ret.passwordHash;
+    // Only GET /api/location/partner may give out a location
+    delete ret.lastLocation;
     delete ret.resetCodeHash;
     delete ret.resetCodeExpires;
     delete ret.resetCodeAttempts;

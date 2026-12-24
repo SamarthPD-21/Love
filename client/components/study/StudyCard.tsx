@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { doneTasks, openTasks, useStudyLive, useStudyPractice, useStudyToday } from "@/lib/study";
+import { LoadError } from "@/components/ui/States";
 import { card, heading, meta, person } from "./styles";
 
 export function StudyCard() {
@@ -10,7 +11,13 @@ export function StudyCard() {
   const today = useStudyToday();
   const practice = useStudyPractice();
 
-  if ((today.isError && !today.data) || (practice.isError && !practice.data)) return null;
+  if ((today.isError && !today.data) || (practice.isError && !practice.data)) {
+    const retry = () => {
+      void today.refetch();
+      void practice.refetch();
+    };
+    return <LoadError message="Couldn't load Study." onRetry={retry} />;
+  }
 
   if (!today.data || !practice.data) {
     return (

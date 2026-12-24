@@ -3,11 +3,11 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Plus, Loader2 } from "lucide-react";
 import { PageTransition } from "@/components/animations/PageTransition";
 import { Envelope } from "@/components/letters/Envelope";
 import { format } from "date-fns";
+import { LoadError, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
 import type { Letter } from "@/types";
 
@@ -20,10 +20,9 @@ interface PopulatedLetter extends Omit<Letter, "userId"> {
 }
 
 export default function LettersPage() {
-  const router = useRouter();
   const [filter, setFilter] = useState<"all" | "unlocked" | "locked">("all");
 
-  const { data: letters = [], isLoading } = useQuery<PopulatedLetter[]>({
+  const { data: letters = [], isLoading, isLoadingError, isRefetchError, refetch } = useQuery<PopulatedLetter[]>({
     queryKey: ["letters"],
     queryFn: async () => {
       const res = await api.get("/letters");
@@ -38,7 +37,7 @@ export default function LettersPage() {
     if (letter.unlockType === "event" && letter.unlockEvent) {
       return `Unlocks after: ${letter.unlockEvent}`;
     }
-    return "Locked until opened";
+    return "Sealed until you open it";
   };
 
   const filteredLetters = letters.filter((l: PopulatedLetter) => {
@@ -82,17 +81,20 @@ export default function LettersPage() {
                   : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
-              {t} ({letters.filter((l: PopulatedLetter) => t === "all" ? true : t === "unlocked" ? l.isUnlocked : !l.isUnlocked).length})
+              {t} {!isLoadingError && `(${letters.filter((l: PopulatedLetter) => t === "all" ? true : t === "unlocked" ? l.isUnlocked : !l.isUnlocked).length})`}
             </button>
           ))}
         </div>
 
         {/* Letters Grid */}
+        {isRefetchError && <StaleNote onRetry={() => refetch()} />}
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
             <Loader2 className="w-8 h-8 text-primary animate-spin" />
             <p className="text-sm font-medium">Shuffling letters...</p>
           </div>
+        ) : isLoadingError ? (
+          <LoadError message="Couldn't load your letters." onRetry={() => refetch()} />
         ) : filteredLetters.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center glass rounded-2xl border border-border/40 p-8 space-y-3">
             <span className="text-5xl">✉️</span>
@@ -121,7 +123,7 @@ export default function LettersPage() {
                 date={format(new Date(letter.createdAt), "MMMM d, yyyy")}
                 isLocked={!letter.isUnlocked}
                 unlockInfo={getUnlockInfo(letter)}
-                onClick={() => router.push(`/letters/${letter._id}`)}
+                href={`/letters/${letter._id}`}
               />
             ))}
           </div>

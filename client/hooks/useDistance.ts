@@ -1,123 +1,89 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
 
-interface Location {
+interface Point {
   lat: number;
   lng: number;
-  updatedAt?: string | Date;
 }
 
-export function useDistance() {
-  const [myLocation, setMyLocation] = useState<Location | null>(null);
-  const [partnerLocation, setPartnerLocation] = useState<Location | null>(null);
-  const [partnerName, setPartnerName] = useState<string>("Love");
-  const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+interface LocationStatus {
+  sharing: boolean;
+  noPartner: boolean;
+  partnerName: string | null;
+  partnerSharing: boolean;
+  partnerLocation: Point | null;
+}
 
-  // Haversine formula to compute distance in km
-  const getHaversineDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
-    const R = 6371; // Radius of the earth in km
-    const dLat = (lat2 - lat1) * (Math.PI / 180);
-    const dLon = (lon2 - lon1) * (Math.PI / 180);
-    const a =
-      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-      Math.cos(lat1 * (Math.PI / 180)) *
-        Math.cos(lat2 * (Math.PI / 180)) *
-        Math.sin(dLon / 2) *
-        Math.sin(dLon / 2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    const d = R * c; // Distance in km
-    return d;
-  };
+/** Who is sharing, and the partner's position if they are. Asks the browser for nothing. */
+export function useLocationStatus() {
+  return useQuery<LocationStatus>({
+    queryKey: ["location"],
+    queryFn: async () => (await api.get("/location/partner")).data,
+    staleTime: 0,
+    refetchInterval: 30000,
+  });
+}
+
+const DENIED = "Sharing is on, but this device didn't give a location. Check the browser's location permission.";
+
+/** One position, sent once. Call only after sharing has been switched on. */
+export function sendLocation(onProblem: (message: string) => void) {
+  if (!navigator.geolocation) return onProblem("This browser can't share a location.");
+  navigator.geolocation.getCurrentPosition(
+    ({ coords }) => {
+      api
+        .put("/location", { lat: coords.latitude, lng: coords.longitude })
+        .catch(() => onProblem("Couldn't send your location. It will be sent when you next open Home."));
+    },
+    () => onProblem(DENIED)
+  );
+}
+
+// Haversine formula, in km
+function distanceKm(a: Point, b: Point) {
+  const rad = Math.PI / 180;
+  const h =
+    Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 +
+    Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lng - a.lng) * rad) / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+
+/** Watches and sends this device's position, only while the person has sharing on. */
+export function useDistance() {
+  const queryClient = useQueryClient();
+  const status = useLocationStatus();
+  const [mine, setMine] = useState<Point | null>(null);
+  const [denied, setDenied] = useState(false);
+  const sharing = status.data?.sharing === true;
 
   useEffect(() => {
-    if (!navigator.geolocation) {
-      Promise.resolve().then(() => {
-        setError("Geolocation is not supported by your browser");
-        setIsLoading(false);
-      });
-      return;
-    }
-
-    const updateMyLocationOnServer = async (lat: number, lng: number) => {
-      try {
-        await api.put("/location", { lat, lng });
-      } catch (err: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
-        if (err?.response?.status !== 404) {
-          console.error("Failed to update location on server:", err);
-        }
-      }
-    };
-
-    const fetchPartnerLocation = async () => {
-      try {
-        const res = await api.get("/location/partner");
-        if (res.data.success) {
-          if (res.data.partnerName) {
-            setPartnerName(res.data.partnerName);
-          }
-          if (res.data.partnerLocation) {
-            const partLoc = res.data.partnerLocation;
-            setPartnerLocation(partLoc);
-          } else {
-            setPartnerLocation(null);
-          }
-        }
-      } catch (err: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
-        if (err?.response?.status !== 404) {
-          console.error("Failed to fetch partner location:", err);
-        }
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    // Watch current location
+    if (!sharing || !navigator.geolocation) return;
     const watchId = navigator.geolocation.watchPosition(
-      (position) => {
-        const { latitude, longitude } = position.coords;
-        const newLoc = { lat: latitude, lng: longitude, updatedAt: new Date() };
-        setMyLocation(newLoc);
-        updateMyLocationOnServer(latitude, longitude);
+      ({ coords }) => {
+        const point = { lat: coords.latitude, lng: coords.longitude };
+        setMine(point);
+        setDenied(false);
+        api
+          .put("/location", point)
+          .then((res) => {
+            // Switched off somewhere else: stop watching.
+            if (res.data.stored === false) queryClient.invalidateQueries({ queryKey: ["location"] });
+          })
+          .catch((err) => console.error("Failed to update location:", err));
       },
-      (err) => {
-        console.warn("Geolocation permission unavailable:", err?.message || err);
-        setError("Location permission denied or unavailable");
-        setIsLoading(false);
-      },
+      () => setDenied(true),
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }
     );
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [sharing, queryClient]);
 
-    // Initial partner location fetch
-    fetchPartnerLocation();
-
-    // Poll partner location every 30s
-    const fetchInterval = setInterval(fetchPartnerLocation, 30000);
-
-    return () => {
-      if (watchId) navigator.geolocation.clearWatch(watchId);
-      if (fetchInterval) clearInterval(fetchInterval);
-    };
-  }, []);
-
-  // Derive distance from locations
-  const distance = (myLocation && partnerLocation)
-    ? getHaversineDistance(
-        myLocation.lat,
-        myLocation.lng,
-        partnerLocation.lat,
-        partnerLocation.lng
-      )
-    : null;
-
+  const theirs = status.data?.partnerLocation;
   return {
-    distance,
-    myLocation,
-    partnerLocation,
-    partnerName,
-    error,
-    isLoading,
+    ...status,
+    denied,
+    distance: sharing && mine && theirs ? distanceKm(mine, theirs) : null,
   };
 }

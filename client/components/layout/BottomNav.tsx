@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
-import { bottomNavItems } from "@/lib/navigation";
+import { bottomNavItems, isActivePath } from "@/lib/navigation";
 
 interface BottomNavProps {
   onMenuOpen: () => void;
@@ -16,7 +16,7 @@ export function BottomNav({ onMenuOpen }: BottomNavProps) {
   const { playSound } = useSoundEffects();
 
   const isMoreActive = !bottomNavItems.some(
-    (item) => pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href))
+    (item) => isActivePath(pathname, item.href)
   );
 
   return (
@@ -30,8 +30,7 @@ export function BottomNav({ onMenuOpen }: BottomNavProps) {
     >
       <div className="flex items-center justify-around h-[68px] px-1">
         {bottomNavItems.map((item) => {
-          const isActive = pathname === item.href ||
-            (item.href !== "/" && pathname.startsWith(item.href));
+          const isActive = isActivePath(pathname, item.href);
 
           return (
             <Link

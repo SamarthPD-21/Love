@@ -124,7 +124,7 @@ async function getSurpriseForDay(relationshipId: any, dayOffset: number) {
       title: `Memory of the Day: ${m.title}`,
       detail: m.story || "A beautiful memory you shared.",
       media: m.photos?.[0] || "",
-      link: `/memories/${m._id}`,
+      link: `/scrapbook/${m._id}`,
     });
   });
 
@@ -143,7 +143,7 @@ async function getSurpriseForDay(relationshipId: any, dayOffset: number) {
       title: `Voice Whisper: ${vn.title || vn.category}`,
       detail: `A voice note recorded for you (${Math.round(vn.duration)}s).`,
       media: vn.audioUrl,
-      link: `/voice-notes`,
+      link: `/letters?tab=voice-notes`,
     });
   });
 

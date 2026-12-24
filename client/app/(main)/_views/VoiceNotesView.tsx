@@ -9,6 +9,7 @@ import { PageTransition } from "@/components/animations/PageTransition";
 import { AudioRecorder } from "@/components/voice/AudioRecorder";
 import { AudioPlayer } from "@/components/voice/AudioPlayer";
 import { useToastStore } from "@/stores/useToastStore";
+import { LoadError, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
 import type { VoiceNote } from "@/types";
@@ -48,7 +49,7 @@ export default function VoiceNotesPage() {
   const showToast = useToastStore((s) => s.showToast);
 
   // Fetch voice notes
-  const { data: voiceNotes = [], isLoading } = useQuery<PopulatedVoiceNote[]>({
+  const { data: voiceNotes = [], isLoading, isLoadingError, isRefetchError, refetch } = useQuery<PopulatedVoiceNote[]>({
     queryKey: ["voice-notes", selectedCategory],
     queryFn: async () => {
       const params: Record<string, string> = {};
@@ -192,11 +193,14 @@ export default function VoiceNotesPage() {
         </div>
 
         {/* Audio list */}
+        {isRefetchError && <StaleNote onRetry={() => refetch()} />}
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
             <Loader2 className="w-8 h-8 text-primary animate-spin" />
             <p className="text-sm font-medium">Tuning audio frequencies...</p>
           </div>
+        ) : isLoadingError ? (
+          <LoadError message="Couldn't load your voice notes." onRetry={() => refetch()} />
         ) : voiceNotes.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center glass rounded-2xl border border-border/40 p-8 space-y-2">
             <span className="text-5xl">🎙️</span>

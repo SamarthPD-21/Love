@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Settings, Calendar, User, Link2, LogOut, Loader2, Copy, Check, Heart } from "lucide-react";
+import { LoadError, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useToastStore } from "@/stores/useToastStore";
@@ -30,9 +31,12 @@ export default function SettingsPage() {
   const [errorProfile, setErrorProfile] = useState("");
   const [errorAnniversary, setErrorAnniversary] = useState("");
 
+  const load = useLoadStatus();
+
   const fetchDetails = async () => {
     try {
       const response = await api.get("/users/me");
+      load.ok();
       if (response.data.user) {
         const u = response.data.user;
         setProfileName(u.name || "");
@@ -53,6 +57,7 @@ export default function SettingsPage() {
       }
     } catch (err) {
       console.error("Failed to load settings details:", err);
+      load.fail();
     } finally {
       setLoading(false);
     }
@@ -160,6 +165,8 @@ export default function SettingsPage() {
         <div className="flex-1 flex items-center justify-center">
           <Loader2 className="w-8 h-8 text-primary animate-spin" />
         </div>
+      ) : load.isLoadingError ? (
+        <LoadError message="Couldn't load your settings." onRetry={() => { setLoading(true); fetchDetails(); }} />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start max-w-5xl w-full">
           {/* Column 1: Profile settings */}

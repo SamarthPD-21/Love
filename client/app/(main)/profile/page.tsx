@@ -8,17 +8,17 @@ import {
   User,
   Mail,
   Calendar,
-  MapPin,
   Sparkles,
   Loader2,
   Edit3,
   Save,
   X,
-  Compass,
   CloudSun,
   Check,
 } from "lucide-react";
 import { format } from "date-fns";
+import { LoadError, StaleNote } from "@/components/ui/States";
+import { LocationSharing } from "@/components/profile/LocationSharing";
 import api from "@/lib/api";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useToastStore } from "@/stores/useToastStore";
@@ -45,14 +45,11 @@ export default function ProfilePage() {
   const [editName, setEditName] = useState("");
   const [editAvatar, setEditAvatar] = useState<string[]>([]);
   const [hearts, setHearts] = useState<HeartParticle[]>([]);
-  const [locationSharing, setLocationSharing] = useState(false);
-  const [locationError, setLocationError] = useState("");
-  const [updatingLocation, setUpdatingLocation] = useState(false);
   const [anniversaryDate, setAnniversaryDate] = useState("");
   const [isSavingAnniversary, setIsSavingAnniversary] = useState(false);
 
   // Fetch current user (me) populated with partner and relationship info
-  const { data: profileData, isLoading: profileLoading } = useQuery({
+  const { data: profileData, isLoading: profileLoading, isRefetchError: profileStale, refetch: refetchProfile } = useQuery({
     queryKey: ["user-me"],
     queryFn: async () => {
       const res = await api.get("/users/me");
@@ -61,7 +58,7 @@ export default function ProfilePage() {
   });
 
   // Fetch hugs count
-  const { data: hugsData, isLoading: hugsLoading } = useQuery({
+  const { data: hugsData, isLoading: hugsLoading, refetch: refetchHugs } = useQuery({
     queryKey: ["hugs"],
     queryFn: async () => {
       const res = await api.get("/users/hugs");
@@ -148,43 +145,6 @@ export default function ProfilePage() {
     },
   });
 
-  // Location Refresh Trigger
-  const handleRefreshLocation = () => {
-    if (!navigator.geolocation) {
-      setLocationError("Geolocation is not supported by your browser");
-      showToast("Geolocation is not supported by your browser", "error");
-      return;
-    }
-
-    setUpdatingLocation(true);
-    setLocationError("");
-
-    navigator.geolocation.getCurrentPosition(
-      async (position) => {
-        const { latitude, longitude } = position.coords;
-        try {
-          await api.put("/location", { lat: latitude, lng: longitude });
-          queryClient.invalidateQueries({ queryKey: ["user-me"] });
-          setLocationSharing(true);
-          playSound("tap");
-          showToast("GPS coordinates refreshed and synchronized!", "success");
-        } catch (err: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
-          const errMsg = err.response?.data?.error || "Failed to update location";
-          setLocationError(errMsg);
-          showToast(errMsg, "error");
-        } finally {
-          setUpdatingLocation(false);
-        }
-      },
-      (err) => {
-        const errMsg = "Permission denied or location unavailable";
-        setLocationError(errMsg);
-        showToast(errMsg, "error");
-        setUpdatingLocation(false);
-      }
-    );
-  };
-
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editName.trim()) return;
@@ -251,7 +211,11 @@ export default function ProfilePage() {
     );
   }
 
-  const partner = profileData?.partnerId;
+  if (!profileData) {
+    return <LoadError message="Couldn't load your profile." onRetry={() => refetchProfile()} />;
+  }
+
+  const partner = profileData.partnerId;
   const relationship = profileData?.relationshipId;
   const relationshipStart = relationship?.startDate || profileData?.createdAt;
   const togetherDays = relationshipStart ? daysBetween(new Date(relationshipStart), new Date()) : 0;
@@ -270,6 +234,8 @@ export default function ProfilePage() {
             Customize how your partner sees you, exchange virtual hugs, and update your anniversary settings.
           </p>
         </div>
+
+        {profileStale && <StaleNote onRetry={() => refetchProfile()} />}
 
         {/* Twin Profile Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-10">
@@ -381,42 +347,13 @@ export default function ProfilePage() {
                         <span>Joined Space: {format(new Date(profileData.createdAt), "MMMM d, yyyy")}</span>
                       </div>
                       
-                      {profileData.lastLocation?.updatedAt && (
-                        <div className="flex items-center justify-center sm:justify-start gap-1.5 text-xs text-muted-foreground">
-                          <MapPin className="w-3.5 h-3.5 text-primary shrink-0" />
-                          <span className="truncate max-w-[220px]">
-                            Last active coords: {profileData.lastLocation.lat.toFixed(3)}, {profileData.lastLocation.lng.toFixed(3)}
-                          </span>
-                        </div>
-                      )}
                     </div>
                   </div>
                 </div>
               )}
             </div>
 
-            {/* Geolocation Refresh panel */}
-            <div className="mt-8 pt-4 border-t border-border/40 flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="text-center sm:text-left">
-                <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">GPS Location Sharing</span>
-                <p className="text-xs text-muted-foreground mt-0.5">Let your partner see how far apart you are.</p>
-              </div>
-              <button
-                onClick={handleRefreshLocation}
-                disabled={updatingLocation}
-                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-muted/60 dark:bg-muted/40 hover:bg-muted/80 border border-border/80 hover:border-primary/30 transition-all font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-              >
-                {updatingLocation ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <Compass className="w-3.5 h-3.5 text-primary" />
-                )}
-                Sync Coordinates
-              </button>
-            </div>
-            {locationError && (
-              <p className="text-xs text-destructive mt-2 text-center sm:text-left">{locationError}</p>
-            )}
+            <LocationSharing />
           </motion.div>
 
           {/* Partner Profile Card */}
@@ -470,18 +407,6 @@ export default function ProfilePage() {
                         <span>Joined Space: {format(new Date(partner.createdAt), "MMMM d, yyyy")}</span>
                       </div>
                       
-                      {partner.lastLocation?.updatedAt ? (
-                        <div className="flex items-center justify-center sm:justify-start gap-1.5 text-xs text-muted-foreground">
-                          <MapPin className="w-3.5 h-3.5 text-secondary shrink-0" />
-                          <span className="truncate max-w-[220px]">
-                            Last sync: {format(new Date(partner.lastLocation.updatedAt), "MMM d, h:mm a")}
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="flex items-center justify-center sm:justify-start gap-1.5 text-xs text-muted-foreground italic">
-                          <Compass className="w-3.5 h-3.5 shrink-0" /> No location sharing active
-                        </div>
-                      )}
                     </div>
                   </div>
                 </div>
@@ -557,6 +482,10 @@ export default function ProfilePage() {
           {hugsLoading ? (
             <div className="flex justify-center py-6">
               <Loader2 className="w-6 h-6 text-primary animate-spin" />
+            </div>
+          ) : !hugsData ? (
+            <div className="mb-6 flex justify-center">
+              <LoadError bare message="Couldn't load your hug counts." onRetry={() => refetchHugs()} />
             </div>
           ) : (
             <div className="grid grid-cols-2 max-w-xs mx-auto gap-4 mb-6">

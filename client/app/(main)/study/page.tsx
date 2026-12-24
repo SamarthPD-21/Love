@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Loading } from "@/components/study/States";
+import { Loading } from "@/components/ui/States";
 import { StudyRoom } from "@/components/study/StudyRoom";
 
 export default function StudyPage() {

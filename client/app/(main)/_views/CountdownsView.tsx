@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Timer, Plus, Trash2, Calendar, Clock, Loader2, X, Heart } from "lucide-react";
+import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { useCountdown } from "@/hooks/useCountdown";
 import { format } from "date-fns";
@@ -28,13 +29,17 @@ export default function CountdownsPage() {
   const [coverImage, setCoverImage] = useState("");
   const [creating, setCreating] = useState(false);
 
+  const load = useLoadStatus();
+
   const fetchCountdowns = async () => {
     try {
       const response = await api.get("/countdowns");
+      load.ok();
       if (response.data.success) {
         setCountdowns(response.data.data);
       }
     } catch (err: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
+      load.fail();
       console.error("Failed to fetch countdowns:", err);
     } finally {
       setLoading(false);
@@ -85,7 +90,7 @@ export default function CountdownsPage() {
   };
 
   return (
-    <div className="min-h-[calc(100dvh-6rem)] flex flex-col pb-8">
+    <div className="flex flex-col pb-8">
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
@@ -105,10 +110,13 @@ export default function CountdownsPage() {
       </div>
 
       {/* Content Grid */}
+      {load.isRefetchError && <div className="mb-4"><StaleNote onRetry={() => fetchCountdowns()} /></div>}
       {loading ? (
         <div className="flex-1 flex items-center justify-center">
           <Loader2 className="w-8 h-8 text-primary animate-spin" />
         </div>
+      ) : load.isLoadingError ? (
+        <LoadError message="Couldn't load your countdowns." onRetry={() => { setLoading(true); fetchCountdowns(); }} />
       ) : countdowns.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center p-8 bg-card/50 border border-border/50 rounded-3xl backdrop-blur-sm text-center">
           <Clock className="w-12 h-12 text-muted-foreground/30 mb-3 animate-float" />
@@ -128,7 +136,7 @@ export default function CountdownsPage() {
       {/* Creation Modal */}
       <AnimatePresence>
         {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="room-dialog fixed inset-0 z-50 flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}

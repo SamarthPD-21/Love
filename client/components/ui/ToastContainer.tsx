@@ -9,7 +9,7 @@ export function ToastContainer() {
   const { toasts, dismissToast } = useToastStore();
 
   return (
-    <div className="fixed bottom-6 right-6 z-[9999] flex flex-col gap-3 pointer-events-none max-w-sm w-full px-4 sm:px-0">
+    <div className="toast-stack fixed right-0 sm:right-6 z-[9999] flex flex-col gap-3 pointer-events-none max-w-sm w-full px-4 sm:px-0">
       <AnimatePresence>
         {toasts.map((toast) => (
           <ToastCard

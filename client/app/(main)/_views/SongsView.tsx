@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Music, Plus, Trash2, ExternalLink, Loader2, X, Play, Heart, Search, Sparkles, Globe, Link, Info } from "lucide-react";
+import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -99,13 +100,17 @@ export default function SongsPage() {
     }
   };
 
+  const load = useLoadStatus();
+
   const fetchSongs = async () => {
     try {
       const response = await api.get("/songs");
+      load.ok();
       if (response.data.success) {
         setSongs(response.data.data);
       }
     } catch (err) {
+      load.fail();
       console.error("Failed to load songs:", err);
     } finally {
       setLoading(false);
@@ -216,7 +221,7 @@ export default function SongsPage() {
   };
 
   return (
-    <div className="min-h-[calc(100dvh-6rem)] flex flex-col pb-8">
+    <div className="flex flex-col pb-8">
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
@@ -246,10 +251,13 @@ export default function SongsPage() {
       </div>
 
       {/* Content Grid */}
+      {load.isRefetchError && <div className="mb-4"><StaleNote onRetry={() => fetchSongs()} /></div>}
       {loading ? (
         <div className="flex-1 flex items-center justify-center">
           <Loader2 className="w-8 h-8 text-primary animate-spin" />
         </div>
+      ) : load.isLoadingError ? (
+        <LoadError message="Couldn't load your playlist." onRetry={() => { setLoading(true); fetchSongs(); }} />
       ) : songs.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center p-8 bg-card/50 border border-border/50 rounded-3xl backdrop-blur-sm text-center">
           <Music className="w-12 h-12 text-muted-foreground/30 mb-3 animate-float" />
@@ -436,7 +444,7 @@ export default function SongsPage() {
       {/* Creation Modal */}
       <AnimatePresence>
         {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="room-dialog fixed inset-0 z-50 flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}

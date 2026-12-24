@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { LoadError, useLoadStatus } from "@/components/ui/States";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -640,15 +641,19 @@ export default function CinemaPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState<"watchlist" | "watched">("watchlist");
 
+  const lobbyLoad = useLoadStatus();
+
   const fetchLobbyMovies = async () => {
     try {
       setLoadingMovies(true);
       const res = await api.get("/movies");
       if (res.data.success) {
         setMovies(res.data.data || []);
+        lobbyLoad.ok();
       }
     } catch (err) {
       console.error("Failed to fetch lobby movies:", err);
+      lobbyLoad.fail();
     } finally {
       setLoadingMovies(false);
     }
@@ -1708,6 +1713,8 @@ export default function CinemaPage() {
                 <Loader2 className="w-8 h-8 text-[#E8587A] animate-spin mb-4" />
                 <span className="text-xs text-zinc-600 font-bold uppercase tracking-widest">Scanning Lobby database...</span>
               </div>
+            ) : lobbyLoad.isLoadingError ? (
+              <LoadError message="Couldn't load your movies." onRetry={() => fetchLobbyMovies()} />
             ) : (
               (() => {
                 const filtered = movies.filter((movie) => {

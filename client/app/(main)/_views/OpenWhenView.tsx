@@ -8,6 +8,7 @@ import { motion } from "framer-motion";
 import { PageTransition } from "@/components/animations/PageTransition";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { useToastStore } from "@/stores/useToastStore";
+import { LoadError, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
 import type { OpenWhenLetter } from "@/types";
 
@@ -49,7 +50,7 @@ export default function OpenWhenPage() {
   const [customBg, setCustomBg] = useState("peach");
 
   // Fetch letters to aggregate counts
-  const { data: letters = [], isLoading } = useQuery<OpenWhenLetter[]>({
+  const { data: letters = [], isLoading, isLoadingError, isRefetchError, refetch } = useQuery<OpenWhenLetter[]>({
     queryKey: ["open-when"],
     queryFn: async () => {
       const res = await api.get("/open-when");
@@ -115,11 +116,14 @@ export default function OpenWhenPage() {
         </div>
 
         {/* Categories Grid */}
+        {isRefetchError && <StaleNote onRetry={() => refetch()} />}
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
             <Loader2 className="w-8 h-8 text-primary animate-spin" />
             <p className="text-sm font-medium">Sorting medicine cabinets...</p>
           </div>
+        ) : isLoadingError ? (
+          <LoadError message="Couldn't load your Open When letters." onRetry={() => refetch()} />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {categories.map((cat) => {
@@ -156,7 +160,7 @@ export default function OpenWhenPage() {
 
         {/* Compose Modal */}
         {showModal && (
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in-up">
+          <div className="room-dialog fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in-up">
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}

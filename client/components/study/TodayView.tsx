@@ -4,7 +4,7 @@ import { errorText, useStudyToday } from "@/lib/study";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { MyList } from "./MyList";
 import { PartnerList } from "./PartnerList";
-import { LoadError, Loading, StaleNote } from "./States";
+import { LoadError, Loading, StaleNote } from "@/components/ui/States";
 import { formatDay, meta } from "./styles";
 
 export function TodayView() {

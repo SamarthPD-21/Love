@@ -18,6 +18,7 @@ import {
   Mic,
 } from "lucide-react";
 import { format } from "date-fns";
+import { LoadError, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
 import { useToastStore } from "@/stores/useToastStore";
 import { PageTransition } from "@/components/animations/PageTransition";
@@ -78,7 +79,7 @@ export default function CategoryCabinetPage() {
   const [selectedLetter, setSelectedLetter] = useState<PopulatedOpenWhenLetter | null>(null);
 
   // Fetch letters for this specific category
-  const { data: letters = [], isLoading } = useQuery<PopulatedOpenWhenLetter[]>({
+  const { data: letters = [], isLoading, isLoadingError, isRefetchError, refetch } = useQuery<PopulatedOpenWhenLetter[]>({
     queryKey: ["open-when-category", categoryName],
     queryFn: async () => {
       const res = await api.get(`/open-when/category/${encodeURIComponent(categoryName)}`);
@@ -128,11 +129,14 @@ export default function CategoryCabinetPage() {
         </div>
 
         {/* Letters list */}
+        {isRefetchError && <StaleNote onRetry={() => refetch()} />}
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
             <Loader2 className="w-8 h-8 text-primary animate-spin" />
             <p className="text-sm font-medium">Opening cabinet drawer...</p>
           </div>
+        ) : isLoadingError ? (
+          <LoadError message="Couldn't open this drawer." onRetry={() => refetch()} />
         ) : letters.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center glass rounded-2xl border border-border/40 p-8 space-y-2">
             <span className="text-5xl">📭</span>
@@ -199,7 +203,7 @@ export default function CategoryCabinetPage() {
         {/* Selected Letter Lightbox (Modal) */}
         <AnimatePresence>
           {selectedLetter && (
-            <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+            <div className="room-dialog fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
               <motion.div
                 layoutId={selectedLetter._id}
                 className={cn(

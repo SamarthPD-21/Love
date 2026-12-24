@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, MapPin, Calendar, Tag, Image as ImageIcon, Heart, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { format } from "date-fns";
+import { LoadError } from "@/components/ui/States";
 import api from "@/lib/api";
 
 export default function MemoryDetailPage() {
@@ -14,7 +15,7 @@ export default function MemoryDetailPage() {
   const id = params.id as string;
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState(0);
 
-  const { data: memory, isLoading, isError } = useQuery({
+  const { data: memory, isLoading, error, isLoadingError, refetch } = useQuery({
     queryKey: ["memory", id],
     queryFn: async () => {
       const res = await api.get(`/memories/${id}`);
@@ -32,7 +33,12 @@ export default function MemoryDetailPage() {
     );
   }
 
-  if (isError || !memory) {
+  const missing = (error as { response?: { status?: number } } | null)?.response?.status === 404;
+  if (isLoadingError && !missing) {
+    return <LoadError message="Couldn't load this memory." onRetry={() => refetch()} />;
+  }
+
+  if (missing || !memory) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] text-center space-y-4">
         <span className="text-5xl">💔</span>

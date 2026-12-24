@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
@@ -15,7 +15,9 @@ import api from "@/lib/api";
 import { format, formatDistanceToNow } from "date-fns";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { useDistance } from "@/hooks/useDistance";
-import { useNotifications } from "@/hooks/useNotifications";
+import { useMarkOneRead, useNotifications } from "@/hooks/useNotifications";
+import { getNotificationHref } from "@/lib/notificationHref";
+import { LoadError } from "@/components/ui/States";
 import { StudyCard } from "@/components/study/StudyCard";
 import type { AppNotification, Countdown } from "@/types";
 
@@ -38,7 +40,8 @@ export default function HomePage() {
   const { user } = useAuthStore();
   const { timeOfDay, subGreeting } = useTimeOfDay();
   const { playSound } = useSoundEffects();
-  const { distance, isLoading: distanceLoading } = useDistance();
+  const location = useDistance();
+  const markRead = useMarkOneRead();
   const celebrate = useCelebration();
 
   // Fetch recent notifications for the activity strip
@@ -68,7 +71,7 @@ export default function HomePage() {
   };
 
   // 1. Dynamic Relationship Start Date (fetched from populated profile)
-  const { data: profile } = useQuery({
+  const { data: profile, isLoadingError: profileFailed, refetch: refetchProfile } = useQuery({
     queryKey: ["user-me"],
     queryFn: async () => {
       const res = await api.get("/users/me");
@@ -84,7 +87,7 @@ export default function HomePage() {
   const togetherDays = daysBetween(new Date(relationshipStart), new Date());
 
   // 2. Fetch Countdowns to find the nearest upcoming target date
-  const { data: countdowns = [] } = useQuery({
+  const { data: countdowns = [], isLoadingError: countdownsFailed, refetch: refetchCountdowns } = useQuery({
     queryKey: ["countdowns"],
     queryFn: async () => {
       const res = await api.get("/countdowns");
@@ -119,7 +122,7 @@ export default function HomePage() {
   });
 
   // 4. Fetch Daily Surprise
-  const { data: surpriseResponse } = useQuery({
+  const { data: surpriseResponse, isLoadingError: surpriseFailed, refetch: refetchSurprise } = useQuery({
     queryKey: ["daily-surprise"],
     queryFn: async () => {
       const res = await api.get("/daily/surprise");
@@ -128,7 +131,7 @@ export default function HomePage() {
   });
 
   // 5. Fetch Memories (for Memory of the Day)
-  const { data: memories = [], isLoading: memoriesLoading } = useQuery({
+  const { data: memories = [], isLoading: memoriesLoading, isLoadingError: memoriesFailed, refetch: refetchMemories } = useQuery({
     queryKey: ["memories-dashboard"],
     queryFn: async () => {
       const res = await api.get("/memories");
@@ -139,10 +142,12 @@ export default function HomePage() {
   const memoryOfTheDay = memories[0] ?? null;
 
   // Weather fetch using Geolocation + Open-Meteo API
-  useEffect(() => {
+  // Asks for a location only after "Show my weather"; the choice is kept on this device.
+  const loadWeather = useCallback(() => {
     if (!navigator.geolocation) return;
 
-    Promise.resolve().then(() => setWeatherLoading(true));
+    localStorage.setItem("show-weather", "true");
+    setWeatherLoading(true);
     navigator.geolocation.getCurrentPosition(
       async (position) => {
         const { latitude, longitude } = position.coords;
@@ -180,6 +185,10 @@ export default function HomePage() {
       }
     );
   }, []);
+
+  useEffect(() => {
+    if (localStorage.getItem("show-weather") === "true") Promise.resolve().then(loadWeather);
+  }, [loadWeather]);
 
   const bgClass = cn({
     "bg-time-morning": timeOfDay === "morning",
@@ -276,9 +285,12 @@ export default function HomePage() {
             </div>
             <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-none">
               {recentNotifs.slice(0, 5).map((notif: AppNotification) => (
-                <motion.div
+                <Link
                   key={notif._id}
-                  whileHover={{ scale: 1.03, y: -2 }}
+                  href={getNotificationHref(notif)}
+                  onClick={() => {
+                    if (!notif.isRead) markRead.mutate(notif._id);
+                  }}
                   className={cn(
                     "flex-shrink-0 flex items-center gap-2 px-3 py-2 rounded-xl border",
                     "bg-card/60 dark:bg-card/60 border-border/50 shadow-sm",
@@ -295,7 +307,7 @@ export default function HomePage() {
                   <span className="text-[9px] text-muted-foreground whitespace-nowrap">
                     {formatDistanceToNow(new Date(notif.createdAt), { addSuffix: false })}
                   </span>
-                </motion.div>
+                </Link>
               ))}
             </div>
           </motion.div>
@@ -344,6 +356,9 @@ export default function HomePage() {
           animate="show"
         >
           {/* Together Counter */}
+          {profileFailed ? (
+            <LoadError message="Couldn't load your journey." onRetry={() => refetchProfile()} />
+          ) : (
           <motion.div variants={item} className="card-cozy p-6 flex flex-col justify-between">
             <div className="flex items-center justify-between">
               <div>
@@ -421,6 +436,7 @@ export default function HomePage() {
               )}
             </div>
           </motion.div>
+          )}
 
           {/* Dynamic Next Countdown Card */}
           <motion.div variants={item} className="card-cozy p-6 flex flex-col justify-between">
@@ -442,7 +458,9 @@ export default function HomePage() {
               )}
             </div>
             
-            {nearestCountdown ? (
+            {countdownsFailed ? (
+              <LoadError bare message="Couldn't load countdowns." onRetry={() => refetchCountdowns()} />
+            ) : nearestCountdown ? (
               countdownTimer.isExpired ? (
                 <p className="text-xl font-bold text-success animate-bounce">It&apos;s time! 🎉</p>
               ) : (
@@ -482,37 +500,50 @@ export default function HomePage() {
               </Link>
             </div>
             
-            {distanceLoading ? (
+            {location.isLoadingError ? (
+              <LoadError bare message="Couldn't load your distance." onRetry={() => location.refetch()} />
+            ) : !location.data ? (
               <div className="flex items-center justify-center h-14">
                 <Loader2 className="w-5 h-5 text-primary animate-spin" />
               </div>
-            ) : distance !== null ? (
-              <div className="flex flex-col justify-center h-14">
+            ) : location.distance !== null ? (
+              <div className="flex flex-col justify-center min-h-14">
                 <div className="flex items-baseline gap-1.5">
-                  <p className="text-3xl font-black text-foreground tabular-nums">
-                    {distance.toFixed(1)}
-                  </p>
+                  <p className="text-3xl font-black text-foreground tabular-nums">{location.distance.toFixed(1)}</p>
                   <span className="text-xs font-bold text-muted-foreground">km apart</span>
                 </div>
-                <p className="text-[10px] text-primary font-bold mt-1 animate-pulse-soft">
-                  Just a heartbeat away ❤️
-                </p>
+                <p className="text-[10px] text-primary font-bold mt-1">Just a heartbeat away ❤️</p>
               </div>
             ) : (
-              <div className="flex flex-col justify-center h-14">
-                <p className="text-xs text-muted-foreground italic">Distance unavailable</p>
-                <Link
-                  href="/profile"
-                  onClick={() => playSound("tap")}
-                  className="text-[10px] text-primary font-bold hover:underline mt-1"
-                >
-                  Enable location sharing 📍
-                </Link>
+              <div className="flex flex-col justify-center min-h-14">
+                <p className="text-xs text-muted-foreground italic">
+                  {!location.data.sharing
+                    ? "Your location sharing is off."
+                    : location.data.noPartner
+                      ? "No partner connected yet."
+                      : !location.data.partnerSharing
+                        ? `${location.data.partnerName} has location sharing off.`
+                        : location.denied
+                          ? "This device didn't give a location."
+                          : "Waiting for both locations."}
+                </p>
+                {!location.data.sharing && (
+                  <Link
+                    href="/profile#location"
+                    onClick={() => playSound("tap")}
+                    className="text-[10px] text-primary font-bold hover:underline mt-1"
+                  >
+                    Turn it on in Profile 📍
+                  </Link>
+                )}
               </div>
             )}
           </motion.div>
 
           {/* Today's Surprise (Collapsible Reveal Animation) */}
+          {surpriseFailed ? (
+            <LoadError message="Couldn't load today's surprise." onRetry={() => refetchSurprise()} />
+          ) : (
           <motion.div
             variants={item}
             className="card-cozy p-6 cursor-pointer group flex flex-col justify-between"
@@ -573,6 +604,7 @@ export default function HomePage() {
               )}
             </AnimatePresence>
           </motion.div>
+          )}
 
           {/* Memory of the Day */}
           <motion.div variants={item} className="card-cozy p-6 cursor-pointer group flex flex-col justify-between">
@@ -580,9 +612,11 @@ export default function HomePage() {
               <div className="flex items-center justify-center h-full min-h-14">
                 <Loader2 className="w-5 h-5 text-primary animate-spin" />
               </div>
+            ) : memoriesFailed ? (
+              <LoadError bare message="Couldn't load your memories." onRetry={() => refetchMemories()} />
             ) : memoryOfTheDay ? (
               <Link
-                href={`/scrapbook?id=${memoryOfTheDay._id}`}
+                href={`/scrapbook/${memoryOfTheDay._id}`}
                 onClick={() => playSound("tap")}
                 className="flex flex-col h-full justify-between"
               >
@@ -648,9 +682,16 @@ export default function HomePage() {
                 <span className="text-4xl filter drop-shadow-sm animate-float">{weather.emoji}</span>
               </div>
             ) : (
-              <p className="flex items-center h-14 text-xs text-muted-foreground italic">
-                Weather needs your location
-              </p>
+              <button
+                type="button"
+                onClick={loadWeather}
+                className="h-14 self-start text-xs font-bold text-primary hover:underline cursor-pointer text-left"
+              >
+                Show my weather
+                <span className="block text-[10px] font-normal text-muted-foreground">
+                  Uses your location on this device only for the forecast.
+                </span>
+              </button>
             )}
             <p className="text-[10px] text-muted-foreground mt-3 handwritten text-sm">
               We&apos;re under the same sky ✨

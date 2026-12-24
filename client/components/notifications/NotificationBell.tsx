@@ -15,61 +15,8 @@ import {
 } from "@/hooks/useNotifications";
 import { useCelebration } from "@/stores/useCelebrationStore";
 import { FloatingReaction } from "@/components/animations/FloatingReaction";
+import { getNotificationHref } from "@/lib/notificationHref";
 import type { AppNotification } from "@/types";
-
-/* ── Deep-link maps (shared across both bell and activity card) ── */
-
-const TYPE_HREF: Record<string, string> = {
-  letter_created:    "/letters",
-  letter_deleted:    "/letters",
-  letter_unlocked:   "/letters",
-  memory_created:    "/scrapbook",
-  memory_deleted:    "/scrapbook",
-  memory_commented:  "/scrapbook",
-  voice_created:     "/letters?tab=voice-notes",
-  jar_note_created:  "/scrapbook?tab=jar",
-  hug_sent:          "/comfort",
-  countdown_created: "/dreams?tab=countdowns",
-  gratitude_added:   "/comfort?tab=gratitude",
-  milestone_added:   "/scrapbook?tab=milestones",
-  song_added:        "/lounge",
-  map_pin_added:     "/dreams?tab=map",
-  profile_updated:   "/profile",
-};
-
-const ENTITY_HREF: Record<string, string> = {
-  Letter:       "/letters",
-  Memory:       "/scrapbook",
-  VoiceNote:    "/letters?tab=voice-notes",
-  MemoryJarNote: "/scrapbook?tab=jar",
-  Relationship: "/profile",
-  Countdown:    "/dreams?tab=countdowns",
-  Milestone:    "/scrapbook?tab=milestones",
-  Gratitude:    "/comfort?tab=gratitude",
-  Song:         "/lounge",
-  MapPin:       "/dreams?tab=map",
-  User:         "/comfort",
-};
-
-export function getNotificationHref(notif: AppNotification): string {
-  const typeBase = TYPE_HREF[notif.type];
-  if (typeBase) {
-    if (notif.entityId) {
-      if (notif.entityType === "Letter") return `/letters/${notif.entityId}`;
-      if (notif.entityType === "Memory") return `/scrapbook/${notif.entityId}`;
-    }
-    return typeBase;
-  }
-  if (notif.entityType && ENTITY_HREF[notif.entityType]) {
-    const base = ENTITY_HREF[notif.entityType];
-    if (notif.entityId) {
-      if (notif.entityType === "Letter") return `/letters/${notif.entityId}`;
-      if (notif.entityType === "Memory") return `/scrapbook/${notif.entityId}`;
-    }
-    return base;
-  }
-  return "/";
-}
 
 /* ── Shared notification list panel ── */
 
@@ -219,7 +166,7 @@ export function NotificationPanel({ open, onClose, variant = "mobile-header", tr
           exit={{ opacity: 0, y: -8, scale: 0.95 }}
           transition={{ type: "spring", stiffness: 350, damping: 25 }}
           className={cn(
-            "max-h-[65vh] bg-card/95 backdrop-blur-xl border border-border rounded-2xl shadow-xl z-[100] flex flex-col overflow-hidden",
+            "max-h-[65vh] bg-card border border-border rounded-2xl shadow-xl z-[100] flex flex-col overflow-hidden",
             variant === "mobile-header"
               ? "absolute top-full right-0 mt-2 w-[340px] sm:w-[400px]"
               : "absolute top-full left-0 right-0 mt-2",

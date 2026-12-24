@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Target, Plus, Trash2, Calendar, CheckSquare, Square, Loader2, X } from "lucide-react";
+import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -32,13 +33,17 @@ export default function DreamsPage() {
   const [targetDate, setTargetDate] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  const load = useLoadStatus();
+
   const fetchDreams = async () => {
     try {
       const response = await api.get("/dreams");
+      load.ok();
       if (response.data.success) {
         setDreams(response.data.data);
       }
     } catch (err) {
+      load.fail();
       console.error("Failed to load dreams:", err);
     } finally {
       setLoading(false);
@@ -115,7 +120,7 @@ export default function DreamsPage() {
   );
 
   return (
-    <div className="min-h-[calc(100dvh-6rem)] flex flex-col pb-8">
+    <div className="flex flex-col pb-8">
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
@@ -141,7 +146,7 @@ export default function DreamsPage() {
             <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
               Bucket List Completed
             </span>
-            <span className="text-sm font-bold text-primary">{progressPercent}% ({completedCount}/{totalCount})</span>
+            <span className="text-sm font-bold text-primary">{load.isLoadingError ? "—" : `${progressPercent}% (${completedCount}/${totalCount})`}</span>
           </div>
           <div className="w-full h-3 bg-muted border border-border/50 rounded-full overflow-hidden">
             <motion.div
@@ -173,16 +178,19 @@ export default function DreamsPage() {
       </div>
 
       {/* Content grid list */}
+      {load.isRefetchError && <div className="mb-4"><StaleNote onRetry={() => fetchDreams()} /></div>}
       {loading ? (
         <div className="flex-1 flex items-center justify-center">
           <Loader2 className="w-8 h-8 text-primary animate-spin" />
         </div>
+      ) : load.isLoadingError ? (
+        <LoadError message="Couldn't load your dreams." onRetry={() => { setLoading(true); fetchDreams(); }} />
       ) : filteredDreams.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center p-8 bg-card/50 border border-border/50 rounded-3xl backdrop-blur-sm text-center">
           <Target className="w-12 h-12 text-muted-foreground/30 mb-3 animate-float" />
           <h3 className="text-lg font-bold text-foreground">No dreams found</h3>
           <p className="text-sm text-muted-foreground mt-1 max-w-xs mx-auto">
-            Try creating a dream under the &ldquo;{activeFilter}&rdquo; category!
+            {activeFilter === "all" ? "Add the first goal you want to reach together." : `Nothing under ${activeFilter} yet.`}
           </p>
         </div>
       ) : (
@@ -253,7 +261,7 @@ export default function DreamsPage() {
       {/* Creation Modal */}
       <AnimatePresence>
         {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="room-dialog fixed inset-0 z-50 flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}

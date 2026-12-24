@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Flower2, Plus, Trash2, Heart, Loader2 } from "lucide-react";
+import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { cn } from "@/lib/utils";
@@ -27,13 +28,17 @@ export default function GratitudePage() {
   const [content, setContent] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  const load = useLoadStatus();
+
   const fetchItems = async () => {
     try {
       const response = await api.get("/gratitude");
+      load.ok();
       if (response.data.success) {
         setItems(response.data.data);
       }
     } catch (err) {
+      load.fail();
       console.error("Failed to load gratitude items:", err);
     } finally {
       setLoading(false);
@@ -86,7 +91,7 @@ export default function GratitudePage() {
   };
 
   return (
-    <div className="min-h-[calc(100dvh-6rem)] flex flex-col pb-8">
+    <div className="flex flex-col pb-8">
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-foreground flex items-center gap-2">
@@ -135,10 +140,13 @@ export default function GratitudePage() {
             Shared board
           </h3>
 
+          {load.isRefetchError && <div className="mb-4"><StaleNote onRetry={() => fetchItems()} /></div>}
           {loading ? (
             <div className="flex justify-center py-12">
               <Loader2 className="w-8 h-8 text-primary animate-spin" />
             </div>
+          ) : load.isLoadingError ? (
+            <LoadError message="Couldn't load the gratitude board." onRetry={() => { setLoading(true); fetchItems(); }} />
           ) : items.length === 0 ? (
             <div className="p-8 rounded-3xl border border-border/50 bg-card/50 text-center">
               <Flower2 className="w-10 h-10 text-muted-foreground/30 mx-auto mb-2 animate-float" />
