@@ -17,8 +17,13 @@ export function Fields({ saving, className = "", children }: { saving: boolean; 
     was.current = saving;
   }, [saving]);
   return (
-    <fieldset disabled={saving} className={`min-w-0 ${className}`} onFocus={(e) => { last.current = e.target as HTMLElement; }}>
+    <fieldset disabled={saving} className={`min-w-0 ${className}`} onFocus={(e) => { last.current = e.target as HTMLElement; }}
+      // Focus moved somewhere else on purpose: don't pull it back later.
+      onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) last.current = null; }}>
       {children}
     </fieldset>
   );
 }
+
+/** Why the form can't be sent yet: a recording or an upload inside it would be left behind. */
+export const pendingIn = (form: EventTarget) => (form as HTMLElement).querySelector<HTMLElement>("[data-pending]")?.dataset.pending;

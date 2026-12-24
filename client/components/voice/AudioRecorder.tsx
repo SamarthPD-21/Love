@@ -7,7 +7,8 @@ import { useToastStore } from "@/stores/useToastStore";
 import { cn } from "@/lib/utils";
 
 interface AudioRecorderProps {
-  onUploadComplete: (url: string, duration: number) => void;
+  /** Resolving false keeps the recording, to be tried again. */
+  onUploadComplete: (url: string, duration: number) => void | Promise<boolean>;
   className?: string;
 }
 
@@ -25,15 +26,44 @@ export function AudioRecorder({ onUploadComplete, className }: AudioRecorderProp
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const audioPreviewRef = useRef<HTMLAudioElement | null>(null);
 
-  // Clean up audio URL and timers
+  const goneRef = useRef(false);
+  const startingRef = useRef(false);
+  const uploadRef = useRef<AbortController | null>(null);
+  /** Where this recording already is, so trying again doesn't upload it twice. */
+  const uploadedRef = useRef<string | null>(null);
+  // The newest callback: what it saves may be edited while the upload runs.
+  const doneRef = useRef(onUploadComplete);
+  useEffect(() => {
+    doneRef.current = onUploadComplete;
+  });
+
   useEffect(() => {
     return () => {
       if (audioUrl) URL.revokeObjectURL(audioUrl);
-      if (timerRef.current) clearInterval(timerRef.current);
     };
   }, [audioUrl]);
 
+  // Taken off screen: the microphone stops and nothing more is attached.
+  useEffect(() => {
+    goneRef.current = false;
+    return () => {
+      goneRef.current = true;
+      uploadRef.current?.abort();
+      if (timerRef.current) clearInterval(timerRef.current);
+      const recorder = mediaRecorderRef.current;
+      if (!recorder) return;
+      recorder.ondataavailable = null;
+      recorder.onstop = null;
+      if (recorder.state !== "inactive") recorder.stop();
+      recorder.stream.getTracks().forEach((track) => track.stop());
+    };
+  }, []);
+
   const startRecording = async () => {
+    // A second tap while the browser is still asking would leave a microphone behind.
+    if (startingRef.current) return;
+    startingRef.current = true;
+    uploadedRef.current = null;
     audioChunksRef.current = [];
     setRecordedBlob(null);
     setAudioUrl(null);
@@ -41,6 +71,7 @@ export function AudioRecorder({ onUploadComplete, className }: AudioRecorderProp
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (goneRef.current) return stream.getTracks().forEach((track) => track.stop());
       const mediaRecorder = new MediaRecorder(stream);
       mediaRecorderRef.current = mediaRecorder;
 
@@ -69,6 +100,8 @@ export function AudioRecorder({ onUploadComplete, className }: AudioRecorderProp
     } catch (error) {
       console.error("Error accessing microphone:", error);
       showToast("Microphone access denied or not supported on this browser.", "error");
+    } finally {
+      startingRef.current = false;
     }
   };
 
@@ -84,6 +117,7 @@ export function AudioRecorder({ onUploadComplete, className }: AudioRecorderProp
   };
 
   const deleteRecording = () => {
+    uploadedRef.current = null;
     setRecordedBlob(null);
     setAudioUrl(null);
     setRecordTime(0);
@@ -110,23 +144,25 @@ export function AudioRecorder({ onUploadComplete, className }: AudioRecorderProp
     if (!recordedBlob) return;
 
     setIsUploading(true);
-    const formData = new FormData();
-    // Convert blob to file name
-    const file = new File([recordedBlob], "voicenote.webm", { type: "audio/webm" });
-    formData.append("files", file);
-
     try {
-      const response = await api.post("/upload", formData, {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
-      });
-
-      if (response.data?.urls?.[0]) {
-        onUploadComplete(response.data.urls[0], recordTime);
-        deleteRecording();
+      if (!uploadedRef.current) {
+        const formData = new FormData();
+        // Convert blob to file name
+        const file = new File([recordedBlob], "voicenote.webm", { type: "audio/webm" });
+        formData.append("files", file);
+        uploadRef.current = new AbortController();
+        const response = await api.post("/upload", formData, {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+          signal: uploadRef.current.signal,
+        });
+        uploadedRef.current = response.data?.urls?.[0] ?? null;
       }
+      if (goneRef.current || !uploadedRef.current) return;
+      if ((await doneRef.current(uploadedRef.current, recordTime)) !== false) deleteRecording();
     } catch (error) {
+      if (goneRef.current) return;
       console.error("Upload voice note error:", error);
       showToast("Failed to upload audio file. Please try again.", "error");
     } finally {
@@ -141,7 +177,9 @@ export function AudioRecorder({ onUploadComplete, className }: AudioRecorderProp
   };
 
   return (
-    <div className={cn("glass rounded-2xl p-6 flex flex-col items-center justify-center space-y-4 border border-border/40", className)}>
+    <div
+      data-pending={isRecording || audioUrl ? "Your voice note isn't attached yet. Attach it with the tick, or cancel the recording, first." : undefined}
+      className={cn("glass rounded-2xl p-6 flex flex-col items-center justify-center space-y-4 border border-border/40", className)}>
       {audioUrl && (
         <audio
           ref={audioPreviewRef}
@@ -189,6 +227,7 @@ export function AudioRecorder({ onUploadComplete, className }: AudioRecorderProp
         {!audioUrl ? (
           <button
             type="button"
+            aria-label={isRecording ? "Stop recording" : "Start recording"}
             onClick={isRecording ? stopRecording : startRecording}
             className={cn(
               "w-16 h-16 rounded-full flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-all duration-200",

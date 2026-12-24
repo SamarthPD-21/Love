@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Sheet } from "@/components/ui/Sheet";
 import { errorText, useSaveCheckin, type Checkin } from "@/lib/study";
-import { Fields } from "./Fields";
+import { Fields } from "@/components/ui/Fields";
 import { button, field, label, meta, primaryButton } from "./styles";
 
 const SCALES = [

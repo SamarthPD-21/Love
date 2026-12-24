@@ -7,6 +7,7 @@ import { Mic, Loader2, Trash2, Calendar } from "lucide-react";
 import { format } from "date-fns";
 import { AudioRecorder } from "@/components/voice/AudioRecorder";
 import { AudioPlayer } from "@/components/voice/AudioPlayer";
+import { Fields } from "@/components/ui/Fields";
 import { useToastStore } from "@/stores/useToastStore";
 import { LoadError, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
@@ -83,9 +84,11 @@ export default function VoiceNotesPage() {
       setShowRecorder(false);
       queryClient.invalidateQueries({ queryKey: ["voice-notes"] });
       showToast("Voice note uploaded and saved successfully! 🎤", "success");
+      return true;
     } catch (error) {
       console.error("Save voice note error:", error);
-      showToast("Failed to save voice note metadata. Audio was uploaded.", "error");
+      showToast("Couldn't save your voice note. The recording is still here, try again.", "error");
+      return false;
     } finally {
       setIsSubmitting(false);
     }
@@ -104,7 +107,11 @@ export default function VoiceNotesPage() {
         <div className="flex justify-end gap-2">
 
           <button
-            onClick={() => setShowRecorder(!showRecorder)}
+            disabled={isSubmitting}
+            onClick={() => {
+              if (showRecorder && document.querySelector("[data-pending]") && !confirm("Discard this recording?")) return;
+              setShowRecorder(!showRecorder);
+            }}
             className="btn-primary w-full sm:w-auto"
           >
             <Mic className="w-4 h-4" />
@@ -116,7 +123,7 @@ export default function VoiceNotesPage() {
         {showRecorder && (
           <div className="glass rounded-2xl p-6 border border-border/40 space-y-4">
             <h3 className="text-sm font-bold text-foreground">Record New Voice Note</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Fields saving={isSubmitting} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label htmlFor="voicenotesview-1" className="text-sm font-semibold text-muted-foreground">Title (optional)</label>
                 <input id="voicenotesview-1"
@@ -142,7 +149,7 @@ export default function VoiceNotesPage() {
                   ))}
                 </select>
               </div>
-            </div>
+            </Fields>
 
             <AudioRecorder onUploadComplete={handleUploadComplete} className="bg-background/40" />
             {isSubmitting && (

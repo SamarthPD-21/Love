@@ -9,6 +9,7 @@ import { ArrowLeft, Loader2, Calendar, Gift, Mic, Music, Trash2 } from "lucide-r
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { AudioRecorder } from "@/components/voice/AudioRecorder";
 import { AudioPlayer } from "@/components/voice/AudioPlayer";
+import { Fields, pendingIn } from "@/components/ui/Fields";
 import { useToastStore } from "@/stores/useToastStore";
 import api from "@/lib/api";
 
@@ -65,7 +66,9 @@ export default function NewLetterPage() {
 
   const unlockType = watch("unlockType");
 
-  const onSubmit = async (values: LetterFormValues) => {
+  const onSubmit = async (values: LetterFormValues, e?: React.BaseSyntheticEvent) => {
+    const wait = e && pendingIn(e.target);
+    if (wait) return showToast(wait, "info");
     setIsSubmitting(true);
     try {
       await api.post("/letters", {
@@ -114,7 +117,8 @@ export default function NewLetterPage() {
         </div>
 
         {/* Compose Form */}
-        <form onSubmit={handleSubmit(onSubmit)} className="glass rounded-2xl p-6 sm:p-8 space-y-6">
+        <form onSubmit={handleSubmit(onSubmit)}>
+          <Fields saving={isSubmitting} className="glass rounded-2xl p-6 sm:p-8 space-y-6">
           {/* Title */}
           <div className="space-y-1.5">
             <label htmlFor="letters-new-page-1" className="text-sm font-semibold text-muted-foreground">Letter title</label>
@@ -287,6 +291,7 @@ export default function NewLetterPage() {
               )}
             </button>
           </div>
+          </Fields>
         </form>
       </div>
     </>

@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Save, Loader2, Heart, Calendar, MapPin, Tag } from "lucide-react";
 import Link from "next/link";
+import { useToastStore } from "@/stores/useToastStore";
 import { ImageUpload } from "@/components/ui/ImageUpload";
+import { Fields, pendingIn } from "@/components/ui/Fields";
 import api from "@/lib/api";
 import { isVideoUrl } from "@/lib/utils";
 import type { Album } from "@/types";
@@ -23,6 +25,7 @@ export default function NewMemoryPage() {
   const [albumId, setAlbumId] = useState("");
   const [photos, setPhotos] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const showToast = useToastStore((s) => s.showToast);
 
   // Fetch albums for dropdown
   const { data: albums } = useQuery<Album[]>({
@@ -57,6 +60,8 @@ export default function NewMemoryPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const wait = pendingIn(e.currentTarget);
+    if (wait) return showToast(wait, "info");
     setIsSubmitting(true);
 
     const memoryData = {
@@ -99,7 +104,8 @@ export default function NewMemoryPage() {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit}>
+        <Fields saving={isSubmitting} className="space-y-4">
         {/* Photos Section */}
         <div className="space-y-4">
           <p className="text-sm font-semibold text-muted-foreground">Photos and videos</p>
@@ -239,6 +245,7 @@ export default function NewMemoryPage() {
             )}
           </button>
         </div>
+        </Fields>
       </form>
     </div>
   );

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Film, Plus, Trash2, CheckCircle2, Star, Loader2, AlertCircle, Play, Users, Link as LinkIcon, Tv, Settings, ChevronDown, Check, Image as ImageIcon } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
+import { Fields } from "@/components/ui/Fields";
 import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { cn, getRelationshipId } from "@/lib/utils";
@@ -147,6 +148,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
   const [reviewText, setReviewText] = useState("");
   const [ratingVal, setRatingVal] = useState(5);
   const [updatingReview, setUpdatingReview] = useState(false);
+  const [savingLink, setSavingLink] = useState(false);
 
   // Source Dropdown State
   const [sourceDropdownOpen, setSourceDropdownOpen] = useState<string | null>(null);
@@ -250,6 +252,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
     const targetId = movieId || editingLinkMovieId;
     const targetLink = link !== undefined ? link : editLinkValue;
     if (!targetId) return;
+    setSavingLink(true);
     try {
       const response = await api.put(`/movies/${targetId}`, {
         watchLink: targetLink.trim() || null,
@@ -258,13 +261,13 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
         setMovies((prev) =>
           prev.map((m) => (m._id === targetId ? response.data.data : m))
         );
-        if (targetId === editingLinkMovieId) {
-          setEditingLinkMovieId(null);
-          setEditLinkValue("");
-        }
+        // Only the sheet for this movie: another one opened meanwhile keeps what is typed in it.
+        setEditingLinkMovieId((open) => (open === targetId ? null : open));
       }
     } catch (err) {
       console.error("Failed to update watch link:", err);
+    } finally {
+      setSavingLink(false);
     }
   };
 
@@ -307,9 +310,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
         setMovies((prev) =>
           prev.map((m) => (m._id === editingMovieId ? response.data.data : m))
         );
-        setEditingMovieId(null);
-        setReviewText("");
-        setRatingVal(5);
+        setEditingMovieId((open) => (open === editingMovieId ? null : open));
       }
     } catch (err) {
       console.error("Failed to save review:", err);
@@ -677,7 +678,8 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
       {/* Creation Modal */}
         {isModalOpen && (
           <Sheet title="Add Watchlist Item" onClose={() => setIsModalOpen(false)}>
-              <form onSubmit={handleSubmit} className="space-y-5">
+              <form onSubmit={handleSubmit}>
+                <Fields saving={submitting} className="space-y-5">
                 <div className="space-y-2">
                   <label htmlFor="moviesview-1" className="text-sm font-semibold text-muted-foreground">Title <span className="text-rose-500">*</span></label>
                   <input id="moviesview-1"
@@ -784,6 +786,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                     )}
                   </button>
                 </div>
+                </Fields>
               </form>
           </Sheet>
         )}
@@ -791,7 +794,8 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
       {/* Review Modal */}
         {editingMovieId && (
           <Sheet title="Complete & Review" onClose={() => setEditingMovieId(null)} theme="dark">
-              <form onSubmit={handleSaveReview} className="space-y-5">
+              <form onSubmit={handleSaveReview}>
+                <Fields saving={updatingReview} className="space-y-5">
                 <div className="space-y-2 flex flex-col items-center">
                   <label className="text-sm font-semibold text-muted-foreground text-center">Rate this</label>
                   <div className="flex gap-1 py-2">
@@ -839,6 +843,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                     )}
                   </button>
                 </div>
+                </Fields>
               </form>
           </Sheet>
         )}
@@ -846,7 +851,8 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
       {/* Edit Watch Link Modal (Custom URL specific) */}
         {editingLinkMovieId && (
           <Sheet title="Custom Watch Link" onClose={() => setEditingLinkMovieId(null)} theme="dark">
-              <form onSubmit={handleSaveWatchLink} className="space-y-5">
+              <form onSubmit={handleSaveWatchLink}>
+                <Fields saving={savingLink} className="space-y-5">
                 <div className="space-y-2">
                   <label htmlFor="moviesview-3" className="text-sm font-semibold text-muted-foreground">Streaming / Embed / Drive URL</label>
                   <input id="moviesview-3"
@@ -870,6 +876,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                     Save Custom Link
                   </button>
                 </div>
+                </Fields>
               </form>
           </Sheet>
         )}

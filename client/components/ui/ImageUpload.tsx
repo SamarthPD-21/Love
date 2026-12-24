@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { UploadCloud, X, Film, Loader2 } from "lucide-react";
 import api from "@/lib/api";
 import { useToastStore } from "@/stores/useToastStore";
@@ -24,9 +24,18 @@ export function ImageUpload({
   const [progress, setProgress] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const showToast = useToastStore((s) => s.showToast);
+  // The list as it is when an upload ends, not as it was when it began.
+  const latest = useRef(value);
+  useEffect(() => {
+    latest.current = value;
+  });
+  const uploading = useRef<AbortController | null>(null);
+  // Taken off screen, an upload under way is dropped rather than landing later.
+  useEffect(() => () => uploading.current?.abort(), []);
 
   const handleFiles = async (files: FileList) => {
-    if (files.length === 0) return;
+    // A locked form takes no dropped files either.
+    if (files.length === 0 || fileInputRef.current?.matches(":disabled")) return;
     
     // Check if we exceed max files
     if (value.length + files.length > maxFiles) {
@@ -41,8 +50,11 @@ export function ImageUpload({
       formData.append("files", files[i]);
     }
 
+    const controller = new AbortController();
+    uploading.current = controller;
     try {
       const response = await api.post("/upload", formData, {
+        signal: controller.signal,
         headers: {
           "Content-Type": "multipart/form-data",
         },
@@ -55,9 +67,10 @@ export function ImageUpload({
       });
 
       if (response.data?.urls) {
-        onChange([...value, ...response.data.urls]);
+        if (!controller.signal.aborted) onChange([...latest.current, ...response.data.urls]);
       }
     } catch (error) {
+      if (controller.signal.aborted) return;
       console.error("Upload error:", error);
       showToast("Failed to upload files. Please try again.", "error");
     } finally {
@@ -98,7 +111,10 @@ export function ImageUpload({
   };
 
   return (
-    <div className={cn("space-y-4", className)}>
+    <div
+      data-pending={isUploading ? "Photos are still uploading. Wait for them to finish first." : undefined}
+      className={cn("space-y-4", className)}
+    >
       {/* Upload Zone */}
       {value.length < maxFiles && (
         <div
@@ -174,6 +190,7 @@ export function ImageUpload({
               {/* Delete Button */}
               <button
                 type="button"
+                aria-label="Remove photo"
                 onClick={() => removeFile(idx)}
                 className="absolute top-2 right-2 p-1.5 rounded-full bg-black/60 text-white hover:bg-black/80 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
               >

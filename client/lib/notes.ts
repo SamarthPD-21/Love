@@ -166,6 +166,7 @@ export function draftSlot(asked: string) {
         if (!isDirty(draft)) {
           holding = null;
           localStorage.removeItem(prefix() + mine);
+          dropOpened();
           return true;
         }
         // The opened draft is still someone else's: two texts must not be saved as one new note.

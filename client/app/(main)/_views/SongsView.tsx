@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { Music, Plus, Trash2, Loader2, Play, Sparkles } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
+import { Fields } from "@/components/ui/Fields";
 import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -62,6 +63,8 @@ export default function SongsPage() {
   // Bot Search Query at top of modal
   const [botQuery, setBotQuery] = useState("");
   const [botSearching, setBotSearching] = useState(false);
+  // Counts searches and fresh sheets, so a late answer doesn't fill a form it wasn't asked for.
+  const search = useRef(0);
 
   // Player preferences (toggling between spotify preview and full youtube playback)
   const [playerPreferences, setPlayerPreferences] = useState<Record<string, "youtube" | "spotify">>({});
@@ -70,6 +73,7 @@ export default function SongsPage() {
     if (e) e.preventDefault();
     if (!botQuery.trim()) return;
 
+    const asked = ++search.current;
     setBotSearching(true);
     setError("");
 
@@ -82,6 +86,7 @@ export default function SongsPage() {
         title: !isUrl ? botQuery : undefined,
       });
 
+      if (asked !== search.current) return;
       if (response.data.success && response.data.data) {
         const d = response.data.data;
         setTitle(d.title || "");
@@ -94,10 +99,11 @@ export default function SongsPage() {
         setError("Bot could not find any matching details.");
       }
     } catch (err: any) {
+      if (asked !== search.current) return;
       console.error("Bot search failed:", err);
       setError(err.response?.data?.error || "Bot could not find matching links. Please enter details manually.");
     } finally {
-      setBotSearching(false);
+      if (asked === search.current) setBotSearching(false);
     }
   };
 
@@ -235,6 +241,8 @@ export default function SongsPage() {
             setYoutubeVideoId("");
             setNotes("");
             setBotQuery("");
+            search.current++;
+            setBotSearching(false);
             setIsModalOpen(true);
           }}
           className="btn-primary"
@@ -445,7 +453,8 @@ export default function SongsPage() {
                 <p className="text-xs text-muted-foreground">
                   Type a song name (include language/artist) OR paste a link, then click "Find song" to auto-fill the fields below!
                 </p>
-                <form onSubmit={handleBotSearch} className="flex gap-2">
+                <form onSubmit={handleBotSearch}>
+                  <Fields saving={submitting || botSearching} className="flex gap-2">
                   <input
                     type="text"
                     value={botQuery}
@@ -465,11 +474,13 @@ export default function SongsPage() {
                       <>🤖 Find song</>
                     )}
                   </button>
+                  </Fields>
                 </form>
               </div>
 
               {/* Standard Form Inputs (Always Visible and Editable) */}
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit}>
+                <Fields saving={submitting || botSearching} className="space-y-4">
                 <div className="space-y-1.5">
                   <label htmlFor="songsview-1" className="text-sm font-semibold text-muted-foreground">Song title *</label>
                   <input id="songsview-1"
@@ -557,6 +568,7 @@ export default function SongsPage() {
                     )}
                   </button>
                 </div>
+                </Fields>
               </form>
           </Sheet>
         )}

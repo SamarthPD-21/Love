@@ -5,7 +5,7 @@ import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { errorText, useGoalChange, type Goal, type Milestone, type Track } from "@/lib/study";
 import { ConfirmDelete } from "./ConfirmDelete";
-import { Fields } from "./Fields";
+import { Fields } from "@/components/ui/Fields";
 import { button, checkbox, field, label, linkButton, primaryButton, trackLabel } from "./styles";
 
 /** The one-line "add a step" box, on the card and in the sheet. */

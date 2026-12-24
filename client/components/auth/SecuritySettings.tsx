@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Fields } from "@/components/ui/Fields";
 import { KeyRound, Loader2, Copy, Check, LifeBuoy } from "lucide-react";
 import { changePassword, createPartnerResetCode, requestPasswordReset } from "@/lib/auth";
 import { useAuthStore } from "@/stores/useAuthStore";
@@ -101,7 +102,8 @@ export function SecuritySettings({
           <KeyRound className="w-4 h-4 text-primary" /> Change Password
         </h3>
 
-        <form onSubmit={handleChangePassword} className="space-y-3">
+        <form onSubmit={handleChangePassword}>
+          <Fields saving={saving} className="space-y-3">
           <input
             type="password"
             required
@@ -157,6 +159,7 @@ export function SecuritySettings({
               {linkNotice}
             </p>
           )}
+          </Fields>
         </form>
       </div>
 

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Plus, Trash2, Calendar, Clock, Loader2 } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
+import { Fields } from "@/components/ui/Fields";
 import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { StudyLink } from "@/components/study/StudyLink";
@@ -135,7 +136,8 @@ export default function CountdownsPage() {
       {/* Creation Modal */}
         {isModalOpen && (
           <Sheet title="New Countdown" onClose={() => setIsModalOpen(false)}>
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit}>
+                <Fields saving={creating} className="space-y-4">
                 <div className="space-y-1.5">
                   <label htmlFor="countdownsview-1" className="text-sm font-semibold text-muted-foreground">Title</label>
                   <input id="countdownsview-1"
@@ -190,6 +192,7 @@ export default function CountdownsPage() {
                     )}
                   </button>
                 </div>
+                </Fields>
               </form>
           </Sheet>
         )}

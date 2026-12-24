@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsMutating } from "@tanstack/react-query";
 import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Check, ChevronRight } from "lucide-react";
@@ -99,6 +100,13 @@ function GoalCard({
   const steps = goal.milestones;
   const done = steps.filter((s) => s.done).length;
   const [blocked, setBlocked] = useState(false);
+  // Finishing moves the card away, so nothing new is typed in it until that is answered.
+  const finishing = useIsMutating({
+    predicate: (m) => {
+      const sent = m.state.variables as { url?: string; body?: { done?: boolean } } | undefined;
+      return sent?.url === `/goals/${goal._id}` && sent.body?.done === true;
+    },
+  }) > 0;
   return (
     <motion.li
       layout="position"
@@ -160,9 +168,9 @@ function GoalCard({
         })}
       </ul>
       {onEdit && !goal.done ? (
-        <div onInput={() => setBlocked(false)} onSubmit={() => setBlocked(false)}>
+        <fieldset disabled={finishing} className="min-w-0" onInput={() => setBlocked(false)} onSubmit={() => setBlocked(false)}>
           <StepAdd goalId={goal._id} goalTitle={goal.title} />
-        </div>
+        </fieldset>
       ) : null}
       {onFinish && !goal.done && steps.length > 0 && done === steps.length ? (
         <div role="status" className="panel-enter mt-2 flex flex-wrap items-center gap-3">

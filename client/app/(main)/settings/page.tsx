@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Settings, Calendar, User, Link2, LogOut, Loader2, Copy, Check, Heart } from "lucide-react";
 import { LoadError, useLoadStatus } from "@/components/ui/States";
+import { Fields } from "@/components/ui/Fields";
 import api from "@/lib/api";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useToastStore } from "@/stores/useToastStore";
@@ -23,6 +24,9 @@ export default function SettingsPage() {
   const [relationshipStatus, setRelationshipStatus] = useState("pending");
   const [inviteCode, setInviteCode] = useState("");
   const [partnerName, setPartnerName] = useState("");
+  /** The profile as it was loaded or last saved. */
+  const [was, setWas] = useState({ name: "", avatar: "" });
+  const [wasDate, setWasDate] = useState("");
 
   const [savingProfile, setSavingProfile] = useState(false);
   const [savingAnniversary, setSavingAnniversary] = useState(false);
@@ -41,6 +45,7 @@ export default function SettingsPage() {
         const u = response.data.user;
         setProfileName(u.name || "");
         setProfileAvatar(u.avatar || "");
+        setWas({ name: u.name || "", avatar: u.avatar || "" });
 
         if (u.relationshipId) {
           const rel = u.relationshipId;
@@ -48,6 +53,7 @@ export default function SettingsPage() {
           setInviteCode(rel.inviteCode || "");
           if (rel.startDate) {
             setAnniversary(format(new Date(rel.startDate), "yyyy-MM-dd"));
+            setWasDate(format(new Date(rel.startDate), "yyyy-MM-dd"));
           }
         }
 
@@ -95,18 +101,22 @@ export default function SettingsPage() {
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!profileName.trim()) return;
+    if (!profileName.trim() || uploadingAvatar) return;
+    // Only what changed here is sent, so a change made elsewhere is not undone.
+    const changed = {
+      ...(profileName !== was.name && { name: profileName }),
+      ...(profileAvatar !== was.avatar && profileAvatar && { avatar: profileAvatar }),
+    };
+    if (Object.keys(changed).length === 0) return showToast("Profile updated successfully!", "success");
     setErrorProfile("");
     setSavingProfile(true);
 
     try {
-      const response = await api.put("/users/me", {
-        name: profileName,
-        avatar: profileAvatar || undefined,
-      });
+      const response = await api.put("/users/me", changed);
 
       if (response.data.user) {
         setUser(response.data.user);
+        setWas({ name: profileName, avatar: profileAvatar });
         showToast("Profile updated successfully!", "success");
       }
     } catch (err: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -119,6 +129,8 @@ export default function SettingsPage() {
   const handleUpdateAnniversary = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!anniversary) return;
+    // An untouched date is not sent, so one changed elsewhere is not undone.
+    if (anniversary === wasDate) return showToast("Anniversary updated successfully!", "success");
     setErrorAnniversary("");
     setSavingAnniversary(true);
 
@@ -128,6 +140,7 @@ export default function SettingsPage() {
       });
 
       if (response.data.relationship) {
+        setWasDate(anniversary);
         showToast("Anniversary updated successfully!", "success");
       }
     } catch (err: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -175,7 +188,8 @@ export default function SettingsPage() {
               <User className="w-4 h-4 text-primary" /> Profile Details
             </h3>
 
-            <form onSubmit={handleUpdateProfile} className="space-y-4">
+            <form onSubmit={handleUpdateProfile}>
+              <Fields saving={savingProfile} className="space-y-4">
               <div className="space-y-1.5">
                 <label htmlFor="settings-page-1" className="text-sm font-semibold text-muted-foreground">Your name</label>
                 <input id="settings-page-1"
@@ -231,7 +245,7 @@ export default function SettingsPage() {
 
               <button
                 type="submit"
-                disabled={savingProfile}
+                disabled={savingProfile || uploadingAvatar}
                 className="btn-primary w-full"
               >
                 {savingProfile ? (
@@ -242,6 +256,7 @@ export default function SettingsPage() {
                   "Update Profile"
                 )}
               </button>
+              </Fields>
             </form>
           </div>
 
@@ -251,7 +266,8 @@ export default function SettingsPage() {
               <Calendar className="w-4 h-4 text-primary" /> Relationship Date
             </h3>
 
-            <form onSubmit={handleUpdateAnniversary} className="space-y-4">
+            <form onSubmit={handleUpdateAnniversary}>
+              <Fields saving={savingAnniversary} className="space-y-4">
               <div className="space-y-1.5">
                 <label htmlFor="settings-page-2" className="text-sm font-semibold text-muted-foreground">Anniversary date</label>
                 <input id="settings-page-2"
@@ -282,6 +298,7 @@ export default function SettingsPage() {
                   "Update Anniversary"
                 )}
               </button>
+              </Fields>
             </form>
           </div>
 

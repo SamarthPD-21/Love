@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Folder, Plus, Loader2 } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
+import { Fields } from "@/components/ui/Fields";
 import { cn } from "@/lib/utils";
 import { useToastStore } from "@/stores/useToastStore";
 import api from "@/lib/api";
@@ -115,7 +116,8 @@ export function AlbumTabs({
       {/* Create Album Dialog (Modal) */}
       {showModal && (
         <Sheet title="Create New Album" onClose={() => setShowModal(false)}>
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit}>
+              <Fields saving={isSubmitting} className="space-y-4">
               <div className="space-y-1.5">
                 <label htmlFor="memories-albumtabs-1" className="text-sm font-semibold text-muted-foreground">Album name</label>
                 <input id="memories-albumtabs-1"
@@ -162,6 +164,7 @@ export function AlbumTabs({
                   )}
                 </button>
               </div>
+              </Fields>
             </form>
         </Sheet>
       )}

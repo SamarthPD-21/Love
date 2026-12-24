@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { Fields } from "@/components/ui/Fields";
 import { motion, AnimatePresence } from "framer-motion";
 import { Flower2, Trash2, Heart, Loader2 } from "lucide-react";
 import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
@@ -99,7 +100,8 @@ export default function GratitudePage() {
             Express Thanks
           </h3>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit}>
+            <Fields saving={submitting} className="space-y-4">
             <textarea
               required
               rows={4}
@@ -122,6 +124,7 @@ export default function GratitudePage() {
                 "Post to Board 🌼"
               )}
             </button>
+            </Fields>
           </form>
         </div>
 

@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { Plus, Trash2, MapPin, Loader2, Search } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
+import { Fields } from "@/components/ui/Fields";
 import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -412,7 +413,8 @@ export default function MapPage() {
       {/* Creation Modal */}
         {isModalOpen && (
           <Sheet title="Drop a Travel Pin" onClose={() => setIsModalOpen(false)}>
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit}>
+                <Fields saving={submitting} className="space-y-4">
                 
                 {/* Google Maps Link Linker */}
                 <div className="space-y-1.5 p-3 rounded-2xl bg-muted/40 border border-border/30">
@@ -530,6 +532,7 @@ export default function MapPage() {
                     )}
                   </button>
                 </div>
+                </Fields>
               </form>
           </Sheet>
         )}

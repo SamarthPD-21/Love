@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Sheet } from "@/components/ui/Sheet";
 import { errorText, useGoalChange, type Deadline, type StudyGoals } from "@/lib/study";
 import { ConfirmDelete } from "./ConfirmDelete";
-import { Fields } from "./Fields";
+import { Fields } from "@/components/ui/Fields";
 import { checkbox, field, label, primaryButton } from "./styles";
 
 export function DeadlineSheet({

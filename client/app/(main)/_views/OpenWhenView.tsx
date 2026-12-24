@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Plus, Loader2 } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { ImageUpload } from "@/components/ui/ImageUpload";
+import { Fields, pendingIn } from "@/components/ui/Fields";
 import { useToastStore } from "@/stores/useToastStore";
 import { LoadError, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
@@ -39,6 +40,8 @@ export default function OpenWhenPage() {
   const [showModal, setShowModal] = useState(false);
   const [photos, setPhotos] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Shown in the sheet: a toast would sit behind it.
+  const [wait, setWait] = useState("");
   const showToast = useToastStore((s) => s.showToast);
 
   // Form states
@@ -64,6 +67,9 @@ export default function OpenWhenPage() {
   const handleComposeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !content.trim()) return;
+    const reason = pendingIn(e.currentTarget) ?? "";
+    setWait(reason);
+    if (reason) return;
 
     setIsSubmitting(true);
     try {
@@ -152,7 +158,8 @@ export default function OpenWhenPage() {
         {/* Compose Modal */}
         {showModal && (
           <Sheet title="Compose Open When..." onClose={() => setShowModal(false)}>
-              <form onSubmit={handleComposeSubmit} className="space-y-4">
+              <form onSubmit={handleComposeSubmit}>
+                <Fields saving={isSubmitting} className="space-y-4">
                 {/* Select Category */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
@@ -231,6 +238,7 @@ export default function OpenWhenPage() {
                   />
                 </div>
 
+                {wait && <p role="alert" className="text-sm text-destructive">{wait}</p>}
                 {/* Actions */}
                 <div className="sheet-foot flex justify-end gap-2 pt-2">
                   <button
@@ -255,6 +263,7 @@ export default function OpenWhenPage() {
                     )}
                   </button>
                 </div>
+                </Fields>
               </form>
           </Sheet>
         )}

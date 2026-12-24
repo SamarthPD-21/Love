@@ -6,7 +6,7 @@ import {
   errorText, useWeekChange, type Block, type BlockKind, type ClassSlot, type StudyWeek,
 } from "@/lib/study";
 import { ConfirmDelete } from "./ConfirmDelete";
-import { Fields } from "./Fields";
+import { Fields } from "@/components/ui/Fields";
 import { checkbox, field, label, meta, primaryButton, trackLabel } from "./styles";
 
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];

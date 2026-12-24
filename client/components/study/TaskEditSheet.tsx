@@ -14,7 +14,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { ROUND, startFocus, useFocusStore } from "@/lib/focus";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { FOCUS_ID } from "./FocusCard";
-import { Fields } from "./Fields";
+import { Fields } from "@/components/ui/Fields";
 import { button, checkbox, field, label, primaryButton, trackLabel } from "./styles";
 
 export function TaskEditSheet({

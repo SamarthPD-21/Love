@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Target, Plus, Trash2, Calendar, CheckSquare, Square, Loader2 } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
+import { Fields } from "@/components/ui/Fields";
 import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { StudyLink } from "@/components/study/StudyLink";
@@ -262,7 +263,8 @@ export default function DreamsPage() {
       {/* Creation Modal */}
         {isModalOpen && (
           <Sheet title="Add Future Goal" onClose={() => setIsModalOpen(false)}>
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit}>
+                <Fields saving={submitting} className="space-y-4">
                 <div className="space-y-1.5">
                   <label htmlFor="dreamsview-1" className="text-sm font-semibold text-muted-foreground">Goal title</label>
                   <input id="dreamsview-1"
@@ -333,6 +335,7 @@ export default function DreamsPage() {
                     )}
                   </button>
                 </div>
+                </Fields>
               </form>
           </Sheet>
         )}

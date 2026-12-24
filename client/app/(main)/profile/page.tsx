@@ -12,6 +12,7 @@ import api from "@/lib/api";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useToastStore } from "@/stores/useToastStore";
 import { ImageUpload } from "@/components/ui/ImageUpload";
+import { Fields, pendingIn } from "@/components/ui/Fields";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { cn, daysBetween } from "@/lib/utils";
 
@@ -26,7 +27,8 @@ export default function ProfilePage() {
   const [editName, setEditName] = useState("");
   const [editAvatar, setEditAvatar] = useState<string[]>([]);
   const [beat, setBeat] = useState(0);
-  const [anniversaryDate, setAnniversaryDate] = useState("");
+  // Null until changed here, so the box follows the stored date.
+  const [dateEdit, setDateEdit] = useState<string | null>(null);
   const [isSavingAnniversary, setIsSavingAnniversary] = useState(false);
 
   // Fetch current user (me) populated with partner and relationship info
@@ -47,27 +49,13 @@ export default function ProfilePage() {
     },
   });
 
-  // Initialize edit fields
-  useEffect(() => {
-    if (profileData) {
-      Promise.resolve().then(() => {
-        setEditName(profileData.name || "");
-        setEditAvatar(profileData.avatar ? [profileData.avatar] : []);
-        
-        const rel = profileData.relationshipId;
-        if (rel && typeof rel === "object" && "startDate" in rel) {
-          setAnniversaryDate(format(new Date(rel.startDate as string), "yyyy-MM-dd"));
-        }
-      });
-    }
-  }, [profileData]);
-
   // Mutations
   const updateProfileMutation = useMutation({
-    mutationFn: async (payload: { name: string; avatar?: string }) => {
+    mutationFn: async (payload: { name?: string; avatar?: string }) => {
       const res = await api.put("/users/me", payload);
       return res.data.user;
     },
+    onError: () => showToast("Couldn't save your profile. What you typed is still here.", "error"),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["user-me"] });
       setIsEditing(false);
@@ -116,33 +104,47 @@ export default function ProfilePage() {
 
   const updateRelationshipMutation = useMutation({
     mutationFn: async (startDate: string) => {
-      const res = await api.put("/relationship", { startDate });
+      const res = await api.put("/users/relationship", { startDate });
       return res.data.relationship;
     },
+    onError: () => showToast("Couldn't save the date. Try again.", "error"),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["user-me"] });
       playSound("chime");
       showToast("Anniversary date synchronized successfully!", "success");
+      // Waited for, so the box doesn't show the old date in between.
+      return queryClient.invalidateQueries({ queryKey: ["user-me"] });
     },
   });
+
+  /** The profile as it was when editing began. */
+  const [was, setWas] = useState({ name: "", avatar: "" });
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editName.trim()) return;
+    const wait = pendingIn(e.currentTarget);
+    if (wait) return showToast(wait, "info");
 
-    updateProfileMutation.mutate({
-      name: editName,
-      avatar: editAvatar[0] || "",
-    });
+    // Only what changed here is sent, so a change made elsewhere is not undone.
+    const avatar = editAvatar[0] || "";
+    const changed = {
+      ...(editName !== was.name && { name: editName }),
+      ...(avatar !== was.avatar && { avatar }),
+    };
+    if (Object.keys(changed).length === 0) return setIsEditing(false);
+    updateProfileMutation.mutate(changed);
   };
 
   const handleSaveAnniversary = (e: React.FormEvent) => {
     e.preventDefault();
     if (!anniversaryDate) return;
+    // An untouched box is not sent, so a date changed elsewhere is not undone.
+    if (dateEdit === null) return;
 
     setIsSavingAnniversary(true);
     updateRelationshipMutation.mutate(anniversaryDate, {
       onSettled: () => setIsSavingAnniversary(false),
+      onSuccess: () => setDateEdit(null),
     });
   };
 
@@ -174,6 +176,8 @@ export default function ProfilePage() {
   const partner = profileData.partnerId;
   const relationship = profileData?.relationshipId;
   const relationshipStart = relationship?.startDate || profileData?.createdAt;
+  const storedStart = typeof relationship === "object" ? relationship?.startDate : undefined;
+  const anniversaryDate = dateEdit ?? (storedStart ? format(new Date(storedStart), "yyyy-MM-dd") : "");
   const togetherDays = relationshipStart ? daysBetween(new Date(relationshipStart), new Date()) : 0;
 
   return (
@@ -210,6 +214,10 @@ export default function ProfilePage() {
                   <button
                     onClick={() => {
                       playSound("tap");
+                      const now = { name: profileData?.name || "", avatar: profileData?.avatar || "" };
+                      setWas(now);
+                      setEditName(now.name);
+                      setEditAvatar(now.avatar ? [now.avatar] : []);
                       setIsEditing(true);
                     }}
                     className="-my-3 flex min-h-[44px] min-w-[44px] items-center justify-end gap-1 text-sm text-primary hover:underline font-bold"
@@ -220,7 +228,8 @@ export default function ProfilePage() {
               </div>
 
               {isEditing ? (
-                <form onSubmit={handleSaveProfile} className="space-y-5">
+                <form onSubmit={handleSaveProfile}>
+                  <Fields saving={updateProfileMutation.isPending} className="space-y-5">
                   <div className="space-y-2">
                     <label className="text-sm font-semibold text-muted-foreground">Profile photo</label>
                     <ImageUpload
@@ -260,14 +269,13 @@ export default function ProfilePage() {
                       onClick={() => {
                         playSound("tap");
                         setIsEditing(false);
-                        setEditName(profileData.name || "");
-                        setEditAvatar(profileData.avatar ? [profileData.avatar] : []);
                       }}
                       className="px-4 py-2 border border-border hover:bg-muted/50 font-bold rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer min-h-[44px]"
                     >
                       <X className="w-4 h-4" /> Cancel
                     </button>
                   </div>
+                  </Fields>
                 </form>
               ) : (
                 <div className="flex flex-col items-center sm:items-start sm:flex-row gap-5">
@@ -472,12 +480,13 @@ export default function ProfilePage() {
               </p>
             </div>
 
-            <form onSubmit={handleSaveAnniversary} className="flex flex-col sm:flex-row gap-3 w-full md:w-auto shrink-0">
+            <form onSubmit={handleSaveAnniversary} className="w-full md:w-auto shrink-0">
+            <Fields saving={isSavingAnniversary} className="flex flex-col sm:flex-row gap-3">
               <input
                 type="date"
                 aria-label="Anniversary date"
                 value={anniversaryDate}
-                onChange={(e) => setAnniversaryDate(e.target.value)}
+                onChange={(e) => setDateEdit(e.target.value)}
                 className="w-full sm:w-auto px-4 py-2 rounded-xl bg-muted/50 border border-border/80 focus:border-primary focus:outline-none transition-all font-semibold cursor-pointer"
                 required
               />
@@ -493,6 +502,7 @@ export default function ProfilePage() {
                 )}
                 Update Date
               </button>
+            </Fields>
             </form>
           </div>
 

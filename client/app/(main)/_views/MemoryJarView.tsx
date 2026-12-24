@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Archive, Plus, Trash2, Loader2, X, Heart, RefreshCw } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
+import { Fields } from "@/components/ui/Fields";
 import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { duration, ease } from "@/lib/motion";
@@ -355,7 +356,8 @@ export default function MemoryJarPage() {
       {/* Creation Modal */}
         {isModalOpen && (
           <Sheet title="Drop a note in the jar" onClose={() => setIsModalOpen(false)}>
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit}>
+                <Fields saving={creating} className="space-y-4">
                 <div className="space-y-1.5">
                   <label htmlFor="memoryjarview-1" className="text-sm font-semibold text-muted-foreground">Note content</label>
                   <textarea id="memoryjarview-1"
@@ -384,6 +386,7 @@ export default function MemoryJarPage() {
                     )}
                   </button>
                 </div>
+                </Fields>
               </form>
           </Sheet>
         )}
