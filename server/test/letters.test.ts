@@ -235,3 +235,32 @@ test("sealing a letter again also forgets the past surprises that quoted it", as
   await call("PUT", `/api/letters/${p.id}`, p.ana, { unlockType: "date", unlockDate: tomorrow() });
   assert.doesNotMatch(await history(), /secret words/);
 });
+
+test("a letter that opens on a date cannot be made without one", async () => {
+  const p = await sealed("undated", { unlockType: "manual", unlockDate: null });
+  for (const unlockDate of [undefined, "", null]) {
+    const res = await call("POST", "/api/letters", p.ana, { ...SEALED, unlockDate });
+    assert.equal(res.status, 400, String(unlockDate));
+  }
+  assert.equal((await call("PUT", `/api/letters/${p.id}`, p.ana, { unlockType: "date" })).status, 400);
+
+  // One saved like that before the check: the other person cannot open it, its author can repair it.
+  await Letter.updateOne({ _id: p.id }, { $set: { unlockType: "date" }, $unset: { unlockDate: 1 } });
+  assert.equal((await call("POST", `/api/letters/${p.id}/unlock`, p.ben)).status, 403);
+  assert.equal((await call("PUT", `/api/letters/${p.id}`, p.ana, { unlockDate: "2000-01-01" })).status, 200);
+  assert.equal((await call("POST", `/api/letters/${p.id}/unlock`, p.ben)).status, 200);
+});
+
+test("removing an open-when letter keeps the recording it carries now", async (t) => {
+  const { a, b } = await makeCouple("openwhen");
+  const [ana, ben] = [tokenFor(a._id), tokenFor(b._id)];
+  const made = await call("POST", "/api/open-when", ana, { category: "Comfort", title: "rain", content: "c", voiceNote: A });
+  const path = `/api/open-when/${made.body.data._id}`;
+  assert.equal((await call("PUT", path, ana, { voiceNote: B })).status, 200);
+  const create = t.mock.method(VoiceNote, "create", (() => Promise.reject(new Error("stopped"))) as any);
+  assert.equal((await call("DELETE", path, ana)).status, 500);
+  create.mock.restore();
+  assert.equal((await call("GET", path, ana)).status, 200);
+  assert.equal((await call("DELETE", path, ana)).status, 200);
+  assert.deepEqual((await recordings(ben)).sort(), [B, A].sort());
+});

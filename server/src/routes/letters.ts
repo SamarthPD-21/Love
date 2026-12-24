@@ -4,7 +4,7 @@ import { Letter } from "../models/Letter";
 import { VoiceNote } from "../models/VoiceNote";
 import { User } from "../models/User";
 import { createNotification } from "../services/notify";
-import { isOpen, RECORDING_TITLE, sealLocked } from "../services/letters";
+import { attachRecording, isOpen, keepRecording, RECORDING_TITLE, sealLocked } from "../services/letters";
 import { z } from "zod";
 import { buildCacheKey, getCache, setCache, invalidateCachePattern, invalidateCacheKeys } from "../config/cache";
 
@@ -26,6 +26,9 @@ const letterCreateSchema = z.object({
   unlockEvent: z.string().optional(),
 });
 
+// Without its date such a letter would have nothing holding it shut.
+const NEEDS_DATE = "Choose the date this letter opens";
+
 async function invalidateLettersCache(relId: string, letterId?: string) {
   await Promise.all([
     invalidateCachePattern(`home:letters:${relId}*`),
@@ -43,19 +46,6 @@ const recordingsOf = (letter: any) => ({
   userId: letter.userId,
   title: { $regex: `^${RECORDING_TITLE}` },
 });
-
-/** The standalone voice note kept for a letter's recording. */
-function attachRecording(letter: any, audioUrl: string, duration: number) {
-  return VoiceNote.create({
-    title: `${RECORDING_TITLE}${letter.title}"`,
-    audioUrl,
-    duration,
-    category: "Love", // default category for letters
-    relationshipId: letter.relationshipId,
-    userId: letter.userId,
-    letterId: letter._id,
-  });
-}
 
 /** Opens a letter only while it is still scheduled as it was read; null when it no longer is. */
 function openAsRead(letter: any) {
@@ -172,6 +162,11 @@ router.post("/", async (req: any, res: Response) => {
       return;
     }
 
+    if (validation.data.unlockType === "date" && !validation.data.unlockDate) {
+      res.status(400).json({ error: NEEDS_DATE });
+      return;
+    }
+
     const user = await User.findById(req.userId);
     if (!user || !user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
@@ -239,7 +234,7 @@ router.post("/:id/unlock", async (req: any, res: Response) => {
         return;
       }
 
-      if (found.unlockType === "date" && found.unlockDate && found.unlockDate > new Date()) {
+      if (found.unlockType === "date" && !isOpen(found)) {
         res.status(403).json({ error: "This letter stays sealed until its unlock date." });
         return;
       }
@@ -300,6 +295,10 @@ router.put("/:id", async (req: any, res: Response) => {
     const next = validation.data;
     const type = next.unlockType ?? stored.unlockType;
     const date = "unlockDate" in next ? next.unlockDate : stored.unlockDate;
+    if (type === "date" && !date) {
+      res.status(400).json({ error: NEEDS_DATE });
+      return;
+    }
     // Moved to a later day, or to another way of opening, it is sealed again in the same write.
     const reseal =
       (type === "date" && !!date && date > new Date()) ||
@@ -365,8 +364,7 @@ router.delete("/:id", async (req: any, res: Response) => {
     const dropped = { ...recordingsOf(letter), audioUrl: { $ne: letter.voiceNote } };
     if (isOpen(letter)) {
       // The letter is the one sure holder of its current recording: see that a note has it first.
-      const current = { relationshipId: user.relationshipId, audioUrl: letter.voiceNote, letterId: { $in: [letter._id, null] } };
-      if (letter.voiceNote && !(await VoiceNote.exists(current))) await attachRecording(letter, letter.voiceNote, 0);
+      await keepRecording(letter);
       await VoiceNote.updateMany({ ...attached, $nor: [dropped] }, { $set: { letterId: null } });
     } else await VoiceNote.deleteMany(attached);
     await letter.deleteOne();

@@ -3,6 +3,9 @@ import mongoose, { Schema, Types } from "mongoose";
 export const PLATFORMS = ["leetcode", "codeforces", "codechef"] as const;
 export type Platform = (typeof PLATFORMS)[number];
 
+/** The judges take no notice of capitals in a name, so neither does anything that compares two. */
+export const sameHandle = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
 /** A connected judge handle with the last numbers read for it. */
 export interface IPracticeHandle {
   userId: Types.ObjectId;

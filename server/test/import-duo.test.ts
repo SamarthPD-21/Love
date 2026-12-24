@@ -720,7 +720,10 @@ test("an apply that would drop records for Love's limits writes nothing", async 
     db.exec("UPDATE focus SET minutes=2000 WHERE id=1; UPDATE tasks SET date='2026-02-30' WHERE id=4");
   });
   const dry = await importInto(file, p, false);
-  assert.equal(dry.ok, true, dry.out);
+  assert.equal(dry.ok, false, dry.out);
+  assert.match(dry.out, /Applying this copy would be refused/);
+  assert.match(dry.out, /focus duo:focus:1: .*minutes/);
+  assert.match(dry.out, /task duo:4: .*real day/);
   const result = await importInto(file, p);
   assert.equal(result.ok, false);
   assert.match(result.out, /Nothing was written/);
@@ -746,7 +749,9 @@ test("an apply waits for Love to finish clearing an earlier handle, and writes n
   const p = await couple();
   await PracticeHandle.create({ userId: p.a._id, platform: "leetcode", handle: "samu_lc", since: new Date(NOW), clearing: true });
   const file = duoFile();
-  assert.equal((await importInto(file, p, false)).ok, true);
+  const dry = await importInto(file, p, false);
+  assert.equal(dry.ok, false, dry.out);
+  assert.match(dry.out, /Applying this copy would be refused[^]*samu leetcode: /);
   const result = await importInto(file, p);
   assert.equal(result.ok, false);
   assert.match(result.out, /Nothing was written/);
@@ -759,7 +764,9 @@ test("solves left without a handle block the apply that would connect one", asyn
   const p = await couple();
   await PracticeSolve.create({ userId: p.a._id, platform: "leetcode", problemKey: "left-over", title: "t", solvedAt: new Date(NOW), date: DAY });
   const file = duoFile();
-  assert.equal((await importInto(file, p, false)).ok, true);
+  const dry = await importInto(file, p, false);
+  assert.equal(dry.ok, false, dry.out);
+  assert.match(dry.out, /Applying this copy would be refused[^]*samu leetcode: /);
   const result = await importInto(file, p);
   assert.equal(result.ok, false);
   assert.match(result.out, /Nothing was written/);

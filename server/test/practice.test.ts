@@ -541,3 +541,16 @@ test("handles stay as they are while an import is running, but not for an abando
   await locks.updateOne({ _id: "lock" }, { $set: { at: new Date(Date.now() - 3_600_000) } });
   assert.equal((await connect(ta, "codeforces", "ana_cf")).status, 200);
 });
+
+test("changing only the capitals of a handle keeps its history", async () => {
+  const { a, ta } = await couple();
+  await connect(ta, "codeforces", "Ana_cf");
+  await PracticeSolve.create({ userId: a._id, platform: "codeforces", problemKey: "kept", title: "t", solvedAt: new Date(clock), date: "2026-12-15" });
+  await PracticeHandle.updateOne({ userId: a._id }, { $set: { solved: 7 } });
+  const before = (await PracticeHandle.findOne({ userId: a._id }).lean())!;
+  clock += MINUTE;
+  assert.equal((await connect(ta, "codeforces", "ana_CF", "Ana_cf")).status, 200);
+  const after = (await PracticeHandle.findOne({ userId: a._id }).lean())!;
+  assert.deepEqual([after.handle, after.solved, after.since.getTime()], ["ana_CF", 7, before.since.getTime()]);
+  assert.equal(await PracticeSolve.countDocuments({ userId: a._id }), 1);
+});

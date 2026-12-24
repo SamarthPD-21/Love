@@ -178,21 +178,20 @@ export async function runImport(options: Options) {
 async function planAndApply({ dbPath, samu, sansu, apply, log = console.log }: Options) {
   const source = readSource(dbPath);
   const plan = await makePlan(source, { samu, sansu });
-  const unfit = apply ? plan.items.filter((item) => item.unfit) : [];
-  const blockers = apply ? plan.blockers : [];
-  const refused = unfit.length + blockers.length > 0;
+  // Worked out for a dry run too, so it never promises what an apply would refuse.
+  const unfit = plan.items.filter((item) => item.unfit);
+  const refused = unfit.length + plan.blockers.length > 0;
   const writing = apply && !refused;
-  let counts = report(plan, source, writing, log, refused);
+  let counts = report(plan, source, writing, log, apply && refused);
   let mismatches: string[] = [];
-  if (unfit.length) {
+  if (refused) {
     log("");
-    log(`Nothing was written: ${unfit.length} records do not fit Love's limits. Correct them in the copy and run again.`);
-    for (const item of unfit) log(`  ${item.who} ${item.label}: ${item.reason}`);
-  }
-  if (blockers.length) {
-    log("");
-    log("Nothing was written:");
-    for (const blocker of blockers) log(`  ${blocker}`);
+    log(apply ? "Nothing was written." : "Applying this copy would be refused.");
+    if (unfit.length) {
+      log(`${unfit.length} records do not fit Love's limits. Correct them in the copy and run again:`);
+      for (const item of unfit) log(`  ${item.who} ${item.label}: ${item.reason}`);
+    }
+    for (const blocker of plan.blockers) log(`  ${blocker}`);
   }
   if (writing) {
     await write(plan);

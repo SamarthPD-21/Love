@@ -1,4 +1,5 @@
 import { Letter } from "../models/Letter";
+import { VoiceNote } from "../models/VoiceNote";
 
 /** A letter as anyone may be shown it: while it is locked, nothing of what is inside. */
 export function sealLocked(letter: any) {
@@ -37,4 +38,27 @@ export async function audible<T extends { letterId?: unknown; userId: unknown; t
       note.audioUrl !== letter.voiceNote;
     return dropped ? viewers(note.userId) : isOpen(letter) || viewers(letter.userId);
   });
+}
+
+type RecordingLink = "letterId" | "openWhenLetterId";
+
+/** The standalone voice note kept for a letter's recording, of either kind of letter. */
+export function attachRecording(letter: any, audioUrl: string, duration: number, link: RecordingLink = "letterId") {
+  const openWhen = link === "openWhenLetterId";
+  return VoiceNote.create({
+    title: `${openWhen ? 'Voice attachment in open-when letter: "' : RECORDING_TITLE}${letter.title}"`,
+    audioUrl,
+    duration,
+    category: openWhen ? letter.category || "Comfort" : "Love",
+    relationshipId: letter.relationshipId,
+    userId: letter.userId,
+    [link]: letter._id,
+  });
+}
+
+/** Sees that a note holds the letter's current recording, for when the letter itself is about to go. */
+export async function keepRecording(letter: any, link: RecordingLink = "letterId") {
+  if (!letter.voiceNote) return;
+  const held = { relationshipId: letter.relationshipId, audioUrl: letter.voiceNote, [link]: { $in: [letter._id, null] } };
+  if (!(await VoiceNote.exists(held))) await attachRecording(letter, letter.voiceNote, 0, link);
 }

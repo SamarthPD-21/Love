@@ -1,7 +1,7 @@
 import { Router, Response } from "express";
 import { authMiddleware } from "../middleware/auth";
 import { OpenWhenLetter } from "../models/OpenWhenLetter";
-import { VoiceNote } from "../models/VoiceNote";
+import { attachRecording, keepRecording } from "../services/letters";
 import { User } from "../models/User";
 import { z } from "zod";
 import { buildCacheKey, getCache, setCache, invalidateCachePattern, invalidateCacheKeys } from "../config/cache";
@@ -168,16 +168,7 @@ router.post("/", async (req: any, res: Response) => {
 
     // If a voiceNote is attached, also save it as a standalone VoiceNote document
     if (validation.data.voiceNote) {
-      const voiceNote = new VoiceNote({
-        title: `Voice attachment in open-when letter: "${letter.title}"`,
-        audioUrl: validation.data.voiceNote,
-        duration: validation.data.voiceDuration || 0,
-        category: letter.category || "Comfort",
-        relationshipId: user.relationshipId,
-        userId: user._id,
-        openWhenLetterId: letter._id,
-      });
-      await voiceNote.save();
+      await attachRecording(letter, validation.data.voiceNote, validation.data.voiceDuration || 0, "openWhenLetterId");
     }
 
     await invalidateOpenWhenCache(user.relationshipId.toString());
@@ -237,7 +228,7 @@ router.delete("/:id", async (req: any, res: Response) => {
       return;
     }
 
-    const letter = await OpenWhenLetter.findOneAndDelete({
+    const letter = await OpenWhenLetter.findOne({
       _id: req.params.id,
       relationshipId: user.relationshipId,
     });
@@ -246,6 +237,10 @@ router.delete("/:id", async (req: any, res: Response) => {
       res.status(404).json({ error: "Letter not found" });
       return;
     }
+
+    // Its recording may have been replaced since the note was made. If this fails, the letter stays.
+    await keepRecording(letter, "openWhenLetterId");
+    await letter.deleteOne();
 
     await invalidateOpenWhenCache(user.relationshipId.toString(), req.params.id);
 

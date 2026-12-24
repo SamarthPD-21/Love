@@ -4,7 +4,7 @@ import { User, IUser } from "../../src/models/User";
 import { Relationship } from "../../src/models/Relationship";
 import { StudyTrack } from "../../src/models/StudyTrack";
 import { StudyTask, MAX_PINNED } from "../../src/models/StudyTask";
-import { PracticeHandle } from "../../src/models/PracticeHandle";
+import { PracticeHandle, sameHandle } from "../../src/models/PracticeHandle";
 import { PracticeSolve } from "../../src/models/PracticeSolve";
 import { PracticeContest } from "../../src/models/PracticeContest";
 import { PracticePlan } from "../../src/models/PracticePlan";
@@ -377,7 +377,7 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
       const love = current.find((h) => h.platform === platform);
       const blocked = !handle
         ? "no handle is connected for it in the planner"
-        : love && love.handle.toLowerCase() !== handle.handle.toLowerCase()
+        : love && !sameHandle(love.handle, handle.handle)
           ? "Love has a different handle, which is kept"
           : love?.clearing
             ? "Love is still clearing an earlier handle; open Practice there, then run again"
@@ -386,7 +386,7 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
               : null;
       if (blocked) {
         // Passing, unlike the others: importing around it would leave this history behind.
-        if (handle && (!love || (love.clearing && love.handle.toLowerCase() === handle.handle.toLowerCase()))) {
+        if (handle && (!love || (love.clearing && sameHandle(love.handle, handle.handle)))) {
           blockers.push(`${who} ${platform}: ${blocked}`);
         }
         if (handle) skip(who, "handles", `${platform} handle`, PracticeHandle, blocked);

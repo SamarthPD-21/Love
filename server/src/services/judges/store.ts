@@ -1,5 +1,5 @@
 import type { Types } from "mongoose";
-import { PracticeHandle, IPracticeHandle, Platform } from "../../models/PracticeHandle";
+import { PracticeHandle, sameHandle, IPracticeHandle, Platform } from "../../models/PracticeHandle";
 import { PracticeSolve } from "../../models/PracticeSolve";
 import { studyToday } from "../studyDay";
 import type { JudgeSnapshot } from "./types";
@@ -62,6 +62,10 @@ export function setHandle(
     if (stored?.clearing || (!stored && !handle)) await clearOldSolves(userId, platform);
     if (expected !== undefined && current !== expected) return false;
     if (current === handle) return true;
+    // Respelt only: the same account, so its history and numbers stay.
+    if (current && sameHandle(current, handle)) {
+      return (await PracticeHandle.updateOne({ userId, platform, handle: current }, { $set: { handle } })).matchedCount > 0;
+    }
     const fields = { handle, since: new Date(now), ...NO_STATS, clearing: true };
     // The handle goes first: from here no earlier fetch can commit. Each write names
     // the handle it replaces, so a change made elsewhere in the meantime is left alone.
