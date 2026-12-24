@@ -290,6 +290,8 @@ test("CodeChef estimates that Love already counts itself are not added twice", a
     const add = db.prepare("INSERT INTO judge_solves VALUES('samu','codechef',?,'CodeChef problem',NULL,NULL,?,?)");
     add.run("delta:1:1", NOW - 6000, DAY);
     add.run("delta:2:1", NOW - 4000, DAY);
+    // The planner's two estimates reached totals 10 and 11.
+    db.prepare("INSERT INTO judge_stats(user_id,platform,fetched_at,ok,solved,last_good_at,high_water) VALUES('samu','codechef',?,1,11,?,11)").run(NOW - 3000, NOW - 3000);
   });
   const result = await importInto(file, p);
   assert.equal(result.ok, true, result.out);
@@ -650,4 +652,139 @@ test("shared notes come over once, word for word, with their authors and times",
   assert.equal(again.ok, true, again.out);
   assert.deepEqual(again.counts.shared.notes, { found: 2, added: 0, present: 2, skipped: 0 });
   assert.equal((await mine())!.body, "edited here");
+});
+
+const emptied = (db: DatabaseSync, ...tables: string[]) => tables.forEach((table) => db.exec(`DELETE FROM ${table}`));
+
+for (const [what, seed] of [
+  ["check-ins", "INSERT INTO checkins VALUES('samu','2026-01-05',3,3,1,'mine','','')"],
+  ["solves and handles", ""],
+  ["notes", "INSERT INTO notes(title,body,pinned,version,created_by,updated_by,created_at,updated_at) VALUES('n','',0,1,'sansu','sansu',1,1)"],
+] as const) {
+  test(`a swap is refused when only ${what} were imported before`, async () => {
+    const p = await couple();
+    const file = duoFile((db) => {
+      emptied(db, "focus", "tasks", "tracks", "notes");
+      if (!seed) return;
+      emptied(db, "judge_solves", "judge_stats", "judge_handles");
+      db.exec(seed);
+    });
+    assert.equal((await importInto(file, p)).ok, true);
+    const swapped = { samu: p.sansu, sansu: p.samu };
+    await assert.rejects(importInto(file, swapped, false), /other way round/);
+    await assert.rejects(importInto(file, swapped), /other way round/);
+    assert.equal(await StudyCheckin.countDocuments({ userId: p.b._id }), 0);
+  });
+}
+
+test("only one apply runs at a time, and an abandoned lock is taken over", async () => {
+  const p = await couple();
+  const file = duoFile();
+  const locks = mongoose.connection.collection<{ _id: string; at: Date; token: string }>("duoimports");
+  const both = await Promise.allSettled([importInto(file, p), importInto(file, p)]);
+  assert.deepEqual(both.map((r) => r.status).sort(), ["fulfilled", "rejected"]);
+  assert.match(String((both.find((r) => r.status === "rejected") as PromiseRejectedResult).reason), /Another import/);
+  assert.equal(await locks.countDocuments({ _id: "lock" }), 0);
+
+  await locks.insertOne({ _id: "lock", token: "other", at: new Date() });
+  await assert.rejects(importInto(file, p), /Another import/);
+  assert.equal((await importInto(file, p, false)).ok, true);
+  await locks.updateOne({ _id: "lock" }, { $set: { at: new Date(Date.now() - 3_600_000) } });
+  assert.equal((await importInto(file, p)).ok, true);
+  assert.equal(await locks.countDocuments({ _id: "lock" }), 0);
+});
+
+test("CodeChef solves from before Love's baseline come over even though Love read the handle later", async () => {
+  const p = await couple();
+  await PracticeHandle.create({ userId: p.a._id, platform: "codechef", handle: "chef", since: new Date(NOW - 9000), lastGoodAt: new Date(NOW), highWater: 14 });
+  // Love's first reading found 13 and it has counted one solve since.
+  await PracticeSolve.create({ userId: p.a._id, platform: "codechef", problemKey: `delta:${NOW - 9000}:14`, title: "c", solvedAt: new Date(NOW), date: DAY });
+  const file = duoFile((db) => {
+    db.prepare("INSERT INTO judge_handles VALUES('samu','codechef','chef',?)").run(HANDLED_AT);
+    const add = db.prepare("INSERT INTO judge_solves VALUES('samu','codechef',?,'CodeChef problem',NULL,NULL,?,?)");
+    for (const total of [11, 12, 13, 14, 15]) add.run(`delta:1:${total}`, NOW - 8000 + total, DAY);
+    db.prepare("INSERT INTO judge_stats(user_id,platform,fetched_at,ok,solved,last_good_at,high_water) VALUES('samu','codechef',?,1,15,?,15)").run(NOW - 3000, NOW - 3000);
+  });
+  const imported = async () =>
+    (await PracticeSolve.find({ userId: p.a._id, platform: "codechef", problemKey: /^delta:1:/ }).lean()).map((s) => s.problemKey).sort();
+  for (let run = 0; run < 2; run++) {
+    const result = await importInto(file, p);
+    assert.equal(result.ok, true, result.out);
+    assert.deepEqual(await imported(), ["delta:1:11", "delta:1:12", "delta:1:13"]);
+  }
+});
+
+test("an apply that would drop records for Love's limits writes nothing", async () => {
+  const p = await couple();
+  const file = duoFile((db) => {
+    db.exec("UPDATE focus SET minutes=2000 WHERE id=1; UPDATE tasks SET date='2026-02-30' WHERE id=4");
+  });
+  const dry = await importInto(file, p, false);
+  assert.equal(dry.ok, true, dry.out);
+  const result = await importInto(file, p);
+  assert.equal(result.ok, false);
+  assert.match(result.out, /Nothing was written/);
+  assert.match(result.out, /focus duo:focus:1: .*minutes/);
+  assert.match(result.out, /task duo:4: .*real day/);
+  assert.equal(await owned(p.a._id), "0,0,0,0,0,0");
+  assert.equal(await owned(p.b._id), "0,0,0,0,0,0");
+  assert.equal(await mongoose.connection.collection<any>("duoimports").countDocuments({ _id: p.a._id }), 0);
+});
+
+test("stored solves whose day differs from the study zone are reported and left alone", async () => {
+  const p = await couple();
+  const file = duoFile();
+  await importInto(file, p);
+  await PracticeSolve.updateOne({ userId: p.a._id }, { $set: { date: "2000-01-01" } });
+  const again = await importInto(file, p);
+  assert.equal(again.ok, true, again.out);
+  assert.match(again.out, /samu: 1 stored solve.*leetcode samu-sum \(2000-01-01, /);
+  assert.equal((await PracticeSolve.findOne({ userId: p.a._id }))!.date, "2000-01-01");
+});
+
+test("an apply waits for Love to finish clearing an earlier handle, and writes nothing until then", async () => {
+  const p = await couple();
+  await PracticeHandle.create({ userId: p.a._id, platform: "leetcode", handle: "samu_lc", since: new Date(NOW), clearing: true });
+  const file = duoFile();
+  assert.equal((await importInto(file, p, false)).ok, true);
+  const result = await importInto(file, p);
+  assert.equal(result.ok, false);
+  assert.match(result.out, /Nothing was written/);
+  assert.match(result.out, /samu leetcode: .*clearing/);
+  assert.equal(await owned(p.a._id), "0,0,1,0,0,0");
+  assert.equal(await owned(p.b._id), "0,0,0,0,0,0");
+});
+
+test("solves left without a handle block the apply that would connect one", async () => {
+  const p = await couple();
+  await PracticeSolve.create({ userId: p.a._id, platform: "leetcode", problemKey: "left-over", title: "t", solvedAt: new Date(NOW), date: DAY });
+  const file = duoFile();
+  assert.equal((await importInto(file, p, false)).ok, true);
+  const result = await importInto(file, p);
+  assert.equal(result.ok, false);
+  assert.match(result.out, /Nothing was written/);
+  assert.match(result.out, /samu leetcode: .*earlier handle/);
+  assert.equal(await PracticeHandle.countDocuments({ userId: p.a._id }), 0);
+  assert.equal(await owned(p.b._id), "0,0,0,0,0,0");
+});
+
+test("the planner's earlier acceptance of a solve replaces Love's later one, once", async () => {
+  const p = await couple();
+  await PracticeHandle.create({ userId: p.a._id, platform: "leetcode", handle: "samu_lc", since: new Date(HANDLED_AT) });
+  const later = new Date(NOW + 3 * 86_400_000);
+  const stored = async () => (await PracticeSolve.findOne({ userId: p.a._id, problemKey: "samu-sum" }))!;
+  await PracticeSolve.create({ userId: p.a._id, platform: "leetcode", problemKey: "samu-sum", title: "t", solvedAt: later, date: studyToday(later) });
+  const file = duoFile();
+
+  const dry = await importInto(file, p, false);
+  assert.match(dry.out, /leetcode samu-sum: .*later acceptance/);
+  assert.equal((await stored()).solvedAt.getTime(), later.getTime());
+
+  const result = await importInto(file, p);
+  assert.equal(result.ok, true, result.out);
+  assert.deepEqual([(await stored()).solvedAt.getTime(), (await stored()).date], [NOW, DAY]);
+
+  const again = await importInto(file, p);
+  assert.equal(again.ok, true, again.out);
+  assert.doesNotMatch(again.out, /later acceptance/);
 });

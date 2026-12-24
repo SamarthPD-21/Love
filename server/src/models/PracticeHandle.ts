@@ -27,6 +27,8 @@ export interface IPracticeHandle {
   highWater: number | null;
   /** Set once every submission has been read, not only the latest. */
   fullHistory: boolean | null;
+  /** Set until the previous handle's solves are gone. */
+  clearing?: boolean;
 }
 
 const optional = (type: NumberConstructor | StringConstructor | DateConstructor | BooleanConstructor) => ({
@@ -54,6 +56,7 @@ const schema = new Schema<IPracticeHandle>({
   contests: optional(Number),
   highWater: optional(Number),
   fullHistory: optional(Boolean),
+  clearing: { type: Boolean },
 });
 schema.index({ userId: 1, platform: 1 }, { unique: true });
 

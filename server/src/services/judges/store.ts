@@ -37,6 +37,12 @@ const NO_STATS = {
   fullHistory: null,
 };
 
+/** Removes a previous handle's solves. Runs again until it has succeeded. */
+async function clearOldSolves(userId: UserId, platform: Platform): Promise<void> {
+  await PracticeSolve.deleteMany({ userId, platform });
+  await PracticeHandle.updateOne({ userId, platform }, { $unset: { clearing: 1 } });
+}
+
 /**
  * Stats and solves belong to a handle, so they go when it changes. An empty handle disconnects.
  * `expected` is the handle the caller last saw; if it is no longer the current one,
@@ -50,10 +56,13 @@ export function setHandle(
   expected?: string,
 ): Promise<boolean> {
   return inTurn(userId, platform, async () => {
-    const current = (await PracticeHandle.findOne({ userId, platform }).lean())?.handle ?? "";
+    const stored = await PracticeHandle.findOne({ userId, platform }).lean();
+    const current = stored?.handle ?? "";
+    // What an earlier change left behind goes first. With no handle, no solve is current.
+    if (stored?.clearing || (!stored && !handle)) await clearOldSolves(userId, platform);
     if (expected !== undefined && current !== expected) return false;
     if (current === handle) return true;
-    const fields = { handle, since: new Date(now), ...NO_STATS };
+    const fields = { handle, since: new Date(now), ...NO_STATS, clearing: true };
     // The handle goes first: from here no earlier fetch can commit. Each write names
     // the handle it replaces, so a change made elsewhere in the meantime is left alone.
     let changed: number;
@@ -66,7 +75,7 @@ export function setHandle(
       changed = (await PracticeHandle.updateOne({ userId, platform, handle: current }, { $set: fields })).matchedCount;
     }
     if (!changed) return false;
-    await PracticeSolve.deleteMany({ userId, platform });
+    await clearOldSolves(userId, platform);
     return true;
   });
 }
@@ -88,6 +97,8 @@ export function commitAttempt(item: IPracticeHandle, now: number, snapshot: Judg
   return inTurn(userId, platform, async () => {
     const old = await PracticeHandle.findOne(current).lean();
     if (!old) return;
+    // Before this handle's solves go in, so a later cleanup cannot take them.
+    if (old.clearing) await clearOldSolves(userId, platform);
     // Checked before any record is made for the difference.
     if (!snapshot || (platform === "codechef" && !plausible(snapshot.solved, old.highWater))) {
       await PracticeHandle.updateOne(current, {

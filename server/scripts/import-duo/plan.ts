@@ -1,5 +1,5 @@
 /** Compares the copy with what is stored and lists what an import would do. Only reads. */
-import { Types } from "mongoose";
+import mongoose, { Types } from "mongoose";
 import { User, IUser } from "../../src/models/User";
 import { Relationship } from "../../src/models/Relationship";
 import { StudyTrack } from "../../src/models/StudyTrack";
@@ -36,6 +36,10 @@ export interface Item {
   /** Fields compared when the record is already there. */
   compare?: string[];
   differs?: boolean;
+  /** Left out only because it does not fit what Love can hold. */
+  unfit?: boolean;
+  /** Set on a solve Love has with a later acceptance than the planner's. */
+  earlier?: { solvedAt: Date; date: string };
   /** The handle a solve was made under. */
   handle?: HandleRef;
 }
@@ -54,9 +58,12 @@ export interface HandleRef {
 
 export interface Plan {
   names: Record<Who, string>;
+  users: Record<Who, Types.ObjectId>;
   items: Item[];
   handles: HandleRef[];
   notes: string[];
+  /** Reasons an apply must not start yet. */
+  blockers: string[];
 }
 
 async function couple(emails: Record<Who, string>): Promise<Record<Who, IUser>> {
@@ -94,9 +101,17 @@ const blockKey = (id: number) => `duo:block:${id}`;
 const focusKey = (id: number) => `duo:focus:${id}`;
 const other = (who: Who): Who => (who === "samu" ? "sansu" : "samu");
 
+/** The importer's own records: who each account was imported as, and the lock of a running apply. */
+export const importRecords = () =>
+  mongoose.connection.collection<{ _id: Types.ObjectId | string; person?: Who; token?: string; at?: Date }>("duoimports");
+
 /** Stops a second run with the emails exchanged from copying everything onto the other account. */
 async function refuseSwap(source: Source, users: Record<Who, IUser>) {
   for (const who of PEOPLE) {
+    const before = await importRecords().findOne({ _id: users[who]._id });
+    if (before && before.person !== who) {
+      throw new Error(`The --${who} account was imported into as ${before.person}. Were the emails given the other way round?`);
+    }
     for (const [model, rows, noun, field, key] of [
       [StudyTrack, source.tracks, "tracks", "legacyId", legacy],
       [StudyTask, source.tasks, "tasks", "legacyId", legacy],
@@ -126,6 +141,7 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
   const items: Item[] = [];
   const handles: HandleRef[] = [];
   const notes: string[] = [];
+  const blockers: string[] = [];
   const zone = process.env.STUDY_TZ || "Asia/Kolkata";
   if (source.timezone && source.timezone !== zone) {
     notes.push(`The planner kept days in ${source.timezone} but Love uses ${zone}; task days are copied as they are and solve days follow Love's zone.`);
@@ -136,6 +152,7 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
     let status: Item["status"] = "add";
     let reason = item.reason;
     let differs = false;
+    let unfit = false;
     const stored = await item.model.findOne(item.key).lean();
     if (stored) {
       status = "present";
@@ -145,15 +162,16 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
       const invalid = new item.model(item.doc).validateSync();
       if (invalid) {
         status = "skip";
+        unfit = true;
         reason = `not a valid record (${Object.keys(invalid.errors).join(", ")})`;
       }
     }
-    const done = { ...item, status, reason, differs };
+    const done = { ...item, status, reason, differs, unfit };
     items.push(done);
     return done;
   };
-  const skip = (who: Owner, table: Table, label: string, model: any, reason: string) =>
-    void items.push({ who, table, label, model, key: {}, status: "skip", reason });
+  const skip = (who: Owner, table: Table, label: string, model: any, reason: string, unfit = false) =>
+    void items.push({ who, table, label, model, key: {}, status: "skip", reason, unfit });
 
   for (const who of PEOPLE) {
     const userId = users[who]._id;
@@ -194,7 +212,7 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
       const label = `task ${legacy(row.id)}`;
       const key = { userId, legacyId: legacy(row.id) };
       if (!isDay(row.date)) {
-        skip(who, "tasks", label, StudyTask, "its date is not a real day");
+        skip(who, "tasks", label, StudyTask, "its date is not a real day", true);
         continue;
       }
       const trackId = row.track_id === null ? null : (trackIds.get(row.track_id) ?? null);
@@ -227,7 +245,7 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
     for (const row of source.focus.filter((f) => f.user_id === who)) {
       const importKey = focusKey(row.id);
       if (!isDay(row.date)) {
-        skip(who, "focus", `focus ${importKey}`, StudyFocus, "its date is not a real day");
+        skip(who, "focus", `focus ${importKey}`, StudyFocus, "its date is not a real day", true);
         continue;
       }
       const trackId = row.track_id === null ? null : (trackIds.get(row.track_id) ?? null);
@@ -272,7 +290,7 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
       for (const step of steps) {
         items.push({
           who, table: "milestones", label: `milestone duo:${step.id}`, model: Dream,
-          key: { relationshipId, importKey }, status: item.status, fields: {},
+          key: { relationshipId, importKey }, status: item.status, fields: {}, unfit: item.unfit,
           reason: item.status === "skip" ? "its goal is not imported" : undefined,
         });
       }
@@ -283,7 +301,7 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
       const label = `check-in ${row.date}`;
       const key = { userId, date: row.date };
       if (!isDay(row.date)) {
-        skip(who, "checkins", label, StudyCheckin, "its date is not a real day");
+        skip(who, "checkins", label, StudyCheckin, "its date is not a real day", true);
         continue;
       }
       const { energy, mood, hours, wins, blockers, tomorrow } = row;
@@ -298,7 +316,7 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
       const importKey = blockKey(row.id);
       const relationshipId = users[who].relationshipId;
       if (!isDay(row.date)) {
-        skip(who, "blocks", `block ${importKey}`, StudyBlock, "its date is not a real day");
+        skip(who, "blocks", `block ${importKey}`, StudyBlock, "its date is not a real day", true);
         continue;
       }
       const trackId = row.track_id === null ? null : (trackIds.get(row.track_id) ?? null);
@@ -312,6 +330,14 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
         },
       });
       if (item.status === "add" && row.track_id !== null && trackId === null) item.reason = "imported without its track";
+    }
+
+    const offDay = (await PracticeSolve.find({ userId }).select("platform problemKey date solvedAt").lean()).filter(
+      (solve) => solve.date !== studyToday(solve.solvedAt),
+    );
+    if (offDay.length) {
+      const listed = offDay.map((s) => `${s.platform} ${s.problemKey} (${s.date}, ${studyToday(s.solvedAt)} in ${zone})`);
+      notes.push(`${who}: ${offDay.length} stored solve(s) have another day than ${zone} gives; left as they are: ${listed.join(", ")}`);
     }
 
     const current = await PracticeHandle.find({ userId }).lean();
@@ -328,8 +354,16 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
         ? "no handle is connected for it in the planner"
         : love && love.handle.toLowerCase() !== handle.handle.toLowerCase()
           ? "Love has a different handle, which is kept"
-          : null;
+          : love?.clearing
+            ? "Love is still clearing an earlier handle; open Practice there, then run again"
+            : !love && (await PracticeSolve.exists({ userId, platform }))
+              ? "Love holds solves of an earlier handle; connect this platform in Practice there, which clears them, then run again"
+              : null;
       if (blocked) {
+        // Passing, unlike the others: importing around it would leave this history behind.
+        if (handle && (!love || (love.clearing && love.handle.toLowerCase() === handle.handle.toLowerCase()))) {
+          blockers.push(`${who} ${platform}: ${blocked}`);
+        }
         if (handle) skip(who, "handles", `${platform} handle`, PracticeHandle, blocked);
         if (stats) skip(who, "stats", `${platform} numbers`, PracticeHandle, blocked);
         for (const solve of solves) skip(who, "solves", `${platform} ${solve.problem_key}`, PracticeSolve, blocked);
@@ -362,12 +396,13 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
         items.push({
           who, table: "stats", label: `${platform} numbers`, model: PracticeHandle, key,
           status: added.status,
+          unfit: added.unfit,
           reason: added.status === "present" ? "Love keeps its own numbers" : added.reason,
           fields: numbers,
         });
       }
       if (added.status === "skip") {
-        for (const solve of solves) skip(who, "solves", `${platform} ${solve.problem_key}`, PracticeSolve, added.reason!);
+        for (const solve of solves) skip(who, "solves", `${platform} ${solve.problem_key}`, PracticeSolve, added.reason!, true);
         continue;
       }
       const ref: HandleRef = {
@@ -380,28 +415,42 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
       if (ref.moveTo) {
         notes.push(`${who}: the ${platform} history start in Love moves back to when the handle was set in the planner.`);
       }
-      // True once Love has read this handle itself; its own estimates then cover the time it has tracked.
-      const independent = !!love?.lastGoodAt && love.lastGoodAt.getTime() !== stats?.last_good_at;
+      // CodeChef solves are estimates, one for each rise of the total. Love makes its own from the
+      // total it first read, so only the planner's below that are missing from Love.
+      const estimates = solves.filter((solve) => platform === "codechef" && solve.problem_key.startsWith("delta:"));
+      estimates.sort((a, b) => a.solved_at - b.solved_at);
+      /** The total the planner's estimate at `index` reached. */
+      const reached = (index: number) => (stats?.high_water ?? Infinity) - (estimates.length - 1 - index);
+      let baseline = Infinity;
+      if (estimates.length && love && love.highWater !== null) {
+        const planners = new Set(estimates.map((solve) => solve.problem_key));
+        const stored = await PracticeSolve.find({ userId, platform, problemKey: /^delta:/ }).select("problemKey").lean();
+        // Love's own estimates are named by their totals.
+        const own = stored.filter((s) => !planners.has(s.problemKey)).map((s) => Number(s.problemKey.split(":").pop()));
+        baseline = own.length ? Math.min(...own) - 1 : love.highWater;
+      }
       for (const solve of solves) {
         const label = `${platform} ${solve.problem_key}`;
         const solveKey = { userId, platform, problemKey: solve.problem_key };
-        if (
-          independent &&
-          platform === "codechef" &&
-          solve.problem_key.startsWith("delta:") &&
-          solve.solved_at >= love.since.getTime() &&
-          !(await PracticeSolve.exists(solveKey))
-        ) {
-          skip(who, "solves", label, PracticeSolve, "Love already counts CodeChef itself from that time");
+        const index = estimates.indexOf(solve);
+        if (index >= 0 && reached(index) > baseline && !(await PracticeSolve.exists(solveKey))) {
+          skip(who, "solves", label, PracticeSolve, "Love counts CodeChef itself from that total");
           continue;
         }
-        await consider({
+        const item = await consider({
           who, table: "solves", label, model: PracticeSolve, key: solveKey, handle: ref,
           doc: {
             ...solveKey, title: solve.title, url: solve.url, difficulty: solve.difficulty,
             solvedAt: new Date(solve.solved_at), date: studyToday(new Date(solve.solved_at)),
           },
         });
+        // The first acceptance of a problem is the one that counts. Estimates are not acceptances.
+        if (item.status !== "present" || solve.problem_key.startsWith("delta:")) continue;
+        const solvedAt = new Date(solve.solved_at);
+        if (await PracticeSolve.exists({ ...solveKey, solvedAt: { $gt: solvedAt } })) {
+          item.earlier = { solvedAt, date: studyToday(solvedAt) };
+          item.reason = `already in Love with a later acceptance; moves to the planner's earlier one of ${item.earlier.date}`;
+        }
       }
     }
 
@@ -430,7 +479,7 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
   for (const row of source.plans) {
     const userId = users[row.user_id]._id;
     const label = `plan ${row.contest_id}`;
-    if (!contestIds.has(row.contest_id)) skip(row.user_id, "plans", label, PracticePlan, "its contest is not imported");
+    if (!contestIds.has(row.contest_id)) skip(row.user_id, "plans", label, PracticePlan, "its contest is not imported", true);
     else {
       const key = { userId, contestId: row.contest_id };
       await consider({ who: row.user_id, table: "plans", label, model: PracticePlan, key, doc: { ...key } });
@@ -442,7 +491,7 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
     const relationshipId = users.samu.relationshipId;
     const owner: Owner = row.who === "both" ? "shared" : row.who;
     if (!isDay(row.date)) {
-      skip(owner, "deadlines", `deadline ${importKey}`, Countdown, "its date is not a real day");
+      skip(owner, "deadlines", `deadline ${importKey}`, Countdown, "its date is not a real day", true);
       continue;
     }
     await consider({
@@ -510,5 +559,6 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
     });
   }
 
-  return { names: { samu: users.samu.name, sansu: users.sansu.name }, items, handles, notes };
+  const ids = { samu: users.samu._id, sansu: users.sansu._id };
+  return { names: { samu: users.samu.name, sansu: users.sansu.name }, users: ids, items, handles, notes, blockers };
 }

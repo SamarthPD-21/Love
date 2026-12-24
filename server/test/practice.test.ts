@@ -497,3 +497,33 @@ test("a very long Codeforces history stops at twenty pages", async () => {
     assert.equal((await PracticeHandle.findOne({ userId: a._id }))!.fullHistory, true);
   });
 });
+
+test("a handle change whose solve removal failed is finished by the next try", async (t) => {
+  const { a, ta } = await couple();
+  const solve = (problemKey: string) =>
+    PracticeSolve.create({ userId: a._id, platform: "codeforces", problemKey, title: "t", solvedAt: new Date(clock), date: "2026-12-15" });
+  const keys = async () => (await PracticeSolve.find({ userId: a._id }).lean()).map((s) => s.problemKey);
+  const failOnce = () => {
+    const failing = t.mock.method(PracticeSolve, "deleteMany", (() => Promise.reject(new Error("stopped"))) as any);
+    return () => failing.mock.restore();
+  };
+  t.mock.method(console, "error", () => {});
+  await connect(ta, "codeforces", "old_cf");
+  await solve("old");
+
+  for (const [from, to] of [["old_cf", "new_cf"], ["new_cf", ""]]) {
+    const restore = failOnce();
+    assert.notEqual((await connect(ta, "codeforces", to, from)).status, 200);
+    restore();
+    // The retry still carries the handle the person saw before the failure.
+    await connect(ta, "codeforces", to, from);
+    assert.deepEqual(await keys(), []);
+    if (to) await solve("current");
+  }
+
+  // Nothing of the current handle goes on a later try.
+  await connect(ta, "codeforces", "third_cf");
+  await solve("kept");
+  assert.equal((await connect(ta, "codeforces", "third_cf", "third_cf")).status, 200);
+  assert.deepEqual(await keys(), ["kept"]);
+});

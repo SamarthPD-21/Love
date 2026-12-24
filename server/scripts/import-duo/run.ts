@@ -1,7 +1,7 @@
 /** Imports a copy of the planner database into Love. Expects an open database connection. */
 import mongoose from "mongoose";
 import { PracticeHandle } from "../../src/models/PracticeHandle";
-import { comparable, Item, makePlan, Owner, Plan, Table, TABLES } from "./plan";
+import { comparable, importRecords, Item, makePlan, Owner, Plan, Table, TABLES } from "./plan";
 import { PEOPLE, readSource, Source } from "./source";
 
 export interface Options {
@@ -34,9 +34,9 @@ function count(items: Item[]) {
   return counts;
 }
 
-function report(plan: Plan, source: Source, apply: boolean, log: (line: string) => void) {
+function report(plan: Plan, source: Source, apply: boolean, log: (line: string) => void, blocked = false) {
   const counts = count(plan.items);
-  log(apply ? "Importing." : "Dry run: nothing is written. Add --apply to import.");
+  if (!blocked) log(apply ? "Importing." : "Dry run: nothing is written. Add --apply to import.");
   log(`Database: ${mongoose.connection.name}`);
   for (const who of PEOPLE) log(`  --${who} is ${plan.names[who]}`);
   for (const who of OWNERS) {
@@ -69,6 +69,10 @@ function report(plan: Plan, source: Source, apply: boolean, log: (line: string) 
 }
 
 async function write(plan: Plan) {
+  // Remembered before anything is copied, so a later run cannot exchange the two.
+  for (const person of PEOPLE) {
+    await importRecords().updateOne({ _id: plan.users[person] }, { $setOnInsert: { person } }, { upsert: true });
+  }
   // The duplicate protection below relies on the unique indexes being in place.
   for (const model of new Set(plan.items.map((item) => item.model))) await model.createIndexes();
   const checked = new Set<object>();
@@ -83,6 +87,9 @@ async function write(plan: Plan) {
     if (ref?.changed) {
       item.status = "skip";
       item.reason = "the handle changed while importing";
+    }
+    if (item.status === "present" && item.earlier) {
+      await item.model.updateOne({ ...item.key, solvedAt: { $gt: item.earlier.solvedAt } }, { $set: item.earlier });
     }
     if (item.status !== "add" || !item.doc) continue;
     try {
@@ -116,6 +123,9 @@ async function reconcile(plan: Plan) {
       mismatches.push(`${name}: missing`);
       continue;
     }
+    if (item.earlier && (stored.solvedAt as Date) > item.earlier.solvedAt) {
+      mismatches.push(`${name}: still has the later acceptance`);
+    }
     if (item.status !== "add") continue;
     const expected = item.fields ?? item.doc!;
     const wrong = Object.keys(expected).filter(
@@ -135,12 +145,56 @@ async function reconcile(plan: Plan) {
   return { checked, mismatches };
 }
 
-export async function runImport({ dbPath, samu, sansu, apply, log = console.log }: Options) {
+// shortcut: a fixed age with no heartbeat; an import takes seconds. Renew it if one ever nears this.
+const STALE_MS = 10 * 60_000;
+
+/** One apply at a time. Returns what releases the lock. */
+async function lock() {
+  const token = new mongoose.Types.ObjectId().toString();
+  try {
+    // Matches only a stale lock; with a fresh one the insert collides with it.
+    await importRecords().updateOne(
+      { _id: "lock", at: { $lt: new Date(Date.now() - STALE_MS) } },
+      { $set: { at: new Date(), token } },
+      { upsert: true },
+    );
+  } catch (error) {
+    if ((error as { code?: number }).code !== 11000) throw error;
+    throw new Error("Another import is running. If one was stopped part way, try again in 10 minutes.");
+  }
+  return () => importRecords().deleteOne({ _id: "lock", token });
+}
+
+export async function runImport(options: Options) {
+  // Taken before planning, so the plan cannot go stale under another run.
+  const release = options.apply ? await lock() : null;
+  try {
+    return await planAndApply(options);
+  } finally {
+    await release?.();
+  }
+}
+
+async function planAndApply({ dbPath, samu, sansu, apply, log = console.log }: Options) {
   const source = readSource(dbPath);
   const plan = await makePlan(source, { samu, sansu });
-  let counts = report(plan, source, apply, log);
+  const unfit = apply ? plan.items.filter((item) => item.unfit) : [];
+  const blockers = apply ? plan.blockers : [];
+  const refused = unfit.length + blockers.length > 0;
+  const writing = apply && !refused;
+  let counts = report(plan, source, writing, log, refused);
   let mismatches: string[] = [];
-  if (apply) {
+  if (unfit.length) {
+    log("");
+    log(`Nothing was written: ${unfit.length} records do not fit Love's limits. Correct them in the copy and run again.`);
+    for (const item of unfit) log(`  ${item.who} ${item.label}: ${item.reason}`);
+  }
+  if (blockers.length) {
+    log("");
+    log("Nothing was written:");
+    for (const blocker of blockers) log(`  ${blocker}`);
+  }
+  if (writing) {
     await write(plan);
     counts = count(plan.items);
     const result = await reconcile(plan);
@@ -150,5 +204,5 @@ export async function runImport({ dbPath, samu, sansu, apply, log = console.log 
     for (const mismatch of mismatches) log(`  ${mismatch}`);
   }
   const differs = plan.items.filter((item) => item.differs).length;
-  return { ok: mismatches.length === 0, counts, mismatches, differs };
+  return { ok: !refused && mismatches.length === 0, counts, mismatches, differs };
 }
