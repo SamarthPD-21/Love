@@ -4,6 +4,7 @@ import { Letter } from "../models/Letter";
 import { VoiceNote } from "../models/VoiceNote";
 import { User } from "../models/User";
 import { createNotification } from "../services/notify";
+import { isOpen, RECORDING_TITLE, sealLocked } from "../services/letters";
 import { z } from "zod";
 import { buildCacheKey, getCache, setCache, invalidateCachePattern, invalidateCacheKeys } from "../config/cache";
 
@@ -20,7 +21,8 @@ const letterCreateSchema = z.object({
   voiceDuration: z.number().optional(),
   songLink: z.string().optional(),
   unlockType: z.enum(["date", "event", "manual"]).default("manual"),
-  unlockDate: z.string().optional().nullable().transform((val) => val ? new Date(val) : undefined),
+  unlockDate: z.string().optional().nullable().transform((val) => val ? new Date(val) : undefined)
+    .refine((date) => !date || !Number.isNaN(date.getTime()), "Unlock date is not a valid date"),
   unlockEvent: z.string().optional(),
 });
 
@@ -28,26 +30,52 @@ async function invalidateLettersCache(relId: string, letterId?: string) {
   await Promise.all([
     invalidateCachePattern(`home:letters:${relId}*`),
     invalidateCachePattern(`home:voice-notes:${relId}*`),
+    invalidateCachePattern(`home:daily-s*:${relId}*`),
     invalidateCacheKeys(buildCacheKey("stats", relId)),
     letterId ? invalidateCacheKeys(buildCacheKey("letter", relId, letterId)) : Promise.resolve(),
   ]);
 }
 
+/** The recordings made for a letter by these routes, as opposed to notes linked to it by hand. */
+const recordingsOf = (letter: any) => ({
+  letterId: letter._id,
+  relationshipId: letter.relationshipId,
+  userId: letter.userId,
+  title: { $regex: `^${RECORDING_TITLE}` },
+});
+
+/** The standalone voice note kept for a letter's recording. */
+function attachRecording(letter: any, audioUrl: string, duration: number) {
+  return VoiceNote.create({
+    title: `${RECORDING_TITLE}${letter.title}"`,
+    audioUrl,
+    duration,
+    category: "Love", // default category for letters
+    relationshipId: letter.relationshipId,
+    userId: letter.userId,
+    letterId: letter._id,
+  });
+}
+
+/** Opens a letter only while it is still scheduled as it was read; null when it no longer is. */
+function openAsRead(letter: any) {
+  return Letter.findOneAndUpdate(
+    { _id: letter._id, unlockType: letter.unlockType, unlockDate: letter.unlockDate ?? null },
+    { $set: { isUnlocked: true } },
+    { new: true }
+  );
+}
+
 // Helper function to check and update letter unlock status
 async function processLetterUnlock(letter: any) {
-  if (letter.isUnlocked) return letter;
+  if (letter.isUnlocked || !isOpen(letter)) return letter;
 
-  let shouldUnlock = false;
-  if (letter.unlockType === "date" && letter.unlockDate) {
-    shouldUnlock = new Date() >= new Date(letter.unlockDate);
-  }
-
-  if (shouldUnlock) {
+  if (await openAsRead(letter)) {
     letter.isUnlocked = true;
-    await letter.save();
+    return letter;
   }
-
-  return letter;
+  // Changed since it was read: show it as it is now.
+  return (await Letter.findById(letter._id).populate("userId", "name avatar")) ?? letter;
 }
 
 /**
@@ -77,19 +105,7 @@ router.get("/", async (req: any, res: Response) => {
 
     // Process unlocks for date-based letters
     const processedLetters = await Promise.all(
-      letters.map(async (letter) => {
-        const processed = await processLetterUnlock(letter);
-        // If still locked, we redact/hide content for security/sentimentality!
-        if (!processed.isUnlocked) {
-          const letterObj = processed.toJSON();
-          letterObj.content = "[Encrypted Letter Content. Unlocks soon! 🤫]";
-          letterObj.photos = [];
-          letterObj.voiceNote = "";
-          letterObj.songLink = "";
-          return letterObj;
-        }
-        return processed;
-      })
+      letters.map(async (letter) => sealLocked(await processLetterUnlock(letter)))
     );
 
     // Short TTL (30s) due to time-sensitive unlock date logic
@@ -134,15 +150,7 @@ router.get("/:id", async (req: any, res: Response) => {
 
     const letter = await processLetterUnlock(foundLetter);
 
-    let responseData: any = letter;
-    if (!letter.isUnlocked) {
-      const letterObj = letter.toJSON();
-      letterObj.content = "[Encrypted Letter Content. Unlocks soon! 🤫]";
-      letterObj.photos = [];
-      letterObj.voiceNote = "";
-      letterObj.songLink = "";
-      responseData = letterObj;
-    }
+    const responseData = sealLocked(letter);
 
     await setCache(cacheKey, responseData, 30);
 
@@ -187,16 +195,7 @@ router.post("/", async (req: any, res: Response) => {
 
     // If a voiceNote is attached, also save it as a standalone VoiceNote document
     if (validation.data.voiceNote) {
-      const voiceNote = new VoiceNote({
-        title: `Voice attachment in letter: "${letter.title}"`,
-        audioUrl: validation.data.voiceNote,
-        duration: validation.data.voiceDuration || 0,
-        category: "Love", // default category for letters
-        relationshipId: user.relationshipId,
-        userId: user._id,
-        letterId: letter._id,
-      });
-      await voiceNote.save();
+      await attachRecording(letter, validation.data.voiceNote, validation.data.voiceDuration || 0);
     }
 
     await invalidateLettersCache(user.relationshipId.toString());
@@ -227,23 +226,31 @@ router.post("/:id/unlock", async (req: any, res: Response) => {
       return;
     }
 
-    const letter = await Letter.findOne({
-      _id: req.params.id,
-      relationshipId: user.relationshipId,
-    });
+    let letter = null;
+    // Read again if the schedule changes between the check and the write.
+    for (let attempt = 0; attempt < 3 && !letter; attempt++) {
+      const found = await Letter.findOne({
+        _id: req.params.id,
+        relationshipId: user.relationshipId,
+      });
+
+      if (!found) {
+        res.status(404).json({ error: "Letter not found" });
+        return;
+      }
+
+      if (found.unlockType === "date" && found.unlockDate && found.unlockDate > new Date()) {
+        res.status(403).json({ error: "This letter stays sealed until its unlock date." });
+        return;
+      }
+
+      letter = await openAsRead(found);
+    }
 
     if (!letter) {
-      res.status(404).json({ error: "Letter not found" });
+      res.status(409).json({ error: "This letter was changed at the same time. Try again." });
       return;
     }
-
-    if (letter.unlockType === "date" && letter.unlockDate && letter.unlockDate > new Date()) {
-      res.status(403).json({ error: "This letter stays sealed until its unlock date." });
-      return;
-    }
-
-    letter.isUnlocked = true;
-    await letter.save();
 
     await invalidateLettersCache(user.relationshipId.toString(), req.params.id);
 
@@ -279,9 +286,28 @@ router.put("/:id", async (req: any, res: Response) => {
       return;
     }
 
+    const stored = await Letter.findOne({ _id: req.params.id, relationshipId: user.relationshipId });
+    if (!stored) {
+      res.status(404).json({ error: "Letter not found" });
+      return;
+    }
+    // Editing returns the whole letter and can change when it opens.
+    if (!stored.userId.equals(user._id)) {
+      res.status(403).json({ error: "Only the person who wrote this letter can edit it." });
+      return;
+    }
+
+    const next = validation.data;
+    const type = next.unlockType ?? stored.unlockType;
+    const date = "unlockDate" in next ? next.unlockDate : stored.unlockDate;
+    // Moved to a later day, or to another way of opening, it is sealed again in the same write.
+    const reseal =
+      (type === "date" && !!date && date > new Date()) ||
+      (type !== stored.unlockType && !isOpen({ unlockType: type, unlockDate: date }));
+
     const letter = await Letter.findOneAndUpdate(
-      { _id: req.params.id, relationshipId: user.relationshipId },
-      { $set: validation.data },
+      { _id: stored._id, relationshipId: user.relationshipId, userId: user._id },
+      { $set: { ...next, ...(reseal && { isUnlocked: false }) } },
       { new: true }
     );
 
@@ -290,7 +316,19 @@ router.put("/:id", async (req: any, res: Response) => {
       return;
     }
 
-    await invalidateLettersCache(user.relationshipId.toString(), req.params.id);
+    // The letter is written first and decides which recording is heard. Its attached note is
+    // brought into step after, also when an earlier try stopped before getting that far.
+    try {
+      if (next.voiceNote !== undefined) {
+        const recordings = recordingsOf(letter);
+        await VoiceNote.deleteMany({ ...recordings, audioUrl: { $ne: letter.voiceNote } });
+        if (letter.voiceNote && !(await VoiceNote.exists(recordings))) {
+          await attachRecording(letter, letter.voiceNote, next.voiceDuration || 0);
+        }
+      }
+    } finally {
+      await invalidateLettersCache(user.relationshipId.toString(), req.params.id);
+    }
 
     res.json({ success: true, data: letter });
   } catch (error: any) {
@@ -310,7 +348,7 @@ router.delete("/:id", async (req: any, res: Response) => {
       return;
     }
 
-    const letter = await Letter.findOneAndDelete({
+    const letter = await Letter.findOne({
       _id: req.params.id,
       relationshipId: user.relationshipId,
     });
@@ -319,6 +357,15 @@ router.delete("/:id", async (req: any, res: Response) => {
       res.status(404).json({ error: "Letter not found" });
       return;
     }
+
+    // Recordings are dealt with first, so a removal that stops can be tried again. An opened
+    // letter's stay as notes of their own; a sealed letter's go with it.
+    const attached = { letterId: letter._id, relationshipId: user.relationshipId };
+    // A recording the letter had already dropped is not released with them.
+    const dropped = { ...recordingsOf(letter), audioUrl: { $ne: letter.voiceNote } };
+    if (isOpen(letter)) await VoiceNote.updateMany({ ...attached, $nor: [dropped] }, { $set: { letterId: null } });
+    else await VoiceNote.deleteMany(attached);
+    await letter.deleteOne();
 
     await invalidateLettersCache(user.relationshipId.toString(), req.params.id);
 

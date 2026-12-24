@@ -4,6 +4,7 @@ import { DailyMessage } from "../models/DailyMessage";
 import { Memory } from "../models/Memory";
 import { Letter } from "../models/Letter";
 import { VoiceNote } from "../models/VoiceNote";
+import { audible } from "../services/letters";
 import { User } from "../models/User";
 import { z } from "zod";
 import { buildCacheKey, getCache, setCache, invalidateCachePattern } from "../config/cache";
@@ -114,7 +115,11 @@ router.post("/message", async (req: any, res: Response) => {
 async function getSurpriseForDay(relationshipId: any, dayOffset: number) {
   const memories = await Memory.find({ relationshipId }).select("title photos story date");
   const letters = await Letter.find({ relationshipId, isUnlocked: true }).select("title content");
-  const voiceNotes = await VoiceNote.find({ relationshipId }).select("title category audioUrl duration");
+  // Shared by both, so only what either may hear goes in.
+  const voiceNotes = await audible(
+    relationshipId,
+    await VoiceNote.find({ relationshipId }).select("title category audioUrl duration letterId userId")
+  );
 
   const surprisePool: any[] = [];
 

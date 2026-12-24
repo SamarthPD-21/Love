@@ -2,6 +2,10 @@ import { Router, Response } from "express";
 import { authMiddleware } from "../middleware/auth";
 import { VoiceNote } from "../models/VoiceNote";
 import { User } from "../models/User";
+import { Letter } from "../models/Letter";
+import { OpenWhenLetter } from "../models/OpenWhenLetter";
+import { audible } from "../services/letters";
+import { isValidObjectId, Model } from "mongoose";
 import { createNotification } from "../services/notify";
 import { z } from "zod";
 import { buildCacheKey, getCache, setCache, invalidateCachePattern, invalidateCacheKeys } from "../config/cache";
@@ -41,7 +45,8 @@ router.get("/", async (req: any, res: Response) => {
 
     const relId = user.relationshipId.toString();
     const { category } = req.query;
-    const cacheKey = buildCacheKey("voice-notes", relId, (category as string) || "all");
+    // Kept per person: what a locked letter holds is for its author only.
+    const cacheKey = buildCacheKey("voice-notes", relId, `${user._id}:${(category as string) || "all"}`);
 
     const cachedData = await getCache<any>(cacheKey);
     if (cachedData) {
@@ -54,13 +59,16 @@ router.get("/", async (req: any, res: Response) => {
       filter.category = category;
     }
 
-    const voiceNotes = await VoiceNote.find(filter)
-      .populate("userId", "name avatar")
-      .populate("letterId", "title")
-      .populate("openWhenLetterId", "title")
-      .sort({ createdAt: -1 });
+    const match = { relationshipId: user.relationshipId };
+    const found = await VoiceNote.find(filter).sort({ createdAt: -1 });
+    const voiceNotes = await VoiceNote.populate(await audible(user.relationshipId, found, user._id), [
+      { path: "userId", select: "name avatar" },
+      { path: "letterId", select: "title", match },
+      { path: "openWhenLetterId", select: "title", match },
+    ]);
 
-    await setCache(cacheKey, voiceNotes, 120);
+    // Short, so a letter that reaches its date is not held back for long.
+    await setCache(cacheKey, voiceNotes, 30);
 
     res.json({ success: true, data: voiceNotes });
   } catch (error: any) {
@@ -84,6 +92,14 @@ router.post("/", async (req: any, res: Response) => {
     if (!user || !user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
+    }
+
+    const { letterId, openWhenLetterId } = validation.data;
+    for (const [model, id] of [[Letter, letterId], [OpenWhenLetter, openWhenLetterId]] as [Model<any>, string?][]) {
+      if (id && !(isValidObjectId(id) && (await model.exists({ _id: id, relationshipId: user.relationshipId })))) {
+        res.status(404).json({ error: "Letter not found" });
+        return;
+      }
     }
 
     const voiceNote = new VoiceNote({
