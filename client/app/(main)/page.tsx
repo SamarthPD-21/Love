@@ -32,7 +32,7 @@ export default function HomePage() {
   const markRead = useMarkOneRead();
 
   // Fetch recent notifications for the activity strip
-  const { data: recentNotifs = [], isPending: notifsPending } = useNotifications(5);
+  const { data: recentNotifs = [], isPending: notifsPending, isLoadingError: notifsFailed, refetch: refetchNotifs } = useNotifications(5);
 
   // Geolocation & Weather States
   const [weather, setWeather] = useState<{ temp: number; text: string; emoji: string } | null>(null);
@@ -246,7 +246,13 @@ export default function HomePage() {
               </span>
             </div>
             <div className="flex h-[52px] gap-2 overflow-x-auto pb-2 scrollbar-none">
-              {recentNotifs.length === 0 && (
+              {notifsFailed && (
+                <p className="flex items-center gap-2 text-sm text-muted-foreground" role="alert">
+                  Couldn&apos;t load activity.
+                  <button type="button" onClick={() => refetchNotifs()} className="min-h-[44px] px-2 font-semibold text-primary">Retry</button>
+                </p>
+              )}
+              {!notifsFailed && recentNotifs.length === 0 && (
                 <p className="self-center text-sm text-muted-foreground" role="status">
                   {notifsPending ? <span className="sr-only">Loading activity</span> : "Nothing new yet."}
                 </p>
@@ -520,12 +526,12 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={handleOpenSurprise}
-                  disabled={revealSurprise}
+                  disabled={revealSurprise || !surpriseResponse}
                   aria-hidden={revealSurprise}
                   className={cn("[grid-area:1/1] flex w-full flex-col items-center justify-center rounded-xl py-4 cursor-pointer", revealSurprise && "gift-out pointer-events-none")}
                 >
                   <span className="text-4xl filter drop-shadow-md" aria-hidden="true">🎁</span>
-                  <span className="mt-3 text-sm font-bold text-muted-foreground group-hover:text-primary">Tap to open</span>
+                  <span className="mt-3 text-sm font-bold text-muted-foreground group-hover:text-primary">{surpriseResponse ? "Tap to open" : "Wrapping it up…"}</span>
                 </button>
               )}
               <div className={cn("[grid-area:1/1] relative space-y-2 py-1 text-center", !revealSurprise && "invisible", justOpened && "rise-in")}>
@@ -537,10 +543,12 @@ export default function HomePage() {
                     {surpriseResponse?.title || "Daily Surprise"}
                   </h4>
                   <p className="text-sm text-muted-foreground line-clamp-2 italic">
-                    {surpriseResponse?.detail || "Click to see what was prepared!"}
+                    {surpriseResponse ? surpriseResponse.detail || "Click to see what was prepared!" : "Loading…"}
                   </p>
                   <Link
                     href={surpriseResponse?.link || "/"}
+                    // Nowhere to go until the surprise has arrived.
+                    style={surpriseResponse ? undefined : { visibility: "hidden" }}
                     className="inline-flex min-h-[44px] items-center text-sm font-bold text-primary hover:underline bg-primary/10 px-4 rounded-full"
                     onClick={(e) => {
                       e.stopPropagation();

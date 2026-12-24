@@ -58,8 +58,7 @@ export function AlbumTabs({
   return (
     <div className="w-full space-y-4">
       {/* Scrollable Tabs Wrapper */}
-      <div className="flex items-center gap-2">
-      <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-1 scrollbar-none">
+      <div className="flex flex-wrap items-center gap-2 py-1">
         {/* All Tab */}
         <button
           onClick={() => onSelect(null)}
@@ -103,8 +102,6 @@ export function AlbumTabs({
           );
         })}
 
-      </div>
-
         {/* Add Album Trigger */}
         <button
           onClick={() => setShowModal(true)}
@@ -120,7 +117,7 @@ export function AlbumTabs({
         <Sheet title="Create New Album" onClose={() => setShowModal(false)}>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-1.5">
-                <label htmlFor="memories-albumtabs-1" className="text-xs font-semibold text-muted-foreground">Album Name</label>
+                <label htmlFor="memories-albumtabs-1" className="text-sm font-semibold text-muted-foreground">Album name</label>
                 <input id="memories-albumtabs-1"
                   type="text"
                   placeholder="e.g. Summer Trip, Food, Anniversaries"
@@ -132,7 +129,7 @@ export function AlbumTabs({
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="memories-albumtabs-2" className="text-xs font-semibold text-muted-foreground">Description</label>
+                <label htmlFor="memories-albumtabs-2" className="text-sm font-semibold text-muted-foreground">Description</label>
                 <textarea id="memories-albumtabs-2"
                   placeholder="Tell the story of this album..."
                   value={newAlbumDesc}

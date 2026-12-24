@@ -7,6 +7,7 @@ import { ArrowLeft, Save, Loader2, Heart, Calendar, MapPin, Tag } from "lucide-r
 import Link from "next/link";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import api from "@/lib/api";
+import { isVideoUrl } from "@/lib/utils";
 import type { Album } from "@/types";
 
 export default function NewMemoryPage() {
@@ -42,6 +43,7 @@ export default function NewMemoryPage() {
       albumId?: string;
       tags: string[];
       photos: string[];
+      videos: string[];
     }) => {
       const res = await api.post("/memories", data);
       return res.data;
@@ -65,7 +67,8 @@ export default function NewMemoryPage() {
       mood,
       albumId: albumId || undefined,
       tags: tags.split(",").map(t => t.trim()).filter(Boolean),
-      photos,
+      photos: photos.filter((url) => !isVideoUrl(url)),
+      videos: photos.filter(isVideoUrl),
     };
 
     createMutation.mutate(memoryData, {
@@ -99,7 +102,7 @@ export default function NewMemoryPage() {
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Photos Section */}
         <div className="space-y-4">
-          <p className="text-sm font-medium text-foreground">Photos</p>
+          <p className="text-sm font-semibold text-muted-foreground">Photos and videos</p>
           <ImageUpload
             value={photos}
             onChange={(urls) => setPhotos(urls)}
@@ -110,7 +113,7 @@ export default function NewMemoryPage() {
         {/* Basic Details */}
         <div className="card-room rounded-2xl p-4 space-y-4">
           <div className="space-y-2">
-            <label htmlFor="memory-title" className="text-sm font-medium text-foreground flex items-center gap-2">
+            <label htmlFor="memory-title" className="text-sm font-semibold text-muted-foreground flex items-center gap-2">
               <Heart className="w-4 h-4 text-primary" /> Title (required)
             </label>
             <input id="memory-title"
@@ -124,7 +127,7 @@ export default function NewMemoryPage() {
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="memory-date" className="text-sm font-medium text-foreground flex items-center gap-2">
+            <label htmlFor="memory-date" className="text-sm font-semibold text-muted-foreground flex items-center gap-2">
               <Calendar className="w-4 h-4 text-primary" /> Date (required)
             </label>
             <input id="memory-date"
@@ -137,7 +140,7 @@ export default function NewMemoryPage() {
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="memory-story" className="text-sm font-medium text-foreground">Story
+            <label htmlFor="memory-story" className="text-sm font-semibold text-muted-foreground">Story
             </label>
             <textarea id="memory-story"
               value={story}
@@ -153,7 +156,7 @@ export default function NewMemoryPage() {
           <summary className="flex min-h-[44px] cursor-pointer items-center text-base font-semibold text-foreground">More details (optional)</summary>
           <div className="mt-2 grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <label htmlFor="memory-location" className="text-sm font-medium text-foreground flex items-center gap-2">
+            <label htmlFor="memory-location" className="text-sm font-semibold text-muted-foreground flex items-center gap-2">
               <MapPin className="w-4 h-4 text-primary" /> Location
             </label>
             <input id="memory-location"
@@ -166,7 +169,7 @@ export default function NewMemoryPage() {
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="memory-mood" className="text-sm font-medium text-foreground flex items-center gap-2">
+            <label htmlFor="memory-mood" className="text-sm font-semibold text-muted-foreground flex items-center gap-2">
               Mood
             </label>
             <select id="memory-mood"
@@ -184,7 +187,7 @@ export default function NewMemoryPage() {
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="memory-album" className="text-sm font-medium text-foreground flex items-center gap-2">
+            <label htmlFor="memory-album" className="text-sm font-semibold text-muted-foreground flex items-center gap-2">
               Album
             </label>
             <select id="memory-album"
@@ -202,7 +205,7 @@ export default function NewMemoryPage() {
           </div>
 
           <div className="space-y-2 md:col-span-2">
-            <label htmlFor="memory-tags" className="text-sm font-medium text-foreground flex items-center gap-2">
+            <label htmlFor="memory-tags" className="text-sm font-semibold text-muted-foreground flex items-center gap-2">
               <Tag className="w-4 h-4 text-primary" /> Tags
             </label>
             <input id="memory-tags"

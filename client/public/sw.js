@@ -28,9 +28,12 @@ async function visit(request) {
   const slow = new Promise((resolve) => setTimeout(resolve, PATIENCE, "slow"));
   const first = await Promise.race([page, slow]);
   if (first && first !== "slow" && !isDown(first)) return first;
-  if (await otherIsUp()) {
+  // A good answer from here still wins if it arrives before the other site has answered.
+  const recovered = page.then((res) => (res && !isDown(res) ? res : new Promise(() => {})));
+  const backup = otherIsUp().then(async (up) => {
+    if (!up) return (await page) ?? Response.error();
     const { pathname, search } = new URL(request.url);
     return Response.redirect(other + pathname + search, 302);
-  }
-  return (await page) ?? Response.error();
+  });
+  return Promise.race([recovered, backup]);
 }

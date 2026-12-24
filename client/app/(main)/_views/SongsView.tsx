@@ -471,7 +471,7 @@ export default function SongsPage() {
               {/* Standard Form Inputs (Always Visible and Editable) */}
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-1.5">
-                  <label htmlFor="songsview-1" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Song Title *</label>
+                  <label htmlFor="songsview-1" className="text-sm font-semibold text-muted-foreground">Song title *</label>
                   <input id="songsview-1"
                     type="text"
                     required
@@ -483,7 +483,7 @@ export default function SongsPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="songsview-2" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Artist *</label>
+                  <label htmlFor="songsview-2" className="text-sm font-semibold text-muted-foreground">Artist *</label>
                   <input id="songsview-2"
                     type="text"
                     required
@@ -495,7 +495,7 @@ export default function SongsPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="songsview-3" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Spotify Track Link</label>
+                  <label htmlFor="songsview-3" className="text-sm font-semibold text-muted-foreground">Spotify track link</label>
                   <input id="songsview-3"
                     type="url"
                     value={spotifyUrl}
@@ -506,7 +506,7 @@ export default function SongsPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="songsview-4" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">YouTube Link</label>
+                  <label htmlFor="songsview-4" className="text-sm font-semibold text-muted-foreground">YouTube link</label>
                   <input id="songsview-4"
                     type="url"
                     value={youtubeUrl}
@@ -523,7 +523,7 @@ export default function SongsPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="songsview-5" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Cozy Notes (Optional)</label>
+                  <label htmlFor="songsview-5" className="text-sm font-semibold text-muted-foreground">Cozy notes (optional)</label>
                   <textarea id="songsview-5"
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}

@@ -13,8 +13,8 @@ export function takeOff(id: string, frame: Element | null) {
 
 export function land(id: string, frame: HTMLElement | null, lift?: HTMLElement | null) {
   if (!frame) return;
-  // After the router has restored the scroll position, and still before the next paint.
-  queueMicrotask(() => {
+  // After the scroll position has been restored, and still before the next paint.
+  requestAnimationFrame(() => {
     if (!from || from.id !== id || Date.now() - from.at > 1000 || !frame.isConnected) return;
     const start = from.box;
     from = null;

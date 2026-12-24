@@ -4,7 +4,7 @@ import { useState, useRef } from "react";
 import { UploadCloud, X, Film, Loader2 } from "lucide-react";
 import api from "@/lib/api";
 import { useToastStore } from "@/stores/useToastStore";
-import { cn } from "@/lib/utils";
+import { cn, isVideoUrl } from "@/lib/utils";
 
 interface ImageUploadProps {
   value: string[];
@@ -97,11 +97,6 @@ export function ImageUpload({
     onChange(updated);
   };
 
-  const isVideo = (url: string) => {
-    const extension = url.split(".").pop()?.toLowerCase();
-    return ["mp4", "webm", "ogg", "mov"].includes(extension || "");
-  };
-
   return (
     <div className={cn("space-y-4", className)}>
       {/* Upload Zone */}
@@ -165,7 +160,7 @@ export function ImageUpload({
               key={url}
               className="relative aspect-square rounded-xl overflow-hidden border border-border group"
             >
-              {isVideo(url) ? (
+              {isVideoUrl(url) ? (
                 <div className="w-full h-full bg-slate-900 flex items-center justify-center relative">
                   <video src={url} className="w-full h-full object-cover" />
                   <div className="absolute inset-0 bg-black/30 flex items-center justify-center">

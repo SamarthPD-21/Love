@@ -174,7 +174,7 @@ export default function ComfortPage() {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.2, ease: "easeInOut" }}
-                  className="handwritten text-3xl sm:text-4xl leading-normal text-foreground"
+                  className="handwritten text-2xl leading-normal text-foreground"
                 >
                   &ldquo;{COMFORT_QUOTES[quoteIdx]}&rdquo;
                 </motion.p>

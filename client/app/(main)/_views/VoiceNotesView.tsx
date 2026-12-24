@@ -118,7 +118,7 @@ export default function VoiceNotesPage() {
             <h3 className="text-sm font-bold text-foreground">Record New Voice Note</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label htmlFor="voicenotesview-1" className="text-xs font-semibold text-muted-foreground">Title (Optional)</label>
+                <label htmlFor="voicenotesview-1" className="text-sm font-semibold text-muted-foreground">Title (optional)</label>
                 <input id="voicenotesview-1"
                   type="text"
                   placeholder="e.g. Good Morning Love, Listen before sleep"
@@ -129,7 +129,7 @@ export default function VoiceNotesPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="voicenotesview-2" className="text-xs font-semibold text-muted-foreground">Category</label>
+                <label htmlFor="voicenotesview-2" className="text-sm font-semibold text-muted-foreground">Category</label>
                 <select id="voicenotesview-2"
                   value={noteCategory}
                   onChange={(e) => setNoteCategory(e.target.value)}

@@ -27,6 +27,12 @@ export default function PersistentPlayer() {
 
   const [isMinimized, setIsMinimized] = useState(false);
   const [showVideo, setShowVideo] = useState(true);
+  // The chat needs the bottom of the screen, so the player shrinks when it arrives.
+  useEffect(() => {
+    const shrink = () => setIsMinimized(true);
+    window.addEventListener("chat-open", shrink);
+    return () => window.removeEventListener("chat-open", shrink);
+  }, []);
   const [muted, setMuted] = useState(false);
   const [prevVolume, setPrevVolume] = useState(volume);
   const [apiLoaded, setApiLoaded] = useState(false);
@@ -156,6 +162,7 @@ export default function PersistentPlayer() {
     <>
       {/* Global YouTube Player Iframe (always mounted to prevent instance destruction) */}
       <div
+        data-player-video
         // Out of the tab order while there is no video to see.
         inert={!(currentSong && !isMinimized && showVideo)}
         className={cn(

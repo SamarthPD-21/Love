@@ -131,7 +131,7 @@ export default function CountdownsPage() {
           <Sheet title="New Countdown" onClose={() => setIsModalOpen(false)}>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-1.5">
-                  <label htmlFor="countdownsview-1" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Title</label>
+                  <label htmlFor="countdownsview-1" className="text-sm font-semibold text-muted-foreground">Title</label>
                   <input id="countdownsview-1"
                     type="text"
                     required
@@ -143,7 +143,7 @@ export default function CountdownsPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="countdownsview-2" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Description (Optional)</label>
+                  <label htmlFor="countdownsview-2" className="text-sm font-semibold text-muted-foreground">Description (optional)</label>
                   <textarea id="countdownsview-2"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
@@ -153,7 +153,7 @@ export default function CountdownsPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="countdownsview-3" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Target Date & Time</label>
+                  <label htmlFor="countdownsview-3" className="text-sm font-semibold text-muted-foreground">Target date and time</label>
                   <input id="countdownsview-3"
                     type="datetime-local"
                     required

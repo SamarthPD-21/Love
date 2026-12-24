@@ -30,6 +30,8 @@ export default function MemoryJarPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [content, setContent] = useState("");
   const [creating, setCreating] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [drawError, setDrawError] = useState("");
   const { playSound } = useSoundEffects();
   const showToast = useToastStore((s) => s.showToast);
 
@@ -64,6 +66,7 @@ export default function MemoryJarPage() {
     e.preventDefault();
     if (!content.trim()) return;
     setCreating(true);
+    setSaveError("");
 
     try {
       const response = await api.post("/memory-jar", { content });
@@ -77,6 +80,7 @@ export default function MemoryJarPage() {
       }
     } catch (err) {
       console.error("Failed to add note to jar:", err);
+      setSaveError("Couldn't drop your note in the jar. It's still here, try again.");
     } finally {
       setCreating(false);
     }
@@ -90,6 +94,7 @@ export default function MemoryJarPage() {
     }
     playSound("whoosh");
     setIsDrawing(true);
+    setDrawError("");
     setDrawnNote(null);
 
     try {
@@ -104,6 +109,7 @@ export default function MemoryJarPage() {
       }
     } catch (err) {
       console.error("Failed to draw note:", err);
+      setDrawError("Couldn't draw a note. Please try again.");
     } finally {
       setIsDrawing(false);
     }
@@ -234,6 +240,7 @@ export default function MemoryJarPage() {
                 <RefreshCw className={cn("w-4 h-4", isDrawing ? "animate-spin" : "")} />
                 {isDrawing ? "Drawing a note…" : "Draw a Scroll 📜"}
               </button>
+              {drawError && <p role="alert" className="text-sm text-destructive">{drawError}</p>}
             </div>
           )}
         </div>
@@ -350,7 +357,7 @@ export default function MemoryJarPage() {
           <Sheet title="Drop a note in the jar" onClose={() => setIsModalOpen(false)}>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-1.5">
-                  <label htmlFor="memoryjarview-1" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Note Content</label>
+                  <label htmlFor="memoryjarview-1" className="text-sm font-semibold text-muted-foreground">Note content</label>
                   <textarea id="memoryjarview-1"
                     required
                     rows={4}
@@ -361,6 +368,7 @@ export default function MemoryJarPage() {
                   />
                 </div>
 
+                {saveError && <p role="alert" className="text-sm text-destructive">{saveError}</p>}
                 <div className="sheet-foot">
                   <button
                     type="submit"

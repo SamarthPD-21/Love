@@ -221,7 +221,7 @@ export default function CinemaPage() {
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatInput, setChatInput] = useState("");
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const particlesRef = useRef<{emoji:string, x:number, y:number, opacity:number, vy:number, scale:number, swayOffset?:number}[]>([]);
+  const particlesRef = useRef<{emoji:string, x:number, y:number, opacity:number, vy:number, scale:number, swayOffset?:number, sway?:number, fade?:number}[]>([]);
   const animationFrameRef = useRef<number>(0);
   const [isPartnerPresent, setIsPartnerPresent] = useState(false);
   const [actionToast, setActionToast] = useState<{ message: string; icon: string } | null>(null);
@@ -870,7 +870,8 @@ export default function CinemaPage() {
 
   // Auto-scroll chat
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    chatEndRef.current?.scrollIntoView({ behavior: still ? "instant" : "smooth" });
   }, [chatMessages]);
 
   // Auto-hide controls triggers
@@ -908,14 +909,18 @@ export default function CinemaPage() {
     if (!chatSoundEnabled && isPartnerPresent) {
       playSound("pop");
     }
+    // With reduced motion they appear in place and fade.
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const newParticles = Array.from({ length: count }).map(() => ({
       emoji,
       x: 15 + Math.random() * 70,
-      y: 105,
+      y: still ? 35 + Math.random() * 50 : 105,
       opacity: 1,
-      vy: -(0.12 + Math.random() * 0.18),
+      vy: still ? 0 : -(0.12 + Math.random() * 0.18),
       scale: 0.8 + Math.random() * 0.35,
-      swayOffset: Math.random() * 100
+      swayOffset: Math.random() * 100,
+      sway: still ? 0 : 0.05,
+      fade: still ? 0.008 : 0.0025
     }));
     
     particlesRef.current = [...particlesRef.current, ...newParticles].slice(-35);
@@ -947,8 +952,8 @@ export default function CinemaPage() {
           if (p.opacity > 0) {
             activeParticles = true;
             p.y += p.vy * delta;
-            p.x += Math.sin((currentTime / 400) + (p.swayOffset || 0)) * 0.05 * delta;
-            p.opacity -= 0.0025 * delta;
+            p.x += Math.sin((currentTime / 400) + (p.swayOffset || 0)) * (p.sway ?? 0.05) * delta;
+            p.opacity -= (p.fade ?? 0.0025) * delta;
             
             ctx.globalAlpha = Math.max(0, p.opacity);
             ctx.font = `${Math.floor(p.scale * 26)}px sans-serif`;
@@ -1856,7 +1861,7 @@ export default function CinemaPage() {
             </div>
 
             {/* Central Movie Title Board */}
-            <div className="my-auto text-center flex flex-col items-center max-w-xl px-4">
+            <div className="my-auto text-center flex flex-col items-center max-w-xl px-4 pb-4">
               <Film className="w-16 h-16 text-[#D4A574] animate-pulse mb-6" />
               <span className="text-xs font-black tracking-widest text-[#E8587A] uppercase bg-[#E8587A]/10 px-3 py-1 rounded-full">
                 Theater Setup

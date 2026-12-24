@@ -56,6 +56,14 @@ export function BottomSheet({ open, onClose }: BottomSheetProps) {
     if (!open) return;
     const handler = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
+      if (e.key !== "Tab" || !panelRef.current?.offsetParent) return;
+      // Tab goes round inside the menu; the page behind is out of reach while it is open.
+      const items = [...panelRef.current.querySelectorAll<HTMLElement>("button")];
+      const at = items.indexOf(document.activeElement as HTMLElement);
+      const next = e.shiftKey ? (at <= 0 ? items.length - 1 : -1) : at < 0 || at === items.length - 1 ? 0 : -1;
+      if (next < 0) return;
+      e.preventDefault();
+      items[next].focus();
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
@@ -108,6 +116,7 @@ export function BottomSheet({ open, onClose }: BottomSheetProps) {
       <div
         ref={panelRef}
         role="dialog"
+        aria-modal="true"
         aria-label="More"
         className={cn(
           "absolute bottom-0 left-0 right-0 z-10",

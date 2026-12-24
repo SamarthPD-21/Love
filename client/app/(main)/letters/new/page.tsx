@@ -117,7 +117,7 @@ export default function NewLetterPage() {
         <form onSubmit={handleSubmit(onSubmit)} className="glass rounded-2xl p-6 sm:p-8 space-y-6">
           {/* Title */}
           <div className="space-y-1.5">
-            <label htmlFor="letters-new-page-1" className="text-sm font-semibold text-foreground">Letter Title</label>
+            <label htmlFor="letters-new-page-1" className="text-sm font-semibold text-muted-foreground">Letter title</label>
             <input id="letters-new-page-1"
               type="text"
               placeholder="e.g. Open on your graduation, Read when you miss me"
@@ -132,9 +132,9 @@ export default function NewLetterPage() {
           {/* Unlock Mechanism */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label htmlFor="letters-new-page-2" className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+              <label htmlFor="letters-new-page-2" className="text-sm font-semibold text-muted-foreground flex items-center gap-1.5">
                 <Gift className="w-4 h-4 text-muted-foreground" />
-                Unlock Method
+                Unlock method
               </label>
               <select id="letters-new-page-2"
                 {...register("unlockType")}
@@ -149,9 +149,9 @@ export default function NewLetterPage() {
             {/* Conditionally show fields */}
             {unlockType === "date" && (
               <div className="space-y-1.5">
-                <label htmlFor="letters-new-page-3" className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                <label htmlFor="letters-new-page-3" className="text-sm font-semibold text-muted-foreground flex items-center gap-1.5">
                   <Calendar className="w-4 h-4 text-muted-foreground" />
-                  Unlock Date
+                  Unlock date
                 </label>
                 <input id="letters-new-page-3"
                   type="date"
@@ -166,7 +166,7 @@ export default function NewLetterPage() {
 
             {unlockType === "event" && (
               <div className="space-y-1.5">
-                <label htmlFor="letters-new-page-4" className="text-sm font-semibold text-foreground">Unlock Event</label>
+                <label htmlFor="letters-new-page-4" className="text-sm font-semibold text-muted-foreground">Unlock event</label>
                 <input id="letters-new-page-4"
                   type="text"
                   placeholder="e.g. After exams, Birthday morning"
@@ -182,7 +182,7 @@ export default function NewLetterPage() {
 
           {/* Letter Body (Content) */}
           <div className="space-y-1.5">
-            <label htmlFor="letters-new-page-5" className="text-sm font-semibold text-foreground">The Content</label>
+            <label htmlFor="letters-new-page-5" className="text-sm font-semibold text-muted-foreground">The content</label>
             <textarea id="letters-new-page-5"
               placeholder="Start writing your thoughts here... Take your time. 🤍"
               {...register("content")}
@@ -200,15 +200,15 @@ export default function NewLetterPage() {
 
             {/* Photos */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-muted-foreground">Attach Photos</label>
+              <label className="text-sm font-semibold text-muted-foreground">Attach photos</label>
               <ImageUpload value={photos} onChange={setPhotos} maxFiles={4} />
             </div>
 
             {/* Song link */}
             <div className="space-y-1.5">
-              <label htmlFor="letters-new-page-6" className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
+              <label htmlFor="letters-new-page-6" className="text-sm font-semibold text-muted-foreground flex items-center gap-1">
                 <Music className="w-4 h-4" />
-                Song Link (Spotify / YouTube)
+                Song link (Spotify / YouTube)
               </label>
               <input id="letters-new-page-6"
                 type="text"
@@ -220,9 +220,9 @@ export default function NewLetterPage() {
 
             {/* Voice note */}
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
+              <label className="text-sm font-semibold text-muted-foreground flex items-center gap-1">
                 <Mic className="w-4 h-4" />
-                Voice Note
+                Voice note
               </label>
 
               {voiceUrl ? (

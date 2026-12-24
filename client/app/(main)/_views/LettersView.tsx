@@ -21,13 +21,15 @@ interface PopulatedLetter extends Omit<Letter, "userId"> {
 export default function LettersPage() {
   const [filter, setFilter] = useState<"all" | "unlocked" | "locked">("all");
 
-  const { data: letters = [], isLoading, isLoadingError, isRefetchError, refetch } = useQuery<PopulatedLetter[]>({
+  const { data, isLoading, isLoadingError, isRefetchError, refetch } = useQuery<PopulatedLetter[]>({
     queryKey: ["letters"],
     queryFn: async () => {
       const res = await api.get("/letters");
       return res.data.data;
     },
   });
+
+  const letters = data ?? [];
 
   const getUnlockInfo = (letter: PopulatedLetter) => {
     if (letter.unlockType === "date" && letter.unlockDate) {
@@ -72,7 +74,7 @@ export default function LettersPage() {
                   : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
-              {t} {!isLoadingError && `(${letters.filter((l: PopulatedLetter) => t === "all" ? true : t === "unlocked" ? l.isUnlocked : !l.isUnlocked).length})`}
+              {t} {data && `(${letters.filter((l: PopulatedLetter) => t === "all" ? true : t === "unlocked" ? l.isUnlocked : !l.isUnlocked).length})`}
             </button>
           ))}
         </div>

@@ -15,13 +15,19 @@ export function ToastContainer() {
   useLayoutEffect(() => {
     const el = stack.current;
     if (!el?.showPopover) return;
+    // Empty: stay up until the last toast has faded (onExitComplete).
+    if (!toasts.length) return;
     if (el.matches(":popover-open")) el.hidePopover();
-    if (toasts.length) el.showPopover();
+    el.showPopover();
   }, [toasts]);
 
   return (
     <div ref={stack} popover="manual" role="status" className="toast-stack top-auto left-auto m-0 border-0 bg-transparent overflow-visible text-foreground fixed right-0 sm:right-6 z-[9999] flex flex-col gap-3 pointer-events-none max-w-sm w-full px-4 sm:px-0">
-      <AnimatePresence>
+      <AnimatePresence
+        onExitComplete={() => {
+          if (!useToastStore.getState().toasts.length && stack.current?.matches(":popover-open")) stack.current.hidePopover();
+        }}
+      >
         {toasts.map((toast) => (
           <ToastCard
             key={toast.id}
@@ -87,10 +93,8 @@ function ToastCard({ toast, onClose }: { toast: Toast; onClose: () => void }) {
         containerClass
       )}
     >
-      {toast.emoji && (
-        <span className="text-xl shrink-0">{toast.emoji}</span>
-      )}
-      {icon}
+      {/* One icon: the notification's own emoji, else the type's. */}
+      {toast.emoji ? <span className="text-xl shrink-0">{toast.emoji}</span> : icon}
       <div className="flex-1 min-w-0">
         <p className={cn(
           "leading-relaxed break-words",
@@ -103,7 +107,7 @@ function ToastCard({ toast, onClose }: { toast: Toast; onClose: () => void }) {
       </div>
       <button
         onClick={onClose}
-        className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/55 transition-colors cursor-pointer shrink-0"
+        className="-m-3 flex h-[44px] w-[44px] items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/55 transition-colors cursor-pointer shrink-0"
         aria-label="Dismiss Notification"
       >
         <X className="w-4 h-4" />

@@ -156,7 +156,7 @@ export default function OpenWhenPage() {
                 {/* Select Category */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label htmlFor="openwhenview-1" className="text-xs font-semibold text-muted-foreground">Category (Trigger)</label>
+                    <label htmlFor="openwhenview-1" className="text-sm font-semibold text-muted-foreground">Category (trigger)</label>
                     <select id="openwhenview-1"
                       value={category}
                       onChange={(e) => setCategory(e.target.value)}
@@ -172,7 +172,7 @@ export default function OpenWhenPage() {
 
                   {/* Custom Background Color */}
                   <div className="space-y-1.5">
-                    <label htmlFor="openwhenview-2" className="text-xs font-semibold text-muted-foreground">Paper Styling</label>
+                    <label htmlFor="openwhenview-2" className="text-sm font-semibold text-muted-foreground">Paper styling</label>
                     <select id="openwhenview-2"
                       value={customBg}
                       onChange={(e) => setCustomBg(e.target.value)}
@@ -189,7 +189,7 @@ export default function OpenWhenPage() {
 
                 {/* Letter Title */}
                 <div className="space-y-1.5">
-                  <label htmlFor="openwhenview-3" className="text-xs font-semibold text-muted-foreground">Letter Title</label>
+                  <label htmlFor="openwhenview-3" className="text-sm font-semibold text-muted-foreground">Letter title</label>
                   <input id="openwhenview-3"
                     type="text"
                     placeholder="e.g. Read when you're having a long day"
@@ -202,7 +202,7 @@ export default function OpenWhenPage() {
 
                 {/* Letter Body */}
                 <div className="space-y-1.5">
-                  <label htmlFor="openwhenview-4" className="text-xs font-semibold text-muted-foreground">The Content</label>
+                  <label htmlFor="openwhenview-4" className="text-sm font-semibold text-muted-foreground">The content</label>
                   <textarea id="openwhenview-4"
                     placeholder="Write down words of comfort, reassurances, or funny stories... 🤍"
                     value={content}
@@ -215,13 +215,13 @@ export default function OpenWhenPage() {
 
                 {/* Image Upload */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-muted-foreground">Attach Photos</label>
+                  <label className="text-sm font-semibold text-muted-foreground">Attach photos</label>
                   <ImageUpload value={photos} onChange={setPhotos} maxFiles={4} />
                 </div>
 
                 {/* Song Link */}
                 <div className="space-y-1.5">
-                  <label htmlFor="openwhenview-5" className="text-xs font-semibold text-muted-foreground">Song Link (Optional)</label>
+                  <label htmlFor="openwhenview-5" className="text-sm font-semibold text-muted-foreground">Song link (optional)</label>
                   <input id="openwhenview-5"
                     type="text"
                     placeholder="Spotify track url or YouTube video"

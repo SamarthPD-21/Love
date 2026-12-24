@@ -2,10 +2,10 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Heart, MapPin, Film } from "lucide-react";
+import { Heart, MapPin, Play } from "lucide-react";
 import { format } from "date-fns";
 import { land, takeOff } from "@/lib/photoFlight";
-import { cn } from "@/lib/utils";
+import { cn, isVideoUrl } from "@/lib/utils";
 
 interface MemoryCardProps {
   memory: {
@@ -27,11 +27,11 @@ export function MemoryCard({ memory, onFavoriteToggle }: MemoryCardProps) {
 
   const formattedDate = format(new Date(memory.date), "MMMM d, yyyy");
 
-  // Use first image, or a placeholder if no image exists. If it's a video, we show a video thumbnail.
-  const hasPhotos = memory.photos && memory.photos.length > 0;
-  const hasVideos = memory.videos && memory.videos.length > 0;
-  const mediaUrl = hasPhotos ? memory.photos[0] : hasVideos ? memory.videos[0] : "";
-  const isVideo = hasVideos && !hasPhotos;
+  // The first picture, else the first video (older ones are saved among the photos).
+  const media = [...(memory.photos ?? []), ...(memory.videos ?? [])];
+  const isVideoOf = (url: string) => !!memory.videos?.includes(url) || isVideoUrl(url);
+  const mediaUrl = media.find((url) => !isVideoOf(url)) ?? media[0] ?? "";
+  const isVideo = !!mediaUrl && isVideoOf(mediaUrl);
 
   const isFavorite = memory.favorite;
   // Pops when this person favourites it, not when an existing favourite loads.
@@ -45,10 +45,10 @@ export function MemoryCard({ memory, onFavoriteToggle }: MemoryCardProps) {
           {mediaUrl ? (
             isVideo ? (
               <div className="w-full h-full relative">
-                <video src={mediaUrl} className="w-full h-full object-cover" muted playsInline />
+                <video src={`${mediaUrl}#t=0.1`} preload="metadata" className="w-full h-full object-cover" muted playsInline />
                 <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
                   <div className="w-10 h-10 rounded-full bg-card flex items-center justify-center shadow-sm">
-                    <Film aria-label="Video" className="w-5 h-5 text-foreground" />
+                    <Play aria-label="Video" className="w-5 h-5 text-foreground" />
                   </div>
                 </div>
               </div>

@@ -9,7 +9,8 @@ import { format } from "date-fns";
 import { LoadError } from "@/components/ui/States";
 import api from "@/lib/api";
 import { land, takeOff } from "@/lib/photoFlight";
-import { cn } from "@/lib/utils";
+import { Media } from "@/components/ui/Media";
+import { cn, isVideoUrl } from "@/lib/utils";
 import type { Memory } from "@/types";
 
 export default function MemoryDetailPage() {
@@ -68,16 +69,17 @@ export default function MemoryDetailPage() {
 
   const formattedDate = format(new Date(memory.date), "MMMM d, yyyy");
 
+  // Videos saved before they had their own list are still among the photos.
+  const media: string[] = [...(memory.photos ?? []), ...(memory.videos ?? [])];
+  const isVideo = (url: string) => !!memory.videos?.includes(url) || isVideoUrl(url);
+  const current = media[selectedPhotoIndex] ?? media[0];
+
   const nextPhoto = () => {
-    if (memory.photos && memory.photos.length > 0) {
-      setSelectedPhotoIndex((prev) => (prev + 1) % memory.photos.length);
-    }
+    if (media.length > 0) setSelectedPhotoIndex((prev) => (prev + 1) % media.length);
   };
 
   const prevPhoto = () => {
-    if (memory.photos && memory.photos.length > 0) {
-      setSelectedPhotoIndex((prev) => (prev - 1 + memory.photos.length) % memory.photos.length);
-    }
+    if (media.length > 0) setSelectedPhotoIndex((prev) => (prev - 1 + media.length) % media.length);
   };
 
   return (
@@ -92,18 +94,17 @@ export default function MemoryDetailPage() {
 
       {/* Main Content Area */}
       <div className="card-room rounded-2xl">
-        {memory.photos && memory.photos.length > 0 ? (
+        {media.length > 0 ? (
           <div className="p-3 pb-0">
             {/* 4:3 like the card, reserved before the photo arrives. */}
             <div ref={frame} className="relative z-10 mx-auto aspect-[4/3] w-full max-w-[calc(70dvh*4/3)] overflow-hidden rounded-lg bg-muted">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={memory.photos[selectedPhotoIndex]} alt={memory.title} className="w-full h-full object-contain" />
+              <Media url={current} video={isVideo(current)} alt={memory.title} className="w-full h-full object-contain" />
               {memory.favorite && (
                 <span role="img" aria-label="Favourite" className="absolute top-3 right-3 rounded-full bg-card p-2 text-primary shadow-sm">
                   <Heart aria-hidden="true" className="w-5 h-5 fill-current" />
                 </span>
               )}
-              {memory.photos.length > 1 && (
+              {media.length > 1 && (
                 <>
                   <button onClick={prevPhoto} aria-label="Previous photo"
                     className="absolute left-2 top-1/2 flex h-[44px] w-[44px] -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white">
@@ -113,25 +114,29 @@ export default function MemoryDetailPage() {
                     className="absolute right-2 top-1/2 flex h-[44px] w-[44px] -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white">
                     <ChevronRight aria-hidden="true" className="w-5 h-5" />
                   </button>
-                  <span className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-xs font-semibold text-white">
-                    {selectedPhotoIndex + 1} / {memory.photos.length}
+                  <span className="absolute top-3 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-xs font-semibold text-white">
+                    {selectedPhotoIndex + 1} / {media.length}
                   </span>
                 </>
               )}
             </div>
 
-            {memory.photos.length > 1 && (
+            {media.length > 1 && (
               <div className="flex overflow-x-auto gap-2 py-3 hide-scrollbar">
-                {memory.photos.map((photo: string, index: number) => (
+                {media.map((url, index) => (
                   <button
                     key={index}
                     onClick={() => setSelectedPhotoIndex(index)}
-                    aria-label={`Photo ${index + 1}`}
+                    aria-label={`${isVideo(url) ? "Video" : "Photo"} ${index + 1}`}
                     aria-current={selectedPhotoIndex === index}
                     className={cn("h-[56px] w-[56px] shrink-0 overflow-hidden rounded-lg border-2", selectedPhotoIndex === index ? "border-primary" : "border-transparent")}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={photo} alt="" className="w-full h-full object-cover" />
+                    {isVideo(url) ? (
+                      <video src={`${url}#t=0.1`} preload="metadata" muted playsInline className="w-full h-full object-cover" />
+                    ) : (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={url} alt="" className="w-full h-full object-cover" />
+                    )}
                   </button>
                 ))}
               </div>
@@ -140,7 +145,7 @@ export default function MemoryDetailPage() {
         ) : (
           <div className="m-3 flex aspect-[21/9] flex-col items-center justify-center rounded-lg bg-muted text-muted-foreground">
             <ImageIcon aria-hidden="true" className="w-10 h-10 mb-2" />
-            <p className="text-sm font-medium">No photos for this memory</p>
+            <p className="text-sm font-medium">No photos or videos for this memory</p>
           </div>
         )}
 

@@ -41,7 +41,7 @@ function TrackForm({ track }: { track?: Track }) {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-2 border-t border-border py-3">
+    <form onSubmit={submit} data-unsaved={track ? changed : !!(name || emoji)} className="space-y-2 border-t border-border py-3">
       <div className="flex gap-2">
         <input type="text" aria-label={`Emoji for ${what}`} placeholder="📘" maxLength={16}
           className={`${field} w-[64px]! shrink-0 text-center`} value={emoji} onChange={(e) => setEmoji(e.target.value)} />

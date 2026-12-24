@@ -33,41 +33,36 @@ export function Envelope({
     >
       <div className="relative w-full h-full preserve-3d transition-transform duration-[80ms] group-hover:scale-[1.02] group-active:scale-[0.98]">
         {/* Envelope Back & Bottom Folds */}
-        <div className="absolute inset-0 bg-[#E3DCD5] dark:bg-[#2C2736] rounded-xl shadow-md border border-[#D5CEC7] dark:border-[#383245] overflow-hidden">
+        <div className="absolute inset-0 bg-[#E3D5C8] dark:bg-[#4A4159] rounded-xl shadow-md border border-[#C4B5A6] dark:border-[#7A6D92] overflow-hidden">
           {/* Left Fold */}
-          <div className="absolute left-0 bottom-0 top-0 w-1/2 bg-gradient-to-tr from-[#DDD6CE]/80 to-[#EBE4DC]/50 dark:from-[#24202D] dark:to-[#332D3F] [clip-path:polygon(0_0,_100%_50%,_0_100%)] z-20 border-r border-black/5" />
+          <div className="absolute left-0 bottom-0 top-0 w-1/2 bg-gradient-to-tr from-[#D6C6B7] to-[#E6D9CD] dark:from-[#40384F] dark:to-[#51476A] [clip-path:polygon(0_0,_100%_50%,_0_100%)]" />
           {/* Right Fold */}
-          <div className="absolute right-0 bottom-0 top-0 w-1/2 bg-gradient-to-tl from-[#DDD6CE]/80 to-[#EBE4DC]/50 dark:from-[#24202D] dark:to-[#332D3F] [clip-path:polygon(100%_0,_0_50%,_100%_100%)] z-20 border-l border-black/5" />
+          <div className="absolute right-0 bottom-0 top-0 w-1/2 bg-gradient-to-tl from-[#D6C6B7] to-[#E6D9CD] dark:from-[#40384F] dark:to-[#51476A] [clip-path:polygon(100%_0,_0_50%,_100%_100%)]" />
           {/* Bottom Fold */}
-          <div className="absolute left-0 right-0 bottom-0 h-3/5 bg-gradient-to-t from-[#DDD6CE] to-[#E3DCD5] dark:from-[#211D2A] dark:to-[#2A2534] [clip-path:polygon(0_100%,_50%_0,_100%_100%)] z-30 border-t border-black/5" />
-
-          {/* Letter Card inside */}
-          <div className="absolute left-4 right-4 top-4 bottom-4 bg-[#FAF9F6] dark:bg-zinc-800 rounded-lg p-4 shadow-sm flex flex-col justify-between border border-[#F0EFEA] dark:border-zinc-700">
-            <div className="relative z-[35] space-y-1">
-              <h4 className="font-bold text-sm text-foreground line-clamp-1">
-                {title}
-              </h4>
-              <p className="text-xs text-foreground">From {sender}</p>
-            </div>
-            <div className="relative z-[35] flex justify-between items-center text-xs text-foreground border-t border-zinc-200/50 dark:border-zinc-700/50 pt-2">
-              <span>{date}</span>
-              <Heart className="w-4 h-4 text-primary fill-primary" />
-            </div>
-          </div>
+          <div className="absolute left-0 right-0 bottom-0 h-3/5 bg-gradient-to-t from-[#D0BFAF] to-[#DCCDBF] dark:from-[#3A3348] dark:to-[#473E5A] [clip-path:polygon(0_100%,_50%_0,_100%_100%)]" />
         </div>
 
         {/* Envelope Top Flap */}
-        <div className="absolute left-0 right-0 top-0 h-1/2 z-40 bg-[#DDD6CE] dark:bg-[#342E3F] [clip-path:polygon(0_0,_50%_100%,_100%_0)] rounded-t-xl drop-shadow-[0_2px_2px_rgba(0,0,0,0.08)]">
+        <div className="absolute left-0 right-0 top-0 h-1/2 bg-[#D3C2B2] dark:bg-[#5B5073] [clip-path:polygon(0_0,_50%_100%,_100%_0)] rounded-t-xl">
           {/* Lock Badge */}
           {isLocked && (
             <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-rose-500 text-white rounded-full p-1.5 shadow-md flex items-center justify-center">
-              <span className="text-xs font-bold">🔒</span>
+              <span role="img" aria-label="Sealed" className="text-xs font-bold">🔒</span>
             </div>
           )}
         </div>
 
+        {/* The address label sits on top of the folds, below the flap's point. */}
+        <div className="absolute inset-x-3 bottom-3 rounded-lg border border-border bg-card px-3 py-2 shadow-sm">
+          <h4 className="font-bold text-sm text-foreground line-clamp-1">{title}</h4>
+          <p className="flex justify-between gap-2 text-xs text-muted-foreground">
+            <span className="truncate">From {sender}</span>
+            <span className="shrink-0">{date}</span>
+          </p>
+        </div>
+
         {/* Heart Seal (Sticker) */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-40 bg-white dark:bg-zinc-800 rounded-full w-8 h-8 flex items-center justify-center shadow-md border border-zinc-200/40">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white dark:bg-zinc-800 rounded-full w-8 h-8 flex items-center justify-center shadow-md border border-zinc-200/40">
             <Heart
               className={cn(
                 "w-4 h-4",

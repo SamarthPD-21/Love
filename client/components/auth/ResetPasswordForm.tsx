@@ -64,7 +64,7 @@ export function ResetPasswordForm({ email, token }: { email: string; token: stri
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <label htmlFor="reset-1" className="text-xs font-bold text-foreground/70 uppercase tracking-wider">New Password</label>
+              <label htmlFor="reset-1" className="text-sm font-semibold text-muted-foreground">New password</label>
               <div className="relative">
                 <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <input
@@ -90,7 +90,7 @@ export function ResetPasswordForm({ email, token }: { email: string; token: stri
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="reset-2" className="text-xs font-bold text-foreground/70 uppercase tracking-wider">Confirm Password</label>
+              <label htmlFor="reset-2" className="text-sm font-semibold text-muted-foreground">Confirm password</label>
               <div className="relative">
                 <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <input

@@ -287,9 +287,11 @@ export default function MapPage() {
 
   const handleSelectPin = (pin: TravelPin) => {
     if (mapInstance) {
-      mapInstance.flyTo([pin.lat, pin.lng], 14, {
-        duration: 1.5,
-      });
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        mapInstance.setView([pin.lat, pin.lng], 14, { animate: false });
+      } else {
+        mapInstance.flyTo([pin.lat, pin.lng], 14, { duration: 1.5 });
+      }
       playSound("chime");
     }
   };
@@ -414,8 +416,8 @@ export default function MapPage() {
                 
                 {/* Google Maps Link Linker */}
                 <div className="space-y-1.5 p-3 rounded-2xl bg-muted/40 border border-border/30">
-                  <label htmlFor="mapview-1" className="text-xs font-extrabold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                    <Search className="w-4 h-4" /> Pin via Google Maps Link
+                  <label htmlFor="mapview-1" className="text-sm font-semibold text-muted-foreground flex items-center gap-1.5">
+                    <Search className="w-4 h-4" /> Pin via Google Maps link
                   </label>
                   <input id="mapview-1"
                     type="text"
@@ -430,7 +432,7 @@ export default function MapPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="mapview-2" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Spot Name</label>
+                  <label htmlFor="mapview-2" className="text-sm font-semibold text-muted-foreground">Spot name</label>
                   <input id="mapview-2"
                     type="text"
                     required
@@ -442,7 +444,7 @@ export default function MapPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="mapview-3" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Description (Optional)</label>
+                  <label htmlFor="mapview-3" className="text-sm font-semibold text-muted-foreground">Description (optional)</label>
                   <textarea id="mapview-3"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
@@ -454,7 +456,7 @@ export default function MapPage() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label htmlFor="mapview-4" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Category</label>
+                    <label htmlFor="mapview-4" className="text-sm font-semibold text-muted-foreground">Category</label>
                     <select id="mapview-4"
                       value={category}
                       onChange={(e) => setCategory(e.target.value as "visited" | "planned")}
@@ -466,7 +468,7 @@ export default function MapPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="mapview-5" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Date (Optional)</label>
+                    <label htmlFor="mapview-5" className="text-sm font-semibold text-muted-foreground">Date (optional)</label>
                     <input id="mapview-5"
                       type="date"
                       value={date}
@@ -479,7 +481,7 @@ export default function MapPage() {
                 {/* Coordinate pickers */}
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label htmlFor="mapview-6" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Latitude</label>
+                    <label htmlFor="mapview-6" className="text-sm font-semibold text-muted-foreground">Latitude</label>
                     <input id="mapview-6"
                       type="number"
                       required
@@ -493,7 +495,7 @@ export default function MapPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="mapview-7" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Longitude</label>
+                    <label htmlFor="mapview-7" className="text-sm font-semibold text-muted-foreground">Longitude</label>
                     <input id="mapview-7"
                       type="number"
                       required

@@ -78,17 +78,22 @@ export function MyList({ day, name }: { day: StudyToday; name: string }) {
   // Counts the times the last open task was finished here; loading a finished day is not one.
   const [finishes, setFinishes] = useState(0);
   const allDone = tasks.length > 0 && open.length === 0;
+  // The last finished row is still fading out; the message waits for its place.
+  const [leaving, setLeaving] = useState(false);
 
   function onToggle(task: Task) {
     // Keep keyboard focus in the list when this row is about to leave it.
     const box = document.activeElement;
     if (box instanceof HTMLInputElement && box.hasAttribute("data-task-check")) {
-      const boxes = [...(box.closest("ul")?.querySelectorAll<HTMLInputElement>("[data-task-check]:enabled") ?? [])];
+      // A row on its way out is inert and can't take focus.
+      const boxes = [...(box.closest("ul")?.querySelectorAll<HTMLInputElement>("[data-task-check]:enabled") ?? [])]
+        .filter((b) => b === box || !b.closest("[inert]"));
       const at = boxes.indexOf(box);
       const next = boxes[at + 1] ?? boxes[at - 1];
       if (next) next.focus();
       else document.getElementById("my-tasks")?.focus();
     }
+    if (!task.done && open.length === 1 && open[0]._id === task._id) setLeaving(true);
     toggle.mutate(task, {
       onSuccess: () => {
         const now = client.getQueryData<StudyToday>(["study", "today"])?.me.tasks ?? [];
@@ -97,9 +102,9 @@ export function MyList({ day, name }: { day: StudyToday; name: string }) {
     });
   }
 
-  const rows = (list: Task[]) => (
+  const rows = (list: Task[], onGone?: () => void) => (
     <ul>
-      <AnimatePresence initial={false} custom={tasks}>
+      <AnimatePresence initial={false} custom={tasks} onExitComplete={onGone}>
         {list.map((task) => (
           <TaskRow key={task._id} task={task} tracks={tracks} today={day.today} onToggle={onToggle}
             onOpen={setEditing} />
@@ -130,10 +135,10 @@ export function MyList({ day, name }: { day: StudyToday; name: string }) {
             {day.partner.name}: {doneTasks(day.partner.tasks).length} of {day.partner.tasks.length} done. See list
           </a>
         ) : null}
-        {rows(open)}
+        {rows(open, () => setLeaving(false))}
         <div role="status" className="empty:hidden">
-          {open.length > 0 ? null : allDone ? (
-            <p className="flex items-center gap-3 py-2 text-base text-foreground">
+          {open.length > 0 || leaving ? null : allDone ? (
+            <p className="flex min-h-[68px] items-center gap-3 py-2 text-base text-foreground">
               <span key={finishes} className={`relative flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 ${finishes ? "done-pop" : ""}`}>
                 <Check aria-hidden="true" className="h-4 w-4 text-primary" />
                 {finishes > 0 &&

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, use } from "react";
+import { useState, useEffect, use, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "framer-motion";
@@ -10,6 +10,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { AudioPlayer } from "@/components/voice/AudioPlayer";
 import { LoadError, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
+import { Media } from "@/components/ui/Media";
 import { useToastStore } from "@/stores/useToastStore";
 import { duration, ease } from "@/lib/motion";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
@@ -31,6 +32,8 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
   // The seal breaking. Only after the server has said yes, and a tap ends it early.
   const [opening, setOpening] = useState(false);
   const reducedMotion = useReducedMotion();
+  // Focus follows an opening made here: to Skip, then to the letter itself.
+  const justOpened = useRef(false);
   useEffect(() => {
     if (!opening) return;
     const timer = setTimeout(() => setOpening(false), 520);
@@ -59,6 +62,7 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
         userId: old?.userId ?? updatedLetter.userId,
       }));
       queryClient.invalidateQueries({ queryKey: ["letters"] });
+      justOpened.current = true;
       setOpening(!reducedMotion);
       playSound("chime");
     },
@@ -124,6 +128,7 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button
+              aria-label="Back"
               onClick={() => router.back()}
               className="rounded-xl bg-card border border-border text-muted-foreground hover:text-foreground transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
             >
@@ -201,7 +206,7 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
             {/* Lock Details Info */}
             <div className={cn("relative space-y-4 max-w-sm w-full", opening && "invisible")}>
               {opening && (
-                <button type="button" onClick={() => setOpening(false)} className="visible absolute left-1/2 top-0 -translate-x-1/2 min-h-[44px] px-4 text-xs font-semibold text-muted-foreground underline cursor-pointer">
+                <button type="button" autoFocus onClick={() => setOpening(false)} className="visible absolute left-1/2 top-0 -translate-x-1/2 min-h-[44px] px-4 text-xs font-semibold text-muted-foreground underline cursor-pointer">
                   Skip
                 </button>
               )}
@@ -280,7 +285,15 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
                   <MailOpen className="w-4 h-4" />
                   Sealed {format(new Date(letter.createdAt), "MMMM d, yyyy")}
                 </span>
-                <h2 className="text-xl sm:text-2xl font-black tracking-tight leading-snug">{letter.title}</h2>
+                <h2
+                  tabIndex={-1}
+                  ref={(el) => {
+                    if (!el || !justOpened.current) return;
+                    justOpened.current = false;
+                    el.focus({ preventScroll: true });
+                  }}
+                  className="text-xl sm:text-2xl font-black tracking-tight leading-snug"
+                >{letter.title}</h2>
                 <span className="text-xs text-muted-foreground handwritten text-base block mt-2">
                   Dear Partner,
                 </span>
@@ -322,11 +335,10 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
                           key={url}
                           className="aspect-video rounded-xl overflow-hidden border border-border/50 relative shadow-sm group"
                         >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={url}
-                            alt={`Attachment ${idx}`}
-                            className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                          <Media
+                            url={url}
+                            alt={`Attachment ${idx + 1}`}
+                            className="w-full h-full object-cover"
                           />
                         </div>
                       ))}

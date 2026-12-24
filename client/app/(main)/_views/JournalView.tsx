@@ -186,7 +186,7 @@ export default function JournalPage() {
           <Sheet title="New Journal Entry" onClose={() => setIsModalOpen(false)}>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-1.5">
-                  <label htmlFor="journalview-1" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Entry Title</label>
+                  <label htmlFor="journalview-1" className="text-sm font-semibold text-muted-foreground">Entry title</label>
                   <input id="journalview-1"
                     type="text"
                     required
@@ -198,7 +198,7 @@ export default function JournalPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Mood</label>
+                  <label className="text-sm font-semibold text-muted-foreground">Mood</label>
                   <div className="flex gap-2">
                     {(Object.keys(moodEmojis) as Array<"loved" | "cozy" | "happy" | "excited" | "thoughtful">).map((m) => (
                       <button
@@ -220,7 +220,7 @@ export default function JournalPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="journalview-2" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Your Story</label>
+                  <label htmlFor="journalview-2" className="text-sm font-semibold text-muted-foreground">Your story</label>
                   <textarea id="journalview-2"
                     required
                     rows={8}

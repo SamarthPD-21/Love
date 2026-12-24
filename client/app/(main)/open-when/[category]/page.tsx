@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Media } from "@/components/ui/Media";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -251,8 +252,7 @@ export default function CategoryCabinetPage() {
                       <div className="grid grid-cols-2 gap-4">
                         {selectedLetter.photos.map((url: string, index: number) => (
                           <div key={index} className="relative rounded-xl overflow-hidden border border-black/5 shadow-xs aspect-video group">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={url} alt="Letter attachment" className="w-full h-full object-cover" />
+                            <Media url={url} alt="Letter attachment" className="w-full h-full object-cover" />
                           </div>
                         ))}
                       </div>

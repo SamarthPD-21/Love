@@ -5,6 +5,9 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/** Uploads keep images and videos under the same kind of address; this tells them apart. */
+export const isVideoUrl = (url: string) => /\/video\/upload\/|\.(mp4|webm|ogv|ogg|mov|m4v)([?#]|$)/i.test(url);
+
 /**
  * Get the time-of-day period based on current hour.
  */

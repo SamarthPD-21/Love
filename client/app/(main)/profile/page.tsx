@@ -222,7 +222,7 @@ export default function ProfilePage() {
               {isEditing ? (
                 <form onSubmit={handleSaveProfile} className="space-y-5">
                   <div className="space-y-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Profile Photo</label>
+                    <label className="text-sm font-semibold text-muted-foreground">Profile photo</label>
                     <ImageUpload
                       value={editAvatar}
                       onChange={(urls) => setEditAvatar(urls)}
@@ -231,7 +231,7 @@ export default function ProfilePage() {
                   </div>
 
                   <div className="space-y-2">
-                    <label htmlFor="profile-page-1" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Display Name</label>
+                    <label htmlFor="profile-page-1" className="text-sm font-semibold text-muted-foreground">Display name</label>
                     <input id="profile-page-1"
                       type="text"
                       value={editName}

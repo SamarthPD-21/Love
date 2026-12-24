@@ -234,7 +234,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
               {step === "login" && (
                 <form onSubmit={handleLogin} className="space-y-4">
                   <div className="space-y-1.5">
-                    <label htmlFor="auth-1" className="text-xs font-bold text-foreground/70 uppercase tracking-wider">Email</label>
+                    <label htmlFor="auth-1" className="text-sm font-semibold text-muted-foreground">Email</label>
                     <div className="relative">
                       <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <input
@@ -250,7 +250,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="auth-2" className="text-xs font-bold text-foreground/70 uppercase tracking-wider">Password</label>
+                    <label htmlFor="auth-2" className="text-sm font-semibold text-muted-foreground">Password</label>
                     <div className="relative">
                       <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <input
@@ -335,7 +335,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="auth-3" className="text-xs font-bold text-foreground/70 uppercase tracking-wider">Your Email</label>
+                    <label htmlFor="auth-3" className="text-sm font-semibold text-muted-foreground">Your email</label>
                     <div className="relative">
                       <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <input
@@ -354,7 +354,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                   {usePartnerCode && (
                     <>
                   <div className="space-y-1.5">
-                    <label htmlFor="auth-4" className="text-xs font-bold text-foreground/70 uppercase tracking-wider">Reset Code</label>
+                    <label htmlFor="auth-4" className="text-sm font-semibold text-muted-foreground">Reset code</label>
                     <div className="relative">
                       <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <input
@@ -371,7 +371,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="auth-5" className="text-xs font-bold text-foreground/70 uppercase tracking-wider">New Password</label>
+                    <label htmlFor="auth-5" className="text-sm font-semibold text-muted-foreground">New password</label>
                     <div className="relative">
                       <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <input
@@ -454,7 +454,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
               {step === "signup" && (
                 <form onSubmit={handleSignup} className="space-y-4">
                   <div className="space-y-1.5">
-                    <label htmlFor="auth-6" className="text-xs font-bold text-foreground/70 uppercase tracking-wider">Your Name</label>
+                    <label htmlFor="auth-6" className="text-sm font-semibold text-muted-foreground">Your name</label>
                     <div className="relative">
                       <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <input
@@ -470,7 +470,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="auth-7" className="text-xs font-bold text-foreground/70 uppercase tracking-wider">Email</label>
+                    <label htmlFor="auth-7" className="text-sm font-semibold text-muted-foreground">Email</label>
                     <div className="relative">
                       <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <input
@@ -486,7 +486,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="auth-8" className="text-xs font-bold text-foreground/70 uppercase tracking-wider">Password</label>
+                    <label htmlFor="auth-8" className="text-sm font-semibold text-muted-foreground">Password</label>
                     <div className="relative">
                       <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <input
@@ -554,7 +554,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
               {step === "invite" && (
                 <form onSubmit={handleInvite} className="space-y-4">
                   <div className="space-y-1.5">
-                    <label htmlFor="auth-9" className="text-xs font-bold text-foreground/70 uppercase tracking-wider">Invite Code</label>
+                    <label htmlFor="auth-9" className="text-sm font-semibold text-muted-foreground">Invite code</label>
                     <div className="relative">
                       <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <input
@@ -570,7 +570,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="auth-10" className="text-xs font-bold text-foreground/70 uppercase tracking-wider">Your Name</label>
+                    <label htmlFor="auth-10" className="text-sm font-semibold text-muted-foreground">Your name</label>
                     <div className="relative">
                       <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <input
@@ -586,7 +586,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="auth-11" className="text-xs font-bold text-foreground/70 uppercase tracking-wider">Email</label>
+                    <label htmlFor="auth-11" className="text-sm font-semibold text-muted-foreground">Email</label>
                     <div className="relative">
                       <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <input
@@ -602,7 +602,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="auth-12" className="text-xs font-bold text-foreground/70 uppercase tracking-wider">Password</label>
+                    <label htmlFor="auth-12" className="text-sm font-semibold text-muted-foreground">Password</label>
                     <div className="relative">
                       <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <input

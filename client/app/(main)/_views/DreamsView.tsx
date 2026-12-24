@@ -256,7 +256,7 @@ export default function DreamsPage() {
           <Sheet title="Add Future Goal" onClose={() => setIsModalOpen(false)}>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-1.5">
-                  <label htmlFor="dreamsview-1" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Goal Title</label>
+                  <label htmlFor="dreamsview-1" className="text-sm font-semibold text-muted-foreground">Goal title</label>
                   <input id="dreamsview-1"
                     type="text"
                     required
@@ -268,7 +268,7 @@ export default function DreamsPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="dreamsview-2" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Description (Optional)</label>
+                  <label htmlFor="dreamsview-2" className="text-sm font-semibold text-muted-foreground">Description (optional)</label>
                   <textarea id="dreamsview-2"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
@@ -279,7 +279,7 @@ export default function DreamsPage() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label htmlFor="dreamsview-3" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Category</label>
+                    <label htmlFor="dreamsview-3" className="text-sm font-semibold text-muted-foreground">Category</label>
                     <select id="dreamsview-3"
                       value={category}
                       onChange={(e) => setCategory(e.target.value as "travel" | "fun" | "house" | "career" | "general")}
@@ -294,7 +294,7 @@ export default function DreamsPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="dreamsview-4" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Target Date</label>
+                    <label htmlFor="dreamsview-4" className="text-sm font-semibold text-muted-foreground">Target date</label>
                     <input id="dreamsview-4"
                       type="date"
                       value={targetDate}

@@ -67,6 +67,9 @@ export default function ChatView() {
   const pending = outbox.filter((o) => !messages.some((m) => m.clientId === o.clientId));
   const linked = data?.pages[0]?.linked;
   const box = useChatBox(linked === true);
+  useEffect(() => {
+    window.dispatchEvent(new Event("chat-open"));
+  }, []);
 
   const toBottom = () => {
     const el = log.current;

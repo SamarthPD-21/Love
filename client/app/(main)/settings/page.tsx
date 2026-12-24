@@ -177,7 +177,7 @@ export default function SettingsPage() {
 
             <form onSubmit={handleUpdateProfile} className="space-y-4">
               <div className="space-y-1.5">
-                <label htmlFor="settings-page-1" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Your Name</label>
+                <label htmlFor="settings-page-1" className="text-sm font-semibold text-muted-foreground">Your name</label>
                 <input id="settings-page-1"
                   type="text"
                   required
@@ -188,7 +188,7 @@ export default function SettingsPage() {
               </div>
 
               <div className="space-y-3">
-                <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider block">Profile Photo</label>
+                <label className="text-sm font-semibold text-muted-foreground block">Profile photo</label>
                 
                 <div className="flex items-center gap-4">
                   {/* Photo Preview */}
@@ -253,7 +253,7 @@ export default function SettingsPage() {
 
             <form onSubmit={handleUpdateAnniversary} className="space-y-4">
               <div className="space-y-1.5">
-                <label htmlFor="settings-page-2" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Anniversary Date</label>
+                <label htmlFor="settings-page-2" className="text-sm font-semibold text-muted-foreground">Anniversary date</label>
                 <input id="settings-page-2"
                   type="date"
                   required
@@ -310,7 +310,7 @@ export default function SettingsPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Share this code</label>
+                    <label className="text-sm font-semibold text-muted-foreground">Share this code</label>
                     <div className="flex items-center gap-2 p-2.5 rounded-xl bg-background border border-border font-mono">
                       <span className="flex-1 text-sm font-bold text-primary tracking-wider text-center select-all">{inviteCode}</span>
                       <button

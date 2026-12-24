@@ -679,7 +679,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
           <Sheet title="Add Watchlist Item" onClose={() => setIsModalOpen(false)}>
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div className="space-y-2">
-                  <label htmlFor="moviesview-1" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Title <span className="text-rose-500">*</span></label>
+                  <label htmlFor="moviesview-1" className="text-sm font-semibold text-muted-foreground">Title <span className="text-rose-500">*</span></label>
                   <input id="moviesview-1"
                     type="text"
                     required
@@ -691,7 +691,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Type</label>
+                  <label className="text-sm font-semibold text-muted-foreground">Type</label>
                   <div className="grid grid-cols-2 gap-3">
                     <button
                       type="button"
@@ -721,8 +721,8 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center justify-between">
-                    <span>Source Options</span>
+                  <label className="text-sm font-semibold text-muted-foreground flex items-center justify-between">
+                    <span>Source options</span>
                   </label>
                   
                   <div className="flex gap-2 p-1 bg-secondary/50 rounded-xl mb-3">
@@ -793,7 +793,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
           <Sheet title="Complete & Review" onClose={() => setEditingMovieId(null)} theme="dark">
               <form onSubmit={handleSaveReview} className="space-y-5">
                 <div className="space-y-2 flex flex-col items-center">
-                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider text-center">Rate this</label>
+                  <label className="text-sm font-semibold text-muted-foreground text-center">Rate this</label>
                   <div className="flex gap-1 py-2">
                     {Array.from({ length: 5 }).map((_, idx) => (
                       <button
@@ -814,7 +814,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                 </div>
 
                 <div className="space-y-2">
-                  <label htmlFor="moviesview-2" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Cozy Review Note</label>
+                  <label htmlFor="moviesview-2" className="text-sm font-semibold text-muted-foreground">Cozy review note</label>
                   <textarea id="moviesview-2"
                     rows={4}
                     value={reviewText}
@@ -848,7 +848,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
           <Sheet title="Custom Watch Link" onClose={() => setEditingLinkMovieId(null)} theme="dark">
               <form onSubmit={handleSaveWatchLink} className="space-y-5">
                 <div className="space-y-2">
-                  <label htmlFor="moviesview-3" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Streaming / Embed / Drive URL</label>
+                  <label htmlFor="moviesview-3" className="text-sm font-semibold text-muted-foreground">Streaming / Embed / Drive URL</label>
                   <input id="moviesview-3"
                     type="url"
                     required

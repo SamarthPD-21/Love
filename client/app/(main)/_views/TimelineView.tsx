@@ -199,7 +199,7 @@ export default function TimelinePage() {
           <Sheet title="Add Milestone" onClose={() => setIsModalOpen(false)}>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-1.5">
-                  <label htmlFor="timelineview-1" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Title</label>
+                  <label htmlFor="timelineview-1" className="text-sm font-semibold text-muted-foreground">Title</label>
                   <input id="timelineview-1"
                     type="text"
                     required
@@ -211,7 +211,7 @@ export default function TimelinePage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="timelineview-2" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Description</label>
+                  <label htmlFor="timelineview-2" className="text-sm font-semibold text-muted-foreground">Description</label>
                   <textarea id="timelineview-2"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
@@ -221,7 +221,7 @@ export default function TimelinePage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="timelineview-3" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Date</label>
+                  <label htmlFor="timelineview-3" className="text-sm font-semibold text-muted-foreground">Date</label>
                   <input id="timelineview-3"
                     type="date"
                     required
@@ -232,7 +232,7 @@ export default function TimelinePage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Choose Icon</label>
+                  <label className="text-sm font-semibold text-muted-foreground">Choose icon</label>
                   <div className="flex gap-4">
                     {Object.keys(iconsMap).map((key) => {
                       const IconNode = iconsMap[key];

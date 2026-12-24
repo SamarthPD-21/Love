@@ -224,7 +224,6 @@
 }
 
 html {
-  scroll-behavior: smooth;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -447,6 +446,27 @@ body:has([data-player="mini"]) .toast-stack {
 }
 body:has([data-player="full"]) .toast-stack {
   bottom: 300px;
+}
+
+/* In chat the player sits at the top, clear of the composer and the newest message. */
+body:has([data-chat]) [data-player] {
+  top: 12px;
+  bottom: auto;
+}
+body:has([data-chat]) [data-player="mini"] {
+  right: 108px;
+}
+body:has([data-chat]) [data-player="full"] {
+  top: 72px;
+}
+/* The video preview would sit on the messages; the sound carries on without it. */
+body:has([data-chat]) [data-player-video] {
+  left: -9999px;
+  right: auto;
+  width: 320px;
+}
+body:has([data-chat]) .toast-stack {
+  bottom: max(var(--toast-gap), 220px);
 }
 
 /* Keyboard focus scrolls clear of the header and the phone bar. */

@@ -71,7 +71,10 @@ export function Sheet({
   }, []);
 
   const dismiss = () => {
-    if (!dirty.current || window.confirm("Close without saving what you typed?")) onClose();
+    // A form that stays open after saving marks itself with data-unsaved instead.
+    const marked = ref.current?.querySelector("[data-unsaved]");
+    const unsaved = marked ? ref.current?.querySelector('[data-unsaved="true"]') : dirty.current;
+    if (!unsaved || window.confirm("Close without saving what you typed?")) onClose();
   };
 
   return (
@@ -99,7 +102,7 @@ export function Sheet({
         pressedOutside.current = e.target === ref.current;
       }}
       onClick={(e) => {
-        if (e.target === ref.current && pressedOutside.current && !dirty.current) onClose();
+        if (e.target === ref.current && pressedOutside.current) dismiss();
       }}
       className="sheet m-auto mb-0 max-h-[90dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl border border-border bg-card p-0 text-left text-foreground sm:mb-auto sm:rounded-2xl"
     >
@@ -108,7 +111,7 @@ export function Sheet({
           <h2 id={titleId} className={heading}>
             {title}
           </h2>
-          <button type="button" className={linkButton} onClick={onClose} aria-label="Close">
+          <button type="button" className={linkButton} onClick={dismiss} aria-label="Close">
             <X aria-hidden="true" className="h-5 w-5" />
           </button>
         </div>
