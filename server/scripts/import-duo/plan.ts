@@ -12,10 +12,11 @@ import { PracticeTarget } from "../../src/models/PracticeTarget";
 import { Countdown } from "../../src/models/Countdown";
 import { Dream } from "../../src/models/Dream";
 import { Message } from "../../src/models/Message";
+import { StudyBlock, StudyCheckin, StudyClass } from "../../src/models/StudyWeek";
 import { dayEnd, isDay, studyToday } from "../../src/services/studyDay";
 import { PEOPLE, Source, Who } from "./source";
 
-export const TABLES = ["tracks", "tasks", "handles", "stats", "solves", "plans", "target", "contests", "cheers", "goals", "milestones", "deadlines"] as const;
+export const TABLES = ["tracks", "tasks", "handles", "stats", "solves", "plans", "target", "contests", "cheers", "goals", "milestones", "deadlines", "checkins", "classes", "blocks"] as const;
 export type Table = (typeof TABLES)[number];
 export type Owner = Who | "shared";
 
@@ -87,6 +88,7 @@ export const comparable = (value: unknown): string =>
 
 const legacy = (id: number) => `duo:${id}`;
 const goalKey = (id: number) => `duo:goal:${id}`;
+const blockKey = (id: number) => `duo:block:${id}`;
 const other = (who: Who): Who => (who === "samu" ? "sansu" : "samu");
 
 /** Stops a second run with the emails exchanged from copying everything onto the other account. */
@@ -96,6 +98,7 @@ async function refuseSwap(source: Source, users: Record<Who, IUser>) {
       [StudyTrack, source.tracks, "tracks", "legacyId", legacy],
       [StudyTask, source.tasks, "tasks", "legacyId", legacy],
       [Dream, source.goals, "goals", "importKey", goalKey],
+      [StudyBlock, source.blocks, "planned blocks", "importKey", blockKey],
     ] as const) {
       const theirs = rows.filter((row) => row.user_id === other(who));
       const found = await (model as any)
@@ -245,6 +248,42 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
       }
     }
 
+    // Check-ins and blocks keep the words and days exactly as the planner had them.
+    for (const row of source.checkins.filter((c) => c.user_id === who)) {
+      const label = `check-in ${row.date}`;
+      const key = { userId, date: row.date };
+      if (!isDay(row.date)) {
+        skip(who, "checkins", label, StudyCheckin, "its date is not a real day");
+        continue;
+      }
+      const { energy, mood, hours, wins, blockers, tomorrow } = row;
+      await consider({
+        who, table: "checkins", label, model: StudyCheckin, key,
+        compare: ["energy", "mood", "hours", "wins", "blockers", "tomorrow"],
+        doc: { ...key, energy, mood, hours, wins, blockers, tomorrow },
+      });
+    }
+
+    for (const row of source.blocks.filter((b) => b.user_id === who)) {
+      const importKey = blockKey(row.id);
+      const relationshipId = users[who].relationshipId;
+      if (!isDay(row.date)) {
+        skip(who, "blocks", `block ${importKey}`, StudyBlock, "its date is not a real day");
+        continue;
+      }
+      const trackId = row.track_id === null ? null : (trackIds.get(row.track_id) ?? null);
+      const item = await consider({
+        who, table: "blocks", label: `block ${importKey}`, model: StudyBlock,
+        key: { relationshipId, importKey },
+        compare: ["title", "date", "start", "end", "kind", "done", "trackId"],
+        doc: {
+          relationshipId, userId, importKey, date: row.date, start: row.start_time, end: row.end_time,
+          title: row.title.trim(), trackId, kind: row.kind, done: row.done === 1, createdAt: new Date(row.created_at),
+        },
+      });
+      if (item.status === "add" && row.track_id !== null && trackId === null) item.reason = "imported without its track";
+    }
+
     const current = await PracticeHandle.find({ userId }).lean();
     const platforms = new Set(
       [...source.handles, ...source.stats, ...source.solves].filter((r) => r.user_id === who).map((r) => r.platform),
@@ -384,6 +423,22 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
         relationshipId, importKey, study: true, userId: users[row.who === "both" ? "samu" : row.who]._id,
         who: row.who === "both" ? null : users[row.who]._id, title: row.title.trim(), description: row.note,
         day: row.date, targetDate: dayEnd(row.date), isEstimate: row.is_estimate === 1,
+      },
+    });
+  }
+
+  for (const row of source.classes) {
+    const importKey = `duo:class:${row.id}`;
+    const relationshipId = users.samu.relationshipId;
+    const who = row.who === "both" ? null : users[row.who]._id;
+    await consider({
+      who: row.who === "both" ? "shared" : row.who, table: "classes", label: `class ${importKey}`,
+      model: StudyClass, key: { relationshipId, importKey },
+      compare: ["title", "weekday", "start", "end", "place", "who", "note"],
+      doc: {
+        relationshipId, importKey, userId: users[row.created_by]._id, who, title: row.title.trim(),
+        weekday: row.weekday, start: row.start_time, end: row.end_time, place: row.location, note: row.note,
+        createdAt: new Date(row.created_at),
       },
     });
   }

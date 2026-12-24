@@ -22,6 +22,7 @@ import { Countdown } from "../src/models/Countdown";
 import { Dream } from "../src/models/Dream";
 import { Message } from "../src/models/Message";
 import { Notification } from "../src/models/Notification";
+import { StudyBlock, StudyCheckin, StudyClass } from "../src/models/StudyWeek";
 
 const MODELS = [StudyTrack, StudyTask, PracticeHandle, PracticeSolve, PracticeContest, PracticePlan, PracticeTarget, Message];
 
@@ -541,4 +542,45 @@ test("goals, milestones and deadlines come over once, with their dates and state
   assert.equal(Object.values(again.counts).flatMap((t) => Object.values(t)).reduce((n, c) => n + c.added, 0), 0);
   assert.equal(await Dream.countDocuments({ relationshipId: goal.relationshipId }), 2);
   assert.equal(await Countdown.countDocuments({ relationshipId: goal.relationshipId }), 2);
+});
+
+const weekSeed: Seed = (db) => {
+  const run = (sql: string, ...values: any[]) => db.prepare(sql).run(...values);
+  run("INSERT INTO checkins VALUES('samu',?,4,2,3.5,'  secretwin\n','secretblock','')", DAY);
+  run("INSERT INTO checkins VALUES('sansu',?,1,5,0,'','','secretnext')", DAY);
+  run("INSERT INTO classes VALUES(1,'OS',3,'09:00','10:30','Room 2','both','',?,?)", "samu", NOW);
+  run("INSERT INTO classes VALUES(2,'Lab',5,'14:00','16:00','','sansu','bring notes','sansu',?)", NOW);
+  run("INSERT INTO blocks VALUES(1,'samu',?,'18:00','19:00','Trees',1,'dsa',1,?)", DAY, NOW);
+};
+
+test("check-ins, classes and planned blocks arrive as they were, once, with nothing announced", async () => {
+  const p = await couple();
+  const file = duoFile(weekSeed);
+  const dry = await importInto(file, p, false);
+  assert.deepEqual(dry.counts.samu.checkins, { found: 1, added: 1, present: 0, skipped: 0 });
+  assert.deepEqual(dry.counts.samu.blocks, { found: 1, added: 1, present: 0, skipped: 0 });
+  assert.deepEqual([dry.counts.shared.classes.added, dry.counts.sansu.classes.added], [1, 1]);
+  assert.equal(await StudyCheckin.countDocuments({ userId: p.a._id }), 0);
+  assert.doesNotMatch(dry.out, /secret/);
+
+  const before = await Notification.countDocuments();
+  const done = await importInto(file, p);
+  assert.equal(done.ok, true, done.out);
+  assert.doesNotMatch(done.out, /secret/);
+  const mine = await StudyCheckin.findOne({ userId: p.a._id }).lean();
+  assert.deepEqual(
+    [mine!.date, mine!.energy, mine!.mood, mine!.hours, mine!.wins, mine!.blockers],
+    [DAY, 4, 2, 3.5, "  secretwin\n", "secretblock"],
+  );
+  const lab = await StudyClass.findOne({ userId: p.b._id }).lean();
+  assert.deepEqual([lab!.who!.toString(), lab!.note, lab!.weekday], [String(p.b._id), "bring notes", 5]);
+  const block = await StudyBlock.findOne({ userId: p.a._id }).lean();
+  assert.deepEqual([block!.date, block!.start, block!.done, block!.kind], [DAY, "18:00", true, "dsa"]);
+  assert.equal(String(block!.trackId), String((await StudyTrack.findOne({ userId: p.a._id }))!._id));
+  assert.equal(await Notification.countDocuments(), before);
+
+  const again = await importInto(file, p);
+  for (const who of ["samu", "sansu", "shared"] as const) {
+    for (const table of ["checkins", "classes", "blocks"] as const) assert.equal(again.counts[who][table].added, 0);
+  }
 });

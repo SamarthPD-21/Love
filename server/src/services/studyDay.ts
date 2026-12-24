@@ -46,3 +46,20 @@ export function isDay(value: string): boolean {
 }
 
 export const daySchema = z.string().refine(isDay, "Date must be a real day written as YYYY-MM-DD");
+
+/** The wall-clock time in the study time zone, "HH:MM". */
+export function studyClock(at: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: process.env.STUDY_TZ || "Asia/Kolkata",
+    hourCycle: "h23",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(at);
+}
+
+/** When a check-in for today is offered. */
+export const isEvening = (at: Date = new Date()) => studyClock(at) >= "17:00";
+
+/** 1 is Monday, 7 is Sunday. */
+export const weekdayOf = (day: string) => ((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
+export const mondayOf = (day: string) => addDays(day, 1 - weekdayOf(day));

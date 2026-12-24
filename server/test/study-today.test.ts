@@ -143,7 +143,7 @@ test("someone with no partner can use every endpoint", async () => {
   assert.equal((await view(sol)).partner, null);
   assert.equal((await call("DELETE", `/api/study/tracks/${track._id}`, sol)).status, 200);
   assert.equal((await call("DELETE", `/api/study/tasks/${task._id}`, sol)).status, 200);
-  assert.deepEqual((await view(sol)).me, { tracks: [], tasks: [], carry: [] });
+  assert.deepEqual((await view(sol)).me, { tracks: [], tasks: [], carry: [], checkin: null });
 });
 
 test("signing in is required", async () => {

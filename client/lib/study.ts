@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import api from "@/lib/api";
 import { getSocket } from "@/lib/socket";
@@ -12,11 +12,42 @@ export type Task = {
   estMinutes: number; priority: Priority; pinned: boolean; done: boolean;
   doneAt: string | null; createdAt: string;
 };
-export type StudyPartner = { _id: string; name: string; avatar?: string; tracks: Track[]; tasks: Task[] };
+export type Checkin = {
+  date: string; energy: number | null; mood: number | null; hours: number | null;
+  wins: string; blockers: string; tomorrow: string;
+};
+export type ClassSlot = {
+  _id: string; title: string; weekday: number; start: string; end: string; place: string;
+  who: string | null; note: string; canEdit: boolean;
+};
+export type BlockKind = "focus" | "dsa" | "class" | "other";
+export type Block = {
+  _id: string; userId: string; date: string; start: string; end: string; title: string;
+  trackId: string | null; kind: BlockKind; done: boolean; canEdit: boolean;
+};
+export type TaskTotals = { total: number; done: number; doneMinutes: number };
+export type WeekDay = {
+  date: string;
+  tasks: { me: TaskTotals; partner: TaskTotals | null };
+  classes: ClassSlot[]; blocks: Block[]; deadlines: Deadline[]; goals: Goal[];
+  contests: { _id: string; name: string; start: string; end: string; going: string[] }[];
+  /** Mine only; of the partner's there is nothing but whether there is one. */
+  checkin: Checkin | null;
+  partnerCheckedIn: boolean;
+};
+export type StudyWeek = {
+  today: string; evening: boolean; from: string; joined: boolean;
+  me: { _id: string; name: string }; partner: { _id: string; name: string } | null;
+  tracks: Track[]; days: WeekDay[];
+};
+export type StudyPartner = {
+  _id: string; name: string; avatar?: string; tracks: Track[]; tasks: Task[]; checkedIn: boolean;
+};
 export type StudyToday = {
   today: string;
   date: string;
-  me: { tracks: Track[]; tasks: Task[]; carry: Task[] };
+  evening: boolean;
+  me: { tracks: Track[]; tasks: Task[]; carry: Task[]; checkin: Checkin | null };
   partner: StudyPartner | null;
 };
 
@@ -62,12 +93,13 @@ export type StudyGoals = {
   tracks: Track[]; goals: Goal[]; deadlines: Deadline[];
 };
 
-type Area = "today" | "practice" | "goals";
+type Area = "today" | "practice" | "goals" | "week";
 type Envelope<T> = { success: true; data: T };
 
 const todayKey = ["study", "today"] as const;
 const practiceKey = ["study", "practice"] as const;
 const goalsKey = ["study", "goals"] as const;
+const weekKey = ["study", "week"] as const;
 
 export function errorText(error: unknown, fallback = "Something went wrong. Try again."): string {
   if (axios.isAxiosError<{ error?: string }>(error)) return error.response?.data?.error || fallback;
@@ -108,6 +140,18 @@ export function useStudyGoals() {
   });
 }
 
+/** No `from` asks for the week the server is in. The week on screen stays while the next one loads. */
+export function useStudyWeek(from: string | null) {
+  return useQuery({
+    queryKey: [...weekKey, from ?? "now"],
+    queryFn: async () =>
+      (await api.get<Envelope<StudyWeek>>("/study/week", { params: from ? { from } : undefined })).data.data,
+    placeholderData: keepPreviousData,
+    ...freshness,
+    refetchInterval: DAY_CHECK_MS,
+  });
+}
+
 // When a live change last arrived, so only those are pointed out; refetches and reconnects stay quiet.
 let liveAt = 0;
 export const liveJustNow = () => Date.now() - liveAt < 5_000;
@@ -118,6 +162,8 @@ export function useStudyLive() {
     const socket = getSocket();
     if (!socket) return;
     const onChange = (payload: { area?: Area }) => {
+      // The week draws on tasks, goals, contest plans and its own records alike.
+      void client.invalidateQueries({ queryKey: weekKey });
       if (payload?.area === "today") {
         liveAt = Date.now();
         void client.invalidateQueries({ queryKey: todayKey });
@@ -297,4 +343,36 @@ export function openTasks(tasks: Task[]): Task[] {
 
 export function doneTasks(tasks: Task[]): Task[] {
   return tasks.filter((t) => t.done).sort((a, b) => (b.doneAt ?? "").localeCompare(a.doneAt ?? ""));
+}
+
+/** Classes and planned time. The form stays open with its words if the request fails. */
+export function useWeekChange() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ method, url, body }: GoalRequest) => api.request({ method, url: `/study${url}`, data: body }),
+    onSettled: () => client.invalidateQueries({ queryKey: weekKey }),
+  });
+}
+
+export function useSaveCheckin(date: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (change: Partial<Omit<Checkin, "date">>) => api.patch(`/study/checkins/${date}`, change),
+    onSettled: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: todayKey }),
+        client.invalidateQueries({ queryKey: weekKey }),
+      ]),
+  });
+}
+
+const stamp = (day: string) => new Date(`${day}T00:00:00Z`);
+export const addDays = (day: string, n: number) =>
+  new Date(stamp(day).getTime() + n * 86_400_000).toISOString().slice(0, 10);
+/** The Monday of the week a date from the address falls in; null when it is not a real date. */
+export function mondayFrom(value: string | null): string | null {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const date = stamp(value);
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value) return null;
+  return addDays(value, -((date.getUTCDay() + 6) % 7));
 }

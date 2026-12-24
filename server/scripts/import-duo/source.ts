@@ -11,8 +11,7 @@ const VERSION = 7;
 
 /** Tables that are only counted. Their contents are never read. */
 const KEPT = [
-  "blocks", "classes",
-  "notes", "focus", "checkins", "intentions", "problem_log", "marks",
+  "notes", "focus", "intentions", "problem_log", "marks",
 ] as const;
 
 const HOW_TO_COPY =
@@ -65,6 +64,18 @@ export interface Source {
   }[];
   milestones: { id: number; goal_id: number; title: string; done: number; sort: number }[];
   deadlines: { id: number; title: string; date: string; who: Who | "both"; note: string; is_estimate: number }[];
+  checkins: {
+    user_id: Who; date: string; energy: number; mood: number; hours: number;
+    wins: string; blockers: string; tomorrow: string;
+  }[];
+  classes: {
+    id: number; title: string; weekday: number; start_time: string; end_time: string; location: string;
+    who: Who | "both"; note: string; created_by: Who; created_at: number;
+  }[];
+  blocks: {
+    id: number; user_id: Who; date: string; start_time: string; end_time: string; title: string;
+    track_id: number | null; kind: string; done: number; created_at: number;
+  }[];
   kept: [table: string, rows: number][];
 }
 
@@ -100,6 +111,14 @@ export function readSource(dbPath: string): Source {
       ),
       milestones: all("SELECT id,goal_id,title,done,sort FROM milestones ORDER BY goal_id,sort,id"),
       deadlines: all("SELECT id,title,date,who,note,is_estimate FROM deadlines ORDER BY date,id"),
+      checkins: all("SELECT user_id,date,energy,mood,hours,wins,blockers,tomorrow FROM checkins ORDER BY user_id,date"),
+      classes: all(
+        "SELECT id,title,weekday,start_time,end_time,location,who,note,created_by,created_at FROM classes ORDER BY id",
+      ),
+      blocks: all(
+        `SELECT id,user_id,date,start_time,end_time,title,track_id,kind,done,created_at
+         FROM blocks ORDER BY user_id,date,start_time,id`,
+      ),
       kept: KEPT.map((table) => [table, Number(db.prepare(`SELECT count(*) AS n FROM ${table}`).get()?.n)]),
     };
   } finally {

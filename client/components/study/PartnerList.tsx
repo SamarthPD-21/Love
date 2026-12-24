@@ -55,6 +55,7 @@ export function PartnerList({ partner }: { partner: StudyPartner | null }) {
       <p role="status" className="sr-only">{news.message}</p>
       <h2 id="partner-tasks" tabIndex={-1} className={`${heading} scroll-mt-20 break-words`}>
         <span className={person.partner.text}>{partner.name}</span>
+        {partner.checkedIn ? <span className={`${meta} ml-2 font-normal`}>Checked in</span> : null}
       </h2>
       <div className="flex flex-wrap items-center justify-between gap-x-3">
         <p className={meta}>{total === 0 ? "No tasks planned" : `${done} of ${total} done`}</p>

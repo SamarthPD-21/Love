@@ -5,9 +5,10 @@ import { invalidateCachePattern } from "../../config/cache";
 import { Dream } from "../../models/Dream";
 import { MAX_PINNED, StudyTask, IStudyTask } from "../../models/StudyTask";
 import { StudyTrack, IStudyTrack } from "../../models/StudyTrack";
+import { IStudyCheckin, StudyBlock, StudyCheckin } from "../../models/StudyWeek";
 import { User, IUser } from "../../models/User";
 import { linkedPartner } from "../../services/couple";
-import { addDays, daySchema, studyToday } from "../../services/studyDay";
+import { addDays, daySchema, isEvening, studyToday } from "../../services/studyDay";
 import { emitToUser } from "../../sockets";
 
 const router = Router();
@@ -82,7 +83,7 @@ export async function people(userId: string): Promise<{ me: IUser; partner: IUse
   return { me, partner };
 }
 
-export function announce(me: IUser, partner: IUser | null, area: "today" | "goals" = "today"): void {
+export function announce(me: IUser, partner: IUser | null, area: "today" | "goals" | "week" = "today"): void {
   for (const person of [me, partner]) {
     if (person) emitToUser(person._id.toString(), "study_changed", { area });
   }
@@ -95,6 +96,17 @@ export const trackView = (track: IStudyTrack) => ({
   emoji: track.emoji,
   color: track.color,
   sort: track.sort,
+});
+
+/** Only ever for the person who wrote it. */
+export const checkinView = ({ date, energy, mood, hours, wins, blockers, tomorrow }: IStudyCheckin) => ({
+  date,
+  energy,
+  mood,
+  hours,
+  wins,
+  blockers,
+  tomorrow,
 });
 
 const taskView = (task: IStudyTask) => ({
@@ -230,23 +242,27 @@ router.get(
     const today = studyToday();
     const date = req.query.date === undefined ? today : parse(daySchema, req.query.date);
     const { me, partner } = await people(req.userId!);
-    const [tracks, tasks, carry] = await Promise.all([
+    const [tracks, tasks, carry, checkin, theirCheckin] = await Promise.all([
       tracksOf(me._id),
       tasksOn(me._id, date),
       carried(me._id, today),
+      StudyCheckin.findOne({ userId: me._id, date }),
+      partner && StudyCheckin.exists({ userId: partner._id, date }),
     ]);
     res.json({
       success: true,
       data: {
         today,
         date,
-        me: { tracks, tasks, carry },
+        evening: isEvening(),
+        me: { tracks, tasks, carry, checkin: checkin && checkinView(checkin) },
         partner: partner && {
           _id: partner._id,
           name: partner.name,
           avatar: partner.avatar,
           tracks: await tracksOf(partner._id),
           tasks: await tasksOn(partner._id, date),
+          checkedIn: Boolean(theirCheckin),
         },
       },
     });
@@ -339,6 +355,7 @@ router.delete(
     const track = await StudyTrack.findOneAndDelete({ _id, userId: me._id });
     if (!track) throw notFound();
     await StudyTask.updateMany({ userId: me._id, trackId: track._id }, { $set: { trackId: null } });
+    await StudyBlock.updateMany({ userId: me._id, trackId: track._id }, { $set: { trackId: null } });
     const goals = await Dream.updateMany({ userId: me._id, trackId: track._id }, { $set: { trackId: null } });
     if (goals.modifiedCount) {
       await invalidateCachePattern(`home:dreams:${me.relationshipId}*`);

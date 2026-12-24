@@ -15,7 +15,7 @@ const router = Router();
 
 const MAX_MILESTONES = 100;
 
-const about = z
+export const about = z
   .string()
   .trim()
   .refine((value) => [...value].length <= 2000, "Can be up to 2000 characters");
@@ -45,7 +45,7 @@ const newDeadline = deadlineFields.partial().required({ title: true, day: true }
 const deadlineChange = deadlineFields.partial();
 
 /** The signed-in person, who must belong to a home to keep goals or deadlines. */
-async function home(userId: string) {
+export async function home(userId: string) {
   const found = await people(userId);
   if (!(await isMember(found.me))) throw new Refusal(409, "Join your home first");
   return found;
@@ -61,7 +61,7 @@ async function changed(me: IUser, partner: IUser | null): Promise<void> {
   announce(me, partner, "goals");
 }
 
-const goalView = (goal: IDream) => ({
+export const goalView = (goal: IDream) => ({
   _id: goal._id,
   userId: goal.userId,
   title: goal.title,
@@ -76,7 +76,7 @@ const goalView = (goal: IDream) => ({
 
 const mayChange = (deadline: ICountdown, me: IUser) => !deadline.who || String(deadline.who) === String(me._id);
 
-const deadlineView = (deadline: ICountdown, me: IUser) => ({
+export const deadlineView = (deadline: ICountdown, me: IUser) => ({
   _id: deadline._id,
   title: deadline.title,
   day: deadline.day!,

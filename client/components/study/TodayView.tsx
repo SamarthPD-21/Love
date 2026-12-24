@@ -4,6 +4,7 @@ import Link from "next/link";
 import { daysInWords, daysUntil, errorText, useStudyGoals, useStudyToday, whoseDeadline } from "@/lib/study";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { CarryPrompt } from "./CarryPrompt";
+import { CheckinCard } from "./CheckinCard";
 import { MyList } from "./MyList";
 import { PartnerList } from "./PartnerList";
 import { LoadError, Loading, StaleNote } from "@/components/ui/States";
@@ -54,6 +55,7 @@ export function TodayView() {
           <CarryPrompt key={data.today} tasks={data.me.carry} today={data.today} />
         </div>
       </div>
+      <CheckinCard day={data} />
     </div>
   );
 }
