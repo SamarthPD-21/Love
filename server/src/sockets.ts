@@ -81,6 +81,10 @@ interface CinemaSession {
   readyUsers: string[]; // array of userIds
   updatedAt: number;
   activeServer?: string;
+  /** Where the embedded film is, for a player that loads later. Cleared when the source changes. */
+  film?: { status: "playing" | "paused"; currentTime: number; at: number } | null;
+  /** Whether a video the app plays itself has been touched in this showing. */
+  played?: boolean;
 }
 
 const activeCinemaSessions = new Map<string, CinemaSession>(); // key: relationshipId
@@ -276,13 +280,15 @@ const announcePresence = async (userId: string): Promise<void> => {
     on("cinema_state_change", async (payload: { relationshipId: any; status: "playing" | "paused"; currentTime: number }) => {
       const relationshipId = await myCoupleId();
       const { status, currentTime } = payload;
-      if (!relationshipId) return;
+      // A missing or broken time would wipe the stored position.
+      if (!relationshipId || !Number.isFinite(currentTime)) return;
 
       const session = activeCinemaSessions.get(relationshipId);
       if (session) {
         session.status = status;
         session.currentTime = currentTime;
         session.updatedAt = Date.now();
+        session.played = true;
         
         socket.to(`cinema:${relationshipId}`).emit("cinema_state_changed", {
           status,
@@ -383,6 +389,8 @@ const announcePresence = async (userId: string): Promise<void> => {
         session.currentTime = 0;
         session.showStarted = false;
         session.readyUsers = [];
+        session.film = null;
+        session.played = false;
         session.updatedAt = Date.now();
         io?.to(`cinema:${relationshipId}`).emit("cinema_session_state", session);
       }
@@ -396,6 +404,7 @@ const announcePresence = async (userId: string): Promise<void> => {
       const session = activeCinemaSessions.get(relationshipId);
       if (session) {
         session.watchLink = payload.watchLink;
+        session.film = null;
         session.updatedAt = Date.now();
         // Broadcast to ALL clients in the room (including sender) so everyone syncs
         io?.to(`cinema:${relationshipId}`).emit("cinema_session_state", session);
@@ -478,6 +487,15 @@ const announcePresence = async (userId: string): Promise<void> => {
     on("extension_video_control", async (payload: { action: string; time: number; language?: string }) => {
       try {
         console.log("Server: Received extension_video_control:", payload, "from userId:", userId);
+        const { action, time } = payload;
+        if (action !== "switch_language") {
+          if (!Number.isFinite(time)) return;
+          const session = activeCinemaSessions.get(await myCoupleId());
+          if (session) {
+            const status = action === "seek" ? (session.film?.status ?? "paused") : action === "play" ? "playing" : "paused";
+            session.film = { status, currentTime: time, at: Date.now() };
+          }
+        }
         await tellPartner(userId, "extension_video_controlled", {
           action: payload.action,
           time: payload.time,

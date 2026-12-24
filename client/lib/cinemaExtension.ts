@@ -20,6 +20,13 @@ export interface DetectedControls {
   quality: DetectedControlItem[];
 }
 
+/** Where the server last heard the embedded film was; `at` is on its clock. */
+export interface FilmPosition {
+  status: "playing" | "paused";
+  currentTime: number;
+  at: number;
+}
+
 type Command =
   | { type: "click"; category: keyof DetectedControls; index: number }
   | { type: "aspect"; mode: "contain" | "cover" | "fill" }
@@ -45,7 +52,9 @@ const toExtension = (message: Record<string, unknown>) =>
 export function useCinemaExtension(
   socket: Socket | null,
   playerFrame: RefObject<HTMLIFrameElement | null>,
-  watchLink: string | undefined
+  watchLink: string | undefined,
+  film: FilmPosition | null | undefined,
+  clockOffset: RefObject<number>
 ) {
   const [status, setStatus] = useState<{ active: boolean; videoSync: boolean } | null>(null);
   const [legacy, setLegacy] = useState(false);
@@ -147,6 +156,14 @@ export function useCinemaExtension(
       toExtension({ type: "bye" });
     };
   }, [socket, playerFrame]);
+
+  // Told again when this tab takes control; the extension keeps whichever it knows is newest.
+  const inControl = !!status?.active;
+  useEffect(() => {
+    if (!film || !inControl) return;
+    const at = film.at - clockOffset.current;
+    toExtension({ type: "film", status: film.status, time: film.currentTime, at });
+  }, [film, inControl, watchLink, clockOffset]);
 
   const active = status ? status.active : legacy;
   const current = found && found.link === watchLink ? found : null;

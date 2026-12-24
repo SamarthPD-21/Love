@@ -285,3 +285,47 @@ test("nothing moves a partner's tab, while playback events still pass", async ()
   await settle();
   assert.equal(got(b, "extension_url_changed").length, 0);
 });
+
+test("the Cinema session keeps the film's position, and ignores playback without a time", async () => {
+  const couple = await makeCouple("room-position");
+  const rel = String(couple.relationship._id);
+  const [a, b] = [await connect(couple.a._id), await connect(couple.b._id)];
+  await join(a, rel);
+  await join(b, rel);
+  a.emit("start_cinema", { relationshipId: rel, ...movie("film") });
+  await settle();
+  /** What someone joining now is told. */
+  const stored = async () => {
+    await join(b, rel);
+    return got(b, "cinema_session_state").at(-1);
+  };
+
+  a.emit("cinema_state_change", { relationshipId: rel, status: "playing", currentTime: 40 });
+  a.emit("extension_video_control", { action: "play", time: 100 });
+  await until(() => got(b, "extension_video_controlled").length === 1, "play forwarded");
+  a.emit("extension_video_control", { action: "seek", time: 200 });
+  await until(() => got(b, "extension_video_controlled").length === 2, "seek forwarded");
+
+  a.emit("cinema_state_change", { relationshipId: rel, status: "paused" });
+  a.emit("cinema_state_change", { relationshipId: rel, status: "paused", currentTime: null });
+  a.emit("extension_video_control", { action: "pause" });
+  a.emit("extension_video_control", { action: "seek", time: "7" });
+  await settle();
+  let session = await stored();
+  assert.equal(session.status, "playing");
+  assert.equal(session.currentTime, 40);
+  assert.equal(session.played, true);
+  assert.equal(session.film.currentTime, 200);
+  assert.equal(session.film.status, "playing");
+  assert.equal(got(b, "extension_video_controlled").length, 2);
+
+  // A language switch carries no position and is still passed on.
+  a.emit("extension_video_control", { action: "switch_language", language: "dub", time: 0 });
+  await until(() => got(b, "extension_video_controlled").length === 3, "language forwarded");
+  assert.equal((await stored()).film.currentTime, 200);
+
+  a.emit("cinema_change_source", { relationshipId: rel, watchLink: "https://example.test/other", sourceKey: "default" });
+  await settle();
+  session = await stored();
+  assert.equal(session.film, null);
+});

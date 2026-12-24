@@ -42,7 +42,7 @@ import {
 } from "lucide-react";
 import api from "@/lib/api";
 import { getSocket } from "@/lib/socket";
-import { useCinemaExtension } from "@/lib/cinemaExtension";
+import { useCinemaExtension, type FilmPosition } from "@/lib/cinemaExtension";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { cn, getRelationshipId } from "@/lib/utils";
@@ -177,6 +177,8 @@ interface CinemaSession {
   status: "playing" | "paused";
   currentTime: number;
   updatedAt?: number;
+  film?: FilmPosition | null; // embedded players
+  played?: boolean; // whether this showing has been played, paused or sought yet
   participants: string[];
   showStarted?: boolean;
   readyUsers?: string[];
@@ -249,6 +251,7 @@ export default function CinemaPage() {
   // Media events that our own following of the partner will cause, so they are not sent back.
   const expectedRef = useRef({ play: 0, pause: 0, seek: null as { time: number; until: number } | null });
   const playBlockedRef = useRef(false);
+  const newShowingRef = useRef(false); // only a showing nobody has touched starts by itself
 
   const couplePosition = () => {
     const { status, currentTime, at } = positionRef.current;
@@ -294,6 +297,7 @@ export default function CinemaPage() {
 
   // Offline actions are dropped: queued, they would pull the partner back on reconnect.
   const sendPlayback = (video: HTMLVideoElement, status: "playing" | "paused") => {
+    newShowingRef.current = false;
     positionRef.current = { status, currentTime: video.currentTime, at: serverNow(clockOffsetRef.current) };
     if (!socket?.connected) return;
     socket.emit("cinema_state_change", {
@@ -399,9 +403,9 @@ export default function CinemaPage() {
             }
             const relId = user?.relationshipId ? (typeof user.relationshipId === "string" ? user.relationshipId : user.relationshipId._id) : "";
             if (session.status === 'playing') {
-              if (relId && socket?.connected) socket.emit('cinema_state_change', { relationshipId: relId, status: 'paused' });
+              if (relId && socket?.connected && session.watchLink !== 'local') socket.emit('cinema_state_change', { relationshipId: relId, status: 'paused', currentTime: couplePosition().currentTime });
             } else {
-              if (relId && socket?.connected) socket.emit('cinema_state_change', { relationshipId: relId, status: 'playing' });
+              if (relId && socket?.connected && session.watchLink !== 'local') socket.emit('cinema_state_change', { relationshipId: relId, status: 'playing', currentTime: couplePosition().currentTime });
             }
           }
           break;
@@ -438,7 +442,7 @@ export default function CinemaPage() {
         videoRef.current.pause(); // says nothing if already paused
       } else if (document.hidden && session?.status === 'playing') {
         const relId = user?.relationshipId ? (typeof user.relationshipId === "string" ? user.relationshipId : user.relationshipId._id) : "";
-        if (relId && socket?.connected) socket.emit('cinema_state_change', { relationshipId: relId, status: 'paused' });
+        if (relId && socket?.connected && session.watchLink !== 'local') socket.emit('cinema_state_change', { relationshipId: relId, status: 'paused', currentTime: couplePosition().currentTime });
       } else if (!document.hidden && session?.showStarted) {
         showActionToast("Welcome back! Press play to resume", "👋");
       }
@@ -451,20 +455,26 @@ export default function CinemaPage() {
   useEffect(() => {
     if (!session?.showStarted || !socket) return;
     
-    const interval = setInterval(() => {
-      socket.emit('cinema_heartbeat_ping', { timestamp: Date.now() });
-    }, 10000);
+    // Only while connected: queued, an old ping would be answered long after it was sent.
+    const ping = () => {
+      if (socket.connected) socket.volatile.emit('cinema_heartbeat_ping', { timestamp: Date.now() });
+    };
+    const interval = setInterval(ping, 10000);
 
     const handlePong = (data: { timestamp: number; serverTime?: number }) => {
+      // An answer that sat out a disconnection would put the clock wrong.
+      if (Date.now() - data.timestamp > 5000) return;
       setLatency(Date.now() - data.timestamp);
       if (data.serverTime) clockOffsetRef.current = data.serverTime - (data.timestamp + Date.now()) / 2;
     };
 
     socket.on('cinema_heartbeat_pong', handlePong);
-    socket.emit('cinema_heartbeat_ping', { timestamp: Date.now() });
+    socket.on('connect', ping);
+    ping();
     return () => {
       clearInterval(interval);
       socket.off('cinema_heartbeat_pong', handlePong);
+      socket.off('connect', ping);
     };
   }, [session?.showStarted, socket]);
 
@@ -538,7 +548,7 @@ export default function CinemaPage() {
     label: syncLabel,
     controls: detectedControls,
     send: sendToExtension,
-  } = useCinemaExtension(socket, playerFrameRef, session?.watchLink);
+  } = useCinemaExtension(socket, playerFrameRef, session?.watchLink, session?.film, clockOffsetRef);
 
   const sendControlClick = (category: "servers" | "languages" | "episodes" | "quality", index: number) => {
     sendToExtension({ type: "click", category, index });
@@ -761,6 +771,7 @@ export default function CinemaPage() {
       setSession(activeSession);
       if (activeSession) {
         const { status, currentTime, updatedAt } = activeSession;
+        newShowingRef.current = !activeSession.played;
         positionRef.current = { status, currentTime, at: updatedAt ?? serverNow(clockOffsetRef.current) };
         // Back after a drop: join the others where they are now.
         if (dropped && videoRef.current) followVideo(videoRef.current, couplePosition(), 1.5);
@@ -782,6 +793,7 @@ export default function CinemaPage() {
     listen("cinema_state_changed", (data: { status: "playing" | "paused"; currentTime: number; userId: string }) => {
       if (data.userId === user?._id) return;
       
+      newShowingRef.current = false;
       positionRef.current = { status: data.status, currentTime: data.currentTime, at: serverNow(clockOffsetRef.current) };
       const video = videoRef.current;
       if (!video) return;
@@ -1335,7 +1347,7 @@ export default function CinemaPage() {
         const video = e.currentTarget;
         const to = couplePosition();
         playBlockedRef.current = false;
-        if (to.status === "paused" && to.currentTime < 1) {
+        if (newShowingRef.current && to.status === "paused" && to.currentTime < 1) {
           // A new film starts by itself, as before.
           video.play().catch(() => (playBlockedRef.current = true));
         } else {
