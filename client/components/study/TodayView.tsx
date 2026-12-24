@@ -1,12 +1,29 @@
 "use client";
 
-import { errorText, useStudyToday } from "@/lib/study";
+import Link from "next/link";
+import { daysInWords, daysUntil, errorText, useStudyGoals, useStudyToday, whoseDeadline } from "@/lib/study";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { CarryPrompt } from "./CarryPrompt";
 import { MyList } from "./MyList";
 import { PartnerList } from "./PartnerList";
 import { LoadError, Loading, StaleNote } from "@/components/ui/States";
 import { formatDay, meta } from "./styles";
+
+const SOON_DAYS = 14;
+
+/** One quiet line for the nearest deadline that is close. */
+function NextDeadline() {
+  const { data } = useStudyGoals();
+  const next = data?.deadlines.find((d) => daysUntil(d.day, data.today) >= 0);
+  if (!data || !next || daysUntil(next.day, data.today) > SOON_DAYS) return null;
+  return (
+    <Link href="/study?tab=goals" className={`${meta} flex min-h-[44px] items-center`}>
+      <span className="min-w-0 break-words">
+        {daysInWords(next.day, data.today, next.isEstimate)}: {next.title} · {whoseDeadline(next, data)}
+      </span>
+    </Link>
+  );
+}
 
 export function TodayView() {
   const { data, error, isError, refetch } = useStudyToday();
@@ -23,6 +40,7 @@ export function TodayView() {
   return (
     <div className="space-y-3">
       <p className={meta}>{formatDay(data.today)}</p>
+      <NextDeadline />
       {isError ? <StaleNote onRetry={() => void refetch()} /> : null}
       {/* Source order is the phone order: your list, your partner, then what was left over. */}
       <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[auto_1fr]">

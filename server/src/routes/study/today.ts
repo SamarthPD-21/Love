@@ -1,6 +1,8 @@
 import { Router, Request, Response, NextFunction } from "express";
 import mongoose, { Types } from "mongoose";
 import { z } from "zod";
+import { invalidateCachePattern } from "../../config/cache";
+import { Dream } from "../../models/Dream";
 import { MAX_PINNED, StudyTask, IStudyTask } from "../../models/StudyTask";
 import { StudyTrack, IStudyTrack } from "../../models/StudyTrack";
 import { User, IUser } from "../../models/User";
@@ -13,23 +15,23 @@ const router = Router();
 const CARRY_DAYS = 14;
 const SAVE_ATTEMPTS = 10;
 
-class Refusal extends Error {
+export class Refusal extends Error {
   constructor(public status: number, message: string) {
     super(message);
   }
 }
 
-const notFound = () => new Refusal(404, "Not found");
+export const notFound = () => new Refusal(404, "Not found");
 const pinsFull = () => new Refusal(409, `You can pin up to ${MAX_PINNED} open tasks a day. Unpin one first.`);
 
-const text = (label: string, max: number) =>
+export const text = (label: string, max: number) =>
   z
     .string()
     .trim()
     .min(1, `${label} is required`)
     .refine((value) => [...value].length <= max, `${label} can be up to ${max} characters`);
 
-const objectId = z.string().regex(/^[a-f0-9]{24}$/i, "Invalid id");
+export const objectId = z.string().regex(/^[a-f0-9]{24}$/i, "Invalid id");
 
 const taskFields = z.object({
   title: text("Title", 200),
@@ -52,7 +54,7 @@ const trackFields = z.object({
 const newTrack = trackFields.partial().required({ name: true });
 const trackChange = trackFields.partial();
 
-function parse<T extends z.ZodTypeAny>(schema: T, value: unknown): z.infer<T> {
+export function parse<T extends z.ZodTypeAny>(schema: T, value: unknown): z.infer<T> {
   const result = schema.safeParse(value ?? {});
   if (result.success) return result.data;
   const issue = result.error.errors[0];
@@ -60,33 +62,33 @@ function parse<T extends z.ZodTypeAny>(schema: T, value: unknown): z.infer<T> {
   throw new Refusal(400, field ? `${field}: ${issue.message}` : issue.message);
 }
 
-function parseChange<T extends z.ZodTypeAny>(schema: T, value: unknown): z.infer<T> {
+export function parseChange<T extends z.ZodTypeAny>(schema: T, value: unknown): z.infer<T> {
   const change = parse(schema, value);
   if (Object.keys(change).length === 0) throw new Refusal(400, "Nothing to change");
   return change;
 }
 
-function recordId(value: unknown): string {
+export function recordId(value: unknown): string {
   const result = objectId.safeParse(value);
   if (!result.success) throw notFound();
   return result.data;
 }
 
 /** The signed-in user and, when the link holds from both ends, their partner. */
-async function people(userId: string): Promise<{ me: IUser; partner: IUser | null }> {
+export async function people(userId: string): Promise<{ me: IUser; partner: IUser | null }> {
   const me = await User.findById(userId);
   if (!me) throw notFound();
   const partner = await linkedPartner(me);
   return { me, partner };
 }
 
-function announce(me: IUser, partner: IUser | null): void {
+export function announce(me: IUser, partner: IUser | null, area: "today" | "goals" = "today"): void {
   for (const person of [me, partner]) {
-    if (person) emitToUser(person._id.toString(), "study_changed", { area: "today" });
+    if (person) emitToUser(person._id.toString(), "study_changed", { area });
   }
 }
 
-const trackView = (track: IStudyTrack) => ({
+export const trackView = (track: IStudyTrack) => ({
   _id: track._id,
   userId: track.userId,
   name: track.name,
@@ -129,7 +131,7 @@ async function tasksOn(userId: Types.ObjectId, date: string) {
   return tasks.sort(byPlace).map(taskView);
 }
 
-async function tracksOf(userId: Types.ObjectId) {
+export async function tracksOf(userId: Types.ObjectId) {
   const tracks = await StudyTrack.find({ userId }).sort({ sort: 1, createdAt: 1, _id: 1 });
   return tracks.map(trackView);
 }
@@ -144,7 +146,7 @@ async function carried(userId: Types.ObjectId, today: string) {
   return tasks.sort((a, b) => b.date.localeCompare(a.date) || byPlace(a, b)).map(taskView);
 }
 
-async function requireTrack(userId: Types.ObjectId, trackId: string | null | undefined) {
+export async function requireTrack(userId: Types.ObjectId, trackId: string | null | undefined) {
   if (trackId && !(await StudyTrack.exists({ _id: trackId, userId }))) {
     throw new Refusal(404, "Track not found");
   }
@@ -215,7 +217,7 @@ async function writeTask(
 
 type Handler = (req: Request, res: Response) => Promise<void>;
 
-const handle = (handler: Handler) => (req: Request, res: Response, next: NextFunction) => {
+export const handle = (handler: Handler) => (req: Request, res: Response, next: NextFunction) => {
   handler(req, res).catch((error) => {
     if (error instanceof Refusal) res.status(error.status).json({ error: error.message });
     else next(error);
@@ -337,6 +339,11 @@ router.delete(
     const track = await StudyTrack.findOneAndDelete({ _id, userId: me._id });
     if (!track) throw notFound();
     await StudyTask.updateMany({ userId: me._id, trackId: track._id }, { $set: { trackId: null } });
+    const goals = await Dream.updateMany({ userId: me._id, trackId: track._id }, { $set: { trackId: null } });
+    if (goals.modifiedCount) {
+      await invalidateCachePattern(`home:dreams:${me.relationshipId}*`);
+      announce(me, partner, "goals");
+    }
     announce(me, partner);
     res.json({ success: true, data: { _id } });
   })

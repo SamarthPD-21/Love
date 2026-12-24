@@ -6,6 +6,8 @@ import { Plus, Trash2, Calendar, Clock, Loader2 } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
+import { StudyLink } from "@/components/study/StudyLink";
+import { formatDay } from "@/components/study/styles";
 import { useCountdown } from "@/hooks/useCountdown";
 import { format } from "date-fns";
 
@@ -15,6 +17,10 @@ interface Countdown {
   description?: string;
   targetDate: string;
   coverImage?: string;
+  /** A study deadline: changed in Study, not here. */
+  study?: boolean;
+  day?: string;
+  isEstimate?: boolean;
 }
 
 export default function CountdownsPage() {
@@ -206,13 +212,13 @@ function CountdownCard({ countdown, onDelete }: { countdown: Countdown; onDelete
           <h3 className="font-bold text-foreground text-lg leading-tight line-clamp-1">
             {countdown.title}
           </h3>
-          <button
+          {countdown.study ? <StudyLink title={countdown.title} /> : <button
             onClick={() => onDelete(countdown._id)}
             className="rounded-lg text-muted-foreground hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
             title="Delete countdown"
           >
             <Trash2 className="w-4 h-4" />
-          </button>
+          </button>}
         </div>
 
         {countdown.description && (
@@ -223,12 +229,18 @@ function CountdownCard({ countdown, onDelete }: { countdown: Countdown; onDelete
 
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-4">
           <Calendar className="w-4 h-4 text-primary" />
-          <span>{format(new Date(countdown.targetDate), "PPP p")}</span>
+          <span>
+            {countdown.study && countdown.day
+              ? `${countdown.isEstimate ? "About " : ""}${formatDay(countdown.day)}`
+              : format(new Date(countdown.targetDate), "PPP p")}
+          </span>
         </div>
       </div>
 
       <div>
-        {timer.isExpired ? (
+        {timer.isExpired && countdown.study ? (
+          <p className="text-sm font-semibold text-muted-foreground">This day has passed.</p>
+        ) : timer.isExpired ? (
           <div className="py-2 px-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/30 text-emerald-800 dark:text-emerald-400 text-center font-bold text-sm">
             It&apos;s time! 🎉
           </div>

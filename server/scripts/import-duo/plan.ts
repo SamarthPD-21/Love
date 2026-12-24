@@ -9,11 +9,13 @@ import { PracticeSolve } from "../../src/models/PracticeSolve";
 import { PracticeContest } from "../../src/models/PracticeContest";
 import { PracticePlan } from "../../src/models/PracticePlan";
 import { PracticeTarget } from "../../src/models/PracticeTarget";
+import { Countdown } from "../../src/models/Countdown";
+import { Dream } from "../../src/models/Dream";
 import { Message } from "../../src/models/Message";
-import { isDay, studyToday } from "../../src/services/studyDay";
+import { dayEnd, isDay, studyToday } from "../../src/services/studyDay";
 import { PEOPLE, Source, Who } from "./source";
 
-export const TABLES = ["tracks", "tasks", "handles", "stats", "solves", "plans", "target", "contests", "cheers"] as const;
+export const TABLES = ["tracks", "tasks", "handles", "stats", "solves", "plans", "target", "contests", "cheers", "goals", "milestones", "deadlines"] as const;
 export type Table = (typeof TABLES)[number];
 export type Owner = Who | "shared";
 
@@ -79,26 +81,30 @@ async function couple(emails: Record<Who, string>): Promise<Record<Who, IUser>> 
 }
 
 export const comparable = (value: unknown): string =>
-  value instanceof Date ? value.toISOString() : value === undefined || value === null ? "" : String(value);
+  Array.isArray(value)
+    ? JSON.stringify(value.map((step) => [step.title, step.done, step.sort]))
+    : value instanceof Date ? value.toISOString() : value === undefined || value === null ? "" : String(value);
 
 const legacy = (id: number) => `duo:${id}`;
+const goalKey = (id: number) => `duo:goal:${id}`;
 const other = (who: Who): Who => (who === "samu" ? "sansu" : "samu");
 
 /** Stops a second run with the emails exchanged from copying everything onto the other account. */
 async function refuseSwap(source: Source, users: Record<Who, IUser>) {
   for (const who of PEOPLE) {
-    for (const [model, rows, text] of [
-      [StudyTrack, source.tracks, "name"],
-      [StudyTask, source.tasks, "title"],
+    for (const [model, rows, noun, field, key] of [
+      [StudyTrack, source.tracks, "tracks", "legacyId", legacy],
+      [StudyTask, source.tasks, "tasks", "legacyId", legacy],
+      [Dream, source.goals, "goals", "importKey", goalKey],
     ] as const) {
       const theirs = rows.filter((row) => row.user_id === other(who));
       const found = await (model as any)
-        .find({ userId: users[who]._id, legacyId: { $in: theirs.map((row) => legacy(row.id)) } })
-        .select("legacyId")
+        .find({ userId: users[who]._id, [field]: { $in: theirs.map((row) => key(row.id)) } })
+        .select(field)
         .lean();
       if (found.length) {
         throw new Error(
-          `The --${who} account already holds ${text === "name" ? "tracks" : "tasks"} imported for ${other(who)}. ` +
+          `The --${who} account already holds ${noun} imported for ${other(who)}. ` +
             "Were the emails given the other way round?",
         );
       }
@@ -204,6 +210,39 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
       pins.count++;
       pins.slots.add(slot);
       Object.assign(item.doc!, { pinned: true, pinSlot: slot, pinnedAt: new Date(pinnedFrom + index) });
+    }
+
+    for (const row of source.goals.filter((g) => g.user_id === who)) {
+      const importKey = goalKey(row.id);
+      const relationshipId = users[who].relationshipId;
+      const trackId = row.track_id === null ? null : (trackIds.get(row.track_id) ?? null);
+      const day = row.target_date && isDay(row.target_date) ? row.target_date : null;
+      const steps = source.milestones.filter((m) => m.goal_id === row.id);
+      const item = await consider({
+        who, table: "goals", label: `goal ${importKey}`, model: Dream,
+        key: { relationshipId, importKey },
+        compare: ["title", "description", "isCompleted", "targetDate", "trackId", "milestones"],
+        doc: {
+          relationshipId, userId, importKey, study: true, title: row.title.trim(), description: row.description,
+          trackId, isCompleted: row.status === "done", createdAt: new Date(row.created_at),
+          ...(day && { targetDate: new Date(day) }),
+          milestones: steps.map((m) => ({
+            _id: new Types.ObjectId(), title: m.title.trim(), done: m.done === 1, sort: m.sort,
+          })),
+        },
+      });
+      if (item.status === "add") {
+        if (row.track_id !== null && trackId === null) item.reason = "imported without its track";
+        if (row.target_date && !day) item.reason = "imported without its target date, which is not a real day";
+      }
+      // Steps are stored inside their goal, so they share its fate.
+      for (const step of steps) {
+        items.push({
+          who, table: "milestones", label: `milestone duo:${step.id}`, model: Dream,
+          key: { relationshipId, importKey }, status: item.status, fields: {},
+          reason: item.status === "skip" ? "its goal is not imported" : undefined,
+        });
+      }
     }
 
     const current = await PracticeHandle.find({ userId }).lean();
@@ -327,6 +366,26 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
       const key = { userId, contestId: row.contest_id };
       await consider({ who: row.user_id, table: "plans", label, model: PracticePlan, key, doc: { ...key } });
     }
+  }
+
+  for (const row of source.deadlines) {
+    const importKey = `duo:deadline:${row.id}`;
+    const relationshipId = users.samu.relationshipId;
+    const owner: Owner = row.who === "both" ? "shared" : row.who;
+    if (!isDay(row.date)) {
+      skip(owner, "deadlines", `deadline ${importKey}`, Countdown, "its date is not a real day");
+      continue;
+    }
+    await consider({
+      who: owner, table: "deadlines", label: `deadline ${importKey}`, model: Countdown,
+      key: { relationshipId, importKey },
+      compare: ["title", "description", "day", "who", "isEstimate"],
+      doc: {
+        relationshipId, importKey, study: true, userId: users[row.who === "both" ? "samu" : row.who]._id,
+        who: row.who === "both" ? null : users[row.who]._id, title: row.title.trim(), description: row.note,
+        day: row.date, targetDate: dayEnd(row.date), isEstimate: row.is_estimate === 1,
+      },
+    });
   }
 
   // Old cheers join the chat with their own times; nobody is notified about them.

@@ -47,11 +47,27 @@ export type TaskInput = {
 };
 export type TrackInput = { name: string; emoji?: string; color?: string };
 
-type Area = "today" | "practice";
+export type Milestone = { _id: string; title: string; done: boolean; sort: number };
+export type Goal = {
+  _id: string; userId: string; title: string; description: string; trackId: string | null;
+  targetDay: string | null; done: boolean; milestones: Milestone[];
+};
+export type Deadline = {
+  _id: string; title: string; day: string; who: string | null; note: string;
+  isEstimate: boolean; canEdit: boolean;
+};
+export type StudyGoals = {
+  today: string; joined: boolean;
+  me: { _id: string; name: string }; partner: { _id: string; name: string } | null;
+  tracks: Track[]; goals: Goal[]; deadlines: Deadline[];
+};
+
+type Area = "today" | "practice" | "goals";
 type Envelope<T> = { success: true; data: T };
 
 const todayKey = ["study", "today"] as const;
 const practiceKey = ["study", "practice"] as const;
+const goalsKey = ["study", "goals"] as const;
 
 export function errorText(error: unknown, fallback = "Something went wrong. Try again."): string {
   if (axios.isAxiosError<{ error?: string }>(error)) return error.response?.data?.error || fallback;
@@ -83,6 +99,15 @@ export function useStudyPractice() {
   });
 }
 
+export function useStudyGoals() {
+  return useQuery({
+    queryKey: goalsKey,
+    queryFn: async () => (await api.get<Envelope<StudyGoals>>("/study/goals")).data.data,
+    ...freshness,
+    refetchInterval: DAY_CHECK_MS,
+  });
+}
+
 // When a live change last arrived, so only those are pointed out; refetches and reconnects stay quiet.
 let liveAt = 0;
 export const liveJustNow = () => Date.now() - liveAt < 5_000;
@@ -98,6 +123,12 @@ export function useStudyLive() {
         void client.invalidateQueries({ queryKey: todayKey });
       }
       if (payload?.area === "practice") void client.invalidateQueries({ queryKey: practiceKey });
+      if (payload?.area === "goals") {
+        liveAt = Date.now();
+        void client.invalidateQueries({ queryKey: goalsKey });
+        // Home counts down to deadlines too.
+        void client.invalidateQueries({ queryKey: ["countdowns"] });
+      }
     };
     socket.on("study_changed", onChange);
     // Calling connect() while a handshake is in flight makes the server drop the connection.
@@ -193,6 +224,71 @@ export const useContestPlan = () =>
   );
 export const useSyncPractice = () =>
   useStudyMutation("practice", () => api.post("/study/practice/sync"), "Couldn't sync right now.");
+
+export type GoalRequest = { method: "post" | "patch" | "put" | "delete"; url: string; body?: object };
+
+/** Every change to goals and deadlines; a ticked step shows at once. */
+export function useGoalChange() {
+  const client = useQueryClient();
+  const showToast = useToastStore((s) => s.showToast);
+  const mutationKey = ["study", "goal-change"];
+  return useMutation({
+    mutationKey,
+    // One at a time so quick repeat taps land in order.
+    scope: { id: "study-goals" },
+    mutationFn: ({ method, url, body }: GoalRequest) => api.request({ method, url: `/study${url}`, data: body }),
+    onError: (error) => showToast(errorText(error, "Couldn't save that."), "error"),
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: ["countdowns"] });
+      if (client.isMutating({ mutationKey }) === 1) return client.invalidateQueries({ queryKey: goalsKey });
+    },
+  });
+}
+
+export function useTickStep() {
+  const client = useQueryClient();
+  const change = useGoalChange();
+  return (goal: Goal, step: Milestone) => {
+    const set = (done: boolean) =>
+      client.setQueryData<StudyGoals>(goalsKey, (old) =>
+        old && {
+          ...old,
+          goals: old.goals.map((g) =>
+            g._id !== goal._id
+              ? g
+              : { ...g, milestones: g.milestones.map((m) => (m._id === step._id ? { ...m, done } : m)) },
+          ),
+        },
+      );
+    void client.cancelQueries({ queryKey: goalsKey });
+    set(!step.done);
+    change.mutate(
+      { method: "patch", url: `/goals/${goal._id}/milestones/${step._id}`, body: { done: !step.done } },
+      { onError: () => set(step.done) },
+    );
+  };
+}
+
+const dayNumber = (day: string) => Date.parse(`${day}T00:00:00Z`) / 86_400_000;
+export const daysUntil = (day: string, today: string) => dayNumber(day) - dayNumber(today);
+
+/** "Tomorrow", "In 5 days", "3 days ago"; an estimate says "about". */
+export function daysInWords(day: string, today: string, estimate = false): string {
+  const n = daysUntil(day, today);
+  const about = estimate ? "about " : "";
+  const words =
+    n === 0 ? `${about}today`
+    : n === 1 ? `${about}tomorrow`
+    : n === -1 ? `${about}yesterday`
+    : n > 0 ? `in ${about}${n} days`
+    : `${about}${-n} days ago`;
+  return words[0].toUpperCase() + words.slice(1);
+}
+
+export const whoseDeadline = (deadline: Deadline, data: StudyGoals) =>
+  deadline.who === null ? "Both of you"
+  : deadline.who === data.me._id ? data.me.name
+  : (data.partner?.name ?? "Partner");
 
 /** Open tasks in the order the server sends: pinned as they were pinned, then by priority. */
 export function openTasks(tasks: Task[]): Task[] {

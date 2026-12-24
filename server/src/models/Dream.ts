@@ -10,7 +10,26 @@ export interface IDream extends Document {
   relationshipId: Types.ObjectId;
   userId: Types.ObjectId;
   createdAt: Date;
+  // Set only on study goals.
+  study?: boolean;
+  trackId?: Types.ObjectId | null;
+  milestones?: Types.DocumentArray<IMilestone & Types.Subdocument>;
+  doneAt?: Date | null;
+  importKey?: string;
 }
+
+export interface IMilestone {
+  _id: Types.ObjectId;
+  title: string;
+  done: boolean;
+  sort: number;
+}
+
+const milestoneSchema = new Schema<IMilestone>({
+  title: { type: String, required: true, trim: true },
+  done: { type: Boolean, default: false },
+  sort: { type: Number, default: 0 },
+});
 
 const dreamSchema = new Schema<IDream>({
   title: {
@@ -49,6 +68,17 @@ const dreamSchema = new Schema<IDream>({
     type: Date,
     default: Date.now,
   },
+  // No defaults: a record that is not a study goal stores none of these.
+  study: { type: Boolean },
+  trackId: { type: Schema.Types.ObjectId },
+  milestones: { type: [milestoneSchema], default: undefined },
+  doneAt: { type: Date },
+  importKey: { type: String },
 });
+
+dreamSchema.index(
+  { relationshipId: 1, importKey: 1 },
+  { unique: true, partialFilterExpression: { importKey: { $type: "string" } } }
+);
 
 export const Dream = mongoose.model<IDream>("Dream", dreamSchema);

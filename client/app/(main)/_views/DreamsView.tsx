@@ -6,8 +6,11 @@ import { Target, Plus, Trash2, Calendar, CheckSquare, Square, Loader2 } from "lu
 import { Sheet } from "@/components/ui/Sheet";
 import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
+import { StudyLink } from "@/components/study/StudyLink";
+import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
+import { formatDay } from "@/components/study/styles";
 
 interface Dream {
   _id: string;
@@ -16,6 +19,8 @@ interface Dream {
   category: "travel" | "fun" | "house" | "career" | "general";
   isCompleted: boolean;
   targetDate?: string;
+  /** A study goal: changed in Study, not here. */
+  study?: boolean;
 }
 
 export default function DreamsPage() {
@@ -35,6 +40,7 @@ export default function DreamsPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const load = useLoadStatus();
+  const router = useRouter();
 
   const fetchDreams = async () => {
     try {
@@ -199,20 +205,22 @@ export default function DreamsPage() {
                   "card-cozy p-6 flex flex-col justify-between cursor-pointer border transition-all",
                   dream.isCompleted ? "bg-muted/50 border-emerald-500/20" : ""
                 )}
-                onClick={() => handleToggleCompleted(dream._id, dream.isCompleted)}
+                onClick={() =>
+                  dream.study ? router.push("/study?tab=goals") : handleToggleCompleted(dream._id, dream.isCompleted)
+                }
                 key={dream._id}
               >
                 <div>
                   <div className="flex items-start justify-between gap-4 mb-2">
                     <span className="text-xs font-bold text-foreground uppercase tracking-wider bg-primary/10 py-1 px-2.5 rounded-full">
-                      {dream.category}
+                      {dream.study ? "goal" : dream.category}
                     </span>
-                    <button aria-label="Delete"
+                    {dream.study ? <StudyLink title={dream.title} /> : <button aria-label="Delete"
                       onClick={(e) => handleDelete(dream._id, e)}
                       className="rounded-lg text-muted-foreground hover:text-rose-500 transition-colors cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                     >
                       <Trash2 className="w-4 h-4" />
-                    </button>
+                    </button>}
                   </div>
 
                   <div className="flex items-center gap-3">
@@ -242,7 +250,7 @@ export default function DreamsPage() {
                 {dream.targetDate && (
                   <div className="mt-4 pl-8 flex items-center gap-1.5 text-xs text-muted-foreground font-semibold uppercase tracking-wider">
                     <Calendar className="w-4 h-4 text-primary" />
-                    <span>Target: {format(new Date(dream.targetDate), "PP")}</span>
+                    <span>Target: {dream.study ? formatDay(dream.targetDate.slice(0, 10)) : format(new Date(dream.targetDate), "PP")}</span>
                   </div>
                 )}
               </motion.div>

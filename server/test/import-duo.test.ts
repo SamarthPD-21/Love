@@ -18,6 +18,8 @@ import { PracticeSolve } from "../src/models/PracticeSolve";
 import { PracticeContest, PracticeFeed } from "../src/models/PracticeContest";
 import { PracticePlan } from "../src/models/PracticePlan";
 import { PracticeTarget } from "../src/models/PracticeTarget";
+import { Countdown } from "../src/models/Countdown";
+import { Dream } from "../src/models/Dream";
 import { Message } from "../src/models/Message";
 import { Notification } from "../src/models/Notification";
 
@@ -498,4 +500,45 @@ test("a Node without SQLite is told so before anything else happens", async () =
   assert.equal(out.code, 1);
   assert.match(out.text, /^Import failed: .*Node 22\.13 or newer/);
   assert.doesNotMatch(out.text, /\n\s+at /);
+});
+
+test("goals, milestones and deadlines come over once, with their dates and state", async () => {
+  const p = await couple();
+  const created = Date.parse("2025-02-03T04:05:00Z");
+  const file = duoFile((db) => {
+    const run = (sql: string, ...values: any[]) => db.prepare(sql).run(...values);
+    run("INSERT INTO goals VALUES(1,'samu',1,'Crack DSA','plan','2030-05-01','active',?)", created);
+    run("INSERT INTO goals VALUES(2,'sansu',NULL,'Old goal','',NULL,'done',?)", created);
+    run("INSERT INTO milestones VALUES(1,1,'Graphs',0,1)");
+    run("INSERT INTO milestones VALUES(2,1,'Arrays',1,0)");
+    run("INSERT INTO deadlines VALUES(1,'Exam','2030-03-04','both','hall 2',1)");
+    run("INSERT INTO deadlines VALUES(2,'Form','2025-01-01','sansu','',0)");
+  });
+  const before = await Notification.countDocuments();
+
+  const dry = await importInto(file, p, false);
+  assert.deepEqual(dry.counts.samu.goals, { found: 1, added: 1, present: 0, skipped: 0 });
+  assert.deepEqual(dry.counts.samu.milestones, { found: 2, added: 2, present: 0, skipped: 0 });
+  assert.deepEqual(dry.counts.shared.deadlines, { found: 1, added: 1, present: 0, skipped: 0 });
+  assert.equal(await Dream.countDocuments({ userId: p.a._id }), 0);
+
+  const real = await importInto(file, p);
+  assert.equal(real.ok, true, real.out);
+  const goal = (await Dream.findOne({ userId: p.a._id }))!;
+  assert.equal(goal.createdAt.getTime(), created);
+  assert.equal(goal.targetDate!.toISOString().slice(0, 10), "2030-05-01");
+  assert.ok(goal.trackId);
+  assert.deepEqual(goal.milestones!.map((m) => [m.title, m.done, m.sort]), [["Arrays", true, 0], ["Graphs", false, 1]]);
+  assert.equal((await Dream.findOne({ userId: p.b._id }))!.isCompleted, true);
+  const exam = (await Countdown.findOne({ relationshipId: goal.relationshipId, title: "Exam" }))!;
+  assert.deepEqual([exam.day, exam.who, exam.isEstimate, exam.description], ["2030-03-04", null, true, "hall 2"]);
+  const form = (await Countdown.findOne({ relationshipId: goal.relationshipId, title: "Form" }))!;
+  assert.equal(String(form.who), String(p.b._id));
+  assert.equal(await Notification.countDocuments(), before);
+
+  const again = await importInto(file, p);
+  assert.equal(again.ok, true, again.out);
+  assert.equal(Object.values(again.counts).flatMap((t) => Object.values(t)).reduce((n, c) => n + c.added, 0), 0);
+  assert.equal(await Dream.countDocuments({ relationshipId: goal.relationshipId }), 2);
+  assert.equal(await Countdown.countDocuments({ relationshipId: goal.relationshipId }), 2);
 });

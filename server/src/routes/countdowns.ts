@@ -112,13 +112,17 @@ router.put("/:id", async (req: any, res: Response) => {
     }
 
     const countdown = await Countdown.findOneAndUpdate(
-      { _id: req.params.id, relationshipId: user.relationshipId },
+      { _id: req.params.id, relationshipId: user.relationshipId, study: { $ne: true } },
       { $set: validation.data },
       { new: true }
     );
 
     if (!countdown) {
-      res.status(404).json({ error: "Countdown not found" });
+      if (await Countdown.exists({ _id: req.params.id, relationshipId: user.relationshipId, study: true })) {
+        res.status(403).json({ error: "Change this in Study, under Goals" });
+      } else {
+        res.status(404).json({ error: "Countdown not found" });
+      }
       return;
     }
 
@@ -145,10 +149,15 @@ router.delete("/:id", async (req: any, res: Response) => {
     const countdown = await Countdown.findOneAndDelete({
       _id: req.params.id,
       relationshipId: user.relationshipId,
+      study: { $ne: true },
     });
 
     if (!countdown) {
-      res.status(404).json({ error: "Countdown not found" });
+      if (await Countdown.exists({ _id: req.params.id, relationshipId: user.relationshipId, study: true })) {
+        res.status(403).json({ error: "Change this in Study, under Goals" });
+      } else {
+        res.status(404).json({ error: "Countdown not found" });
+      }
       return;
     }
 

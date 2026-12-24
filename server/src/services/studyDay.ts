@@ -18,6 +18,26 @@ export function addDays(day: string, n: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** 23:59 on that day in the study time zone, as a moment. */
+export function dayEnd(day: string): Date {
+  const wall = Date.parse(`${day}T23:59:00Z`);
+  const clock = new Intl.DateTimeFormat("en-US", {
+    timeZone: process.env.STUDY_TZ || "Asia/Kolkata",
+    hourCycle: "h23",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+  });
+  const offset = (at: number) => {
+    const p = Object.fromEntries(clock.formatToParts(at).map((part) => [part.type, Number(part.value)]));
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - at;
+  };
+  // Asked twice so a clock change near midnight is allowed for.
+  return new Date(wall - offset(wall - offset(wall)));
+}
+
 /** Real calendar dates only: 31 February is refused rather than rolled over. */
 export function isDay(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;

@@ -9,6 +9,12 @@ export interface ICountdown extends Document {
   relationshipId: Types.ObjectId;
   userId: Types.ObjectId;
   createdAt: Date;
+  // Set only on study deadlines. `who` is null when it is for both.
+  study?: boolean;
+  who?: Types.ObjectId | null;
+  isEstimate?: boolean;
+  day?: string;
+  importKey?: string;
 }
 
 const countdownSchema = new Schema<ICountdown>({
@@ -44,6 +50,16 @@ const countdownSchema = new Schema<ICountdown>({
     type: Date,
     default: Date.now,
   },
+  study: { type: Boolean },
+  who: { type: Schema.Types.ObjectId },
+  isEstimate: { type: Boolean },
+  day: { type: String },
+  importKey: { type: String },
 });
+
+countdownSchema.index(
+  { relationshipId: 1, importKey: 1 },
+  { unique: true, partialFilterExpression: { importKey: { $type: "string" } } }
+);
 
 export const Countdown = mongoose.model<ICountdown>("Countdown", countdownSchema);
