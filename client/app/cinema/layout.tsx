@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./cinema.css";
 
 export const metadata: Metadata = {
-  title: "Cinema — Our Private Space",
+  title: "Cinema — Our Space",
   description: "Cozy private cinema hall.",
   robots: "noindex, nofollow",
 };
