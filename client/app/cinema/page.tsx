@@ -78,9 +78,13 @@ async function isAnimeTitleAsync(title?: string, type?: string, genre?: string, 
     return animeClassificationCache.get(cleanTitle)!;
   }
 
+  // Loading a film waits for this answer, so both lookups together get two seconds.
+  const signal = AbortSignal.timeout(2000);
+
   // 2. Dynamic API Classification Engine (AniList GraphQL API)
   try {
     const res = await fetch("https://graphql.anilist.co", {
+      signal,
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({
@@ -117,7 +121,7 @@ async function isAnimeTitleAsync(title?: string, type?: string, genre?: string, 
 
   // 3. Dynamic Fallback Classification Engine (Jikan / MAL API)
   try {
-    const malRes = await fetch(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(title)}&limit=1`);
+    const malRes = await fetch(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(title)}&limit=1`, { signal });
     if (malRes.ok) {
       const malData = await malRes.json();
       if (malData.data && malData.data.length > 0) {
