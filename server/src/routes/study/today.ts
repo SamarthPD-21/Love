@@ -85,7 +85,7 @@ export async function people(userId: string): Promise<{ me: IUser; partner: IUse
   return { me, partner };
 }
 
-export function announce(me: IUser, partner: IUser | null, area: "today" | "goals" | "week" = "today"): void {
+export function announce(me: IUser, partner: IUser | null, area: "today" | "goals" | "week" | "notes" = "today"): void {
   for (const person of [me, partner]) {
     if (person) emitToUser(person._id.toString(), "study_changed", { area });
   }

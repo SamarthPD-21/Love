@@ -7,7 +7,7 @@ import {
   type FocusTimer, type Offer, type Problem, type Slot, type Unsaved,
 } from "@/lib/focus";
 import { Sheet } from "@/components/ui/Sheet";
-import { openTasks, useDeleteFocus, type StudyToday } from "@/lib/study";
+import { openTasks, useDeleteFocus, type FocusEntry, type StudyToday, type Task, type Track } from "@/lib/study";
 import { button, card, checkbox, field, formatDay, heading, label, linkButton, meta, primaryButton, trackLabel } from "./styles";
 
 export const FOCUS_ID = "focus-card";
@@ -128,7 +128,7 @@ function Running({ uid, timer, about }: { uid: string; timer: FocusTimer; about:
         {up ? (timer.rest ? "Break's over. Ready when you are." : "Time's up. Nicely done.") : paused ? "Paused" : ""}
       </p>
       {problem === "short" ? <p role="alert" className="text-sm text-destructive">{PROBLEMS.short}</p> : null}
-      <div className="flex flex-wrap items-center justify-center gap-2">
+      <div className="flex flex-wrap items-center justify-center gap-2 max-[420px]:[&>button]:px-2.5!">
         {up ? null : (
           <button type="button" className={primaryButton}
             onClick={() => (paused ? resumeFocus(uid) : pauseFocus(uid))}>
@@ -321,31 +321,39 @@ function ByHandSheet({ uid, day, onClose }: { uid: string; day: StudyToday; onCl
   );
 }
 
-function Entries({ day }: { day: StudyToday }) {
+/** My saved sessions, each of which can be removed. */
+export function EntryList({ entries, tasks, tracks }: {
+  entries: FocusEntry[]; tasks: Task[]; tracks: Track[];
+}) {
   const remove = useDeleteFocus();
-  const tasks = [...day.me.tasks, ...day.me.carry];
+  return (
+    <ul>
+      {entries.map((entry) => {
+        const track = tracks.find((t) => t._id === entry.trackId);
+        const about = [tasks.find((t) => t._id === entry.taskId)?.title, track && trackLabel(track)]
+          .filter(Boolean).join(" · ");
+        return (
+          <li key={entry._id} className="flex flex-wrap items-center justify-between gap-2 border-t border-border py-1">
+            <div className="min-w-0 flex-1">
+              <p className="break-words text-base text-foreground">{[focusText(entry.minutes), about].filter(Boolean).join(" · ")}</p>
+              {entry.note ? <p className={`${meta} break-words`}>{entry.note}</p> : null}
+            </div>
+            <Discard word="Remove" question="Remove this time?" yes="Yes, remove" onYes={() => remove.mutate(entry._id)} />
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Entries({ day }: { day: StudyToday }) {
   if (!day.me.focus.length) return null;
   return (
     <details>
       <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-muted-foreground">
         Today&apos;s sessions ({day.me.focus.length})
       </summary>
-      <ul>
-        {day.me.focus.map((entry) => {
-          const track = day.me.tracks.find((t) => t._id === entry.trackId);
-          const about = [tasks.find((t) => t._id === entry.taskId)?.title, track && trackLabel(track)]
-            .filter(Boolean).join(" · ");
-          return (
-            <li key={entry._id} className="flex flex-wrap items-center justify-between gap-2 border-t border-border py-1">
-              <div className="min-w-0 flex-1">
-                <p className="break-words text-base text-foreground">{[focusText(entry.minutes), about].filter(Boolean).join(" · ")}</p>
-                {entry.note ? <p className={`${meta} break-words`}>{entry.note}</p> : null}
-              </div>
-              <Discard word="Remove" question="Remove this time?" yes="Yes, remove" onYes={() => remove.mutate(entry._id)} />
-            </li>
-          );
-        })}
-      </ul>
+      <EntryList entries={day.me.focus} tasks={[...day.me.tasks, ...day.me.carry]} tracks={day.me.tracks} />
     </details>
   );
 }

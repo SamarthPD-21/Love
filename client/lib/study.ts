@@ -103,7 +103,7 @@ export type StudyGoals = {
   tracks: Track[]; goals: Goal[]; deadlines: Deadline[];
 };
 
-type Area = "today" | "practice" | "goals" | "week";
+type Area = "today" | "practice" | "goals" | "week" | "notes";
 type Envelope<T> = { success: true; data: T };
 
 const todayKey = ["study", "today"] as const;
@@ -178,6 +178,7 @@ export function useStudyLive() {
         liveAt = Date.now();
         void client.invalidateQueries({ queryKey: todayKey });
       }
+      if (payload?.area === "notes") void client.invalidateQueries({ queryKey: ["study", "notes"] });
       if (payload?.area === "practice") void client.invalidateQueries({ queryKey: practiceKey });
       if (payload?.area === "goals") {
         liveAt = Date.now();
@@ -215,8 +216,18 @@ export const useUpdateTask = () =>
   );
 export const useDeleteTask = () =>
   useStudyMutation("today", (id: string) => api.delete(`/study/tasks/${id}`), "Couldn't delete the task.");
-export const useDeleteFocus = () =>
-  useStudyMutation("today", (id: string) => api.delete(`/study/focus/${id}`), "Couldn't remove that time.");
+export function useDeleteFocus() {
+  const client = useQueryClient();
+  return useStudyMutation(
+    "today",
+    async (id: string) => {
+      await api.delete(`/study/focus/${id}`);
+      // The week shows the day's total too.
+      await client.invalidateQueries({ queryKey: weekKey });
+    },
+    "Couldn't remove that time.",
+  );
+}
 export const useSaveTrack = () =>
   useStudyMutation(
     "today",

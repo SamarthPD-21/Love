@@ -1,17 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
+import { Sheet } from "@/components/ui/Sheet";
 import { LoadError, Loading, StaleNote } from "@/components/ui/States";
 import { duration, ease } from "@/lib/motion";
 import {
-  addDays, errorText, mondayFrom, useStudyWeek, type Block, type ClassSlot, type StudyWeek, type WeekDay,
+  addDays, errorText, mondayFrom, useStudyToday, useStudyWeek, type Block, type ClassSlot, type StudyWeek, type WeekDay,
 } from "@/lib/study";
 import { focusText } from "@/lib/focus";
 import { CheckinSheet } from "./CheckinSheet";
+import { EntryList } from "./FocusCard";
+import { NotePage } from "./NotePage";
+import { AllNotes, NotesSection } from "./Notes";
 import { BlockSheet, ClassSheet } from "./PlanSheets";
 import { button, card, formatDay, heading, linkButton, meta, person } from "./styles";
 
@@ -27,7 +31,7 @@ type Item = {
   href?: string;
   open?: () => void;
 };
-type Editing = { block?: Block } | { slot?: ClassSlot; weekday: number } | { checkin: string };
+type Editing = { block?: Block } | { slot?: ClassSlot; weekday: number } | { checkin: string } | { focus: string };
 
 const long = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 const short = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
@@ -150,16 +154,63 @@ function CheckinLine({ day, data, edit }: { day: WeekDay; data: StudyWeek; edit:
   );
 }
 
-function tasksLine(day: WeekDay, data: StudyWeek) {
+const RANGE_ID = "week-range";
+
+/** A day's totals. My own focus time opens its sessions; the partner's is only a number. */
+function DayTotals({ day, data, edit }: { day: WeekDay; data: StudyWeek; edit: (e: Editing) => void }) {
   const line = (name: string, t: WeekDay["tasks"]["me"]) => (t.total ? `${name} ${t.done}/${t.total}` : "");
-  const parts = [line(data.me.name, day.tasks.me), day.tasks.partner ? line(data.partner!.name, day.tasks.partner) : ""]
+  const tasks = [line(data.me.name, day.tasks.me), day.tasks.partner ? line(data.partner!.name, day.tasks.partner) : ""]
     .filter(Boolean)
     .join(" · ");
-  const time = (name: string, minutes: number | null) => (minutes ? `${name} ${focusText(minutes)}` : "");
-  const focused = [time(data.me.name, day.focus.me), time(data.partner?.name ?? "", day.focus.partner)]
-    .filter(Boolean)
-    .join(" · ");
-  return [parts && `Tasks done: ${parts}`, focused && `Focused: ${focused}`].filter(Boolean).join(". ");
+  const mine = day.focus.me ? `${data.me.name} ${focusText(day.focus.me)}` : "";
+  const theirs = day.focus.partner && data.partner ? `${data.partner.name} ${focusText(day.focus.partner)}` : "";
+  return (
+    <>
+      {tasks ? <p className={meta}>Tasks done: {tasks}</p> : null}
+      {mine || theirs ? (
+        <div className={`${meta} flex flex-wrap items-center gap-x-1.5`}>
+          <span>Focused:</span>
+          {mine && day.date <= data.today ? (
+            <button type="button" aria-haspopup="dialog" className={`${linkButton} justify-start! px-0! underline`}
+              aria-label={`${mine}, your sessions on ${long.format(noon(day.date))}`}
+              onClick={() => edit({ focus: day.date })}>
+              {mine}
+            </button>
+          ) : mine ? <span>{mine}</span> : null}
+          {mine && theirs ? <span aria-hidden="true" className="lg:hidden">·</span> : null}
+          {theirs ? <span>{theirs}</span> : null}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/** My own sessions on one day, so a wrong one can be removed afterwards. */
+function FocusDaySheet({ date, onClose }: { date: string; onClose: () => void }) {
+  const { data, error, isError, refetch } = useStudyToday(date);
+  const list = useRef<HTMLDivElement>(null);
+  const count = data?.me.focus.length;
+  // A removed row takes the focus with it.
+  useEffect(() => {
+    if (document.activeElement === document.body) list.current?.focus();
+  }, [count]);
+  return (
+    <Sheet title={`Focus, ${formatDay(date)}`} onClose={onClose} fallbackFocusId={RANGE_ID}>
+      <div ref={list} tabIndex={-1}>
+        {!data ? (
+          isError ? (
+            <LoadError bare message={errorText(error, "Couldn't load your sessions.")} onRetry={() => void refetch()} />
+          ) : (
+            <Loading label="Loading your sessions" />
+          )
+        ) : data.me.focus.length ? (
+          <EntryList entries={data.me.focus} tasks={[...data.me.tasks, ...data.me.carry]} tracks={data.me.tracks} />
+        ) : (
+          <p className="py-2 text-base text-muted-foreground">No sessions on this day.</p>
+        )}
+      </div>
+    </Sheet>
+  );
 }
 
 /** My own week in plain words. Nothing is compared and nothing is scored. */
@@ -190,7 +241,15 @@ function Recap({ data }: { data: StudyWeek }) {
   );
 }
 
+/** The week itself, or one of the notes views that live under it. */
 export function WeekView() {
+  const params = useSearchParams();
+  const note = params.get("note");
+  if (note) return <NotePage key={note} id={note} />;
+  return params.get("notes") === "all" ? <AllNotes /> : <WeekPlan />;
+}
+
+function WeekPlan() {
   const asked = mondayFrom(useSearchParams().get("from"));
   const { data, error, isError, isPlaceholderData, refetch } = useStudyWeek(asked);
   const [picked, setPicked] = useState<string | null>(null);
@@ -225,7 +284,7 @@ export function WeekView() {
           <button type="button" className={linkButton} aria-label="Previous week" onClick={() => go(addDays(data.from, -7))}>
             <ChevronLeft aria-hidden="true" className="h-5 w-5" />
           </button>
-          <h2 className={`${heading} tabular-nums`} aria-live="polite">{range}</h2>
+          <h2 id={RANGE_ID} tabIndex={-1} className={`${heading} tabular-nums`} aria-live="polite">{range}</h2>
           <button type="button" className={linkButton} aria-label="Next week" onClick={() => go(addDays(data.from, 7))}>
             <ChevronRight aria-hidden="true" className="h-5 w-5" />
           </button>
@@ -272,7 +331,7 @@ export function WeekView() {
             <h3 className="text-base font-semibold text-foreground">
               {long.format(noon(day.date))}{day.date === data.today ? " · Today" : ""}
             </h3>
-            <p className={`${meta} empty:hidden`}>{tasksLine(day, data)}</p>
+            <DayTotals day={day} data={data} edit={setEditing} />
             {items.length ? <Agenda items={items} data={data} /> : <p className="py-2 text-base text-muted-foreground">Nothing planned.</p>}
             <CheckinLine day={day} data={data} edit={setEditing} />
           </motion.section>
@@ -287,12 +346,13 @@ export function WeekView() {
                 {short.format(noon(d.date))} {Number(d.date.slice(8))}
                 {d.date === data.today ? <span className="block text-primary">Today</span> : null}
               </h3>
-              <p className={`${meta} empty:hidden`}>{tasksLine(d, data)}</p>
+              <DayTotals day={d} data={data} edit={setEditing} />
               {lists[i].length ? <Agenda items={lists[i]} data={data} compact /> : <p className={`${meta} py-2`}>Free</p>}
               <CheckinLine day={d} data={data} edit={setEditing} />
             </section>
           ))}
         </div>
+        <NotesSection />
         <Recap data={data} />
       </div>
 
@@ -305,7 +365,8 @@ export function WeekView() {
       {editing && "weekday" in editing ? (
         <ClassSheet slot={editing.slot} weekday={editing.weekday} data={data} onClose={close} />
       ) : null}
-      {editing && !("weekday" in editing) && !("checkin" in editing) ? (
+      {editing && "focus" in editing ? <FocusDaySheet date={editing.focus} onClose={close} /> : null}
+      {editing && !("weekday" in editing) && !("checkin" in editing) && !("focus" in editing) ? (
         <BlockSheet block={editing.block} date={day.date} data={data} onClose={close} />
       ) : null}
     </div>

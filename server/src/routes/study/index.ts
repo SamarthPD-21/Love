@@ -5,11 +5,13 @@ import goalRoutes from "./goals";
 import weekRoutes from "./week";
 import practiceRoutes from "./practice";
 import focusRoutes from "./focus";
+import noteRoutes from "./notes";
 
 const router = Router();
 router.use(authMiddleware);
 router.use("/practice", practiceRoutes);
 router.use("/", focusRoutes);
+router.use("/", noteRoutes);
 router.use("/", goalRoutes);
 router.use("/", weekRoutes);
 router.use("/", todayRoutes);

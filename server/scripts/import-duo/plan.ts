@@ -14,10 +14,11 @@ import { Dream } from "../../src/models/Dream";
 import { Message } from "../../src/models/Message";
 import { StudyBlock, StudyCheckin, StudyClass } from "../../src/models/StudyWeek";
 import { StudyFocus } from "../../src/models/StudyFocus";
+import { StudyNote } from "../../src/models/StudyNote";
 import { dayEnd, isDay, studyToday } from "../../src/services/studyDay";
 import { PEOPLE, Source, Who } from "./source";
 
-export const TABLES = ["tracks", "tasks", "focus", "handles", "stats", "solves", "plans", "target", "contests", "cheers", "goals", "milestones", "deadlines", "checkins", "classes", "blocks"] as const;
+export const TABLES = ["tracks", "tasks", "focus", "handles", "stats", "solves", "plans", "target", "contests", "cheers", "goals", "milestones", "deadlines", "checkins", "classes", "blocks", "notes"] as const;
 export type Table = (typeof TABLES)[number];
 export type Owner = Who | "shared";
 
@@ -468,6 +469,25 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
         relationshipId, importKey, userId: users[row.created_by]._id, who, title: row.title.trim(),
         weekday: row.weekday, start: row.start_time, end: row.end_time, place: row.location, note: row.note,
         createdAt: new Date(row.created_at),
+      },
+    });
+  }
+
+  // Notes belong to both; their words, authors and times come over as they are.
+  for (const row of source.notes) {
+    const importKey = `duo:note:${row.id}`;
+    const relationshipId = users.samu.relationshipId;
+    const untitled = !row.title.trim();
+    await consider({
+      who: "shared", table: "notes", label: `note ${importKey}`, model: StudyNote,
+      key: { relationshipId, importKey },
+      compare: ["title", "body", "pinned", "version"],
+      reason: untitled ? "imported as Untitled note: it has no title" : undefined,
+      doc: {
+        relationshipId, importKey, title: untitled ? "Untitled note" : row.title, body: row.body,
+        pinned: row.pinned === 1, version: row.version,
+        createdBy: users[row.created_by]._id, updatedBy: users[row.updated_by]._id,
+        createdAt: new Date(row.created_at), updatedAt: new Date(row.updated_at),
       },
     });
   }

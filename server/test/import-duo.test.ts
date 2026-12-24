@@ -23,6 +23,7 @@ import { Countdown } from "../src/models/Countdown";
 import { Dream } from "../src/models/Dream";
 import { Message } from "../src/models/Message";
 import { Notification } from "../src/models/Notification";
+import { StudyNote } from "../src/models/StudyNote";
 import { StudyBlock, StudyCheckin, StudyClass } from "../src/models/StudyWeek";
 
 const MODELS = [StudyTrack, StudyTask, PracticeHandle, PracticeSolve, PracticeContest, PracticePlan, PracticeTarget, Message];
@@ -148,7 +149,7 @@ test("a dry run reports what it would add and writes nothing", async () => {
   assert.deepEqual(result.counts.sansu.tasks, { found: 1, added: 1, present: 0, skipped: 0 });
   assert.match(result.out, /would add/);
   assert.match(result.out, /ana/);
-  assert.match(result.out, /notes: 1/);
+  assert.match(result.out, /notes: found 1, would add 1/);
   assert.match(result.out, /intentions: 1/);
   assert.doesNotMatch(result.out, /@|secret|pin first|her reading/);
   assert.deepEqual(readdirSync(path.dirname(file)), ["copy.db"]);
@@ -616,4 +617,37 @@ test("focus time comes across once, with its links and times", async () => {
   assert.equal(again.differs, 0);
   assert.equal(await StudyFocus.countDocuments({ userId: { $in: [p.a._id, p.b._id] } }), 2);
   assert.equal(await Notification.countDocuments(), before);
+});
+
+test("shared notes come over once, word for word, with their authors and times", async () => {
+  const p = await couple();
+  const body = "  first line\r\n\tsecret list 🌿\n\n";
+  const file = duoFile((db) => {
+    db.prepare(
+      `INSERT INTO notes(id,title,body,pinned,version,created_by,updated_by,created_at,updated_at)
+       VALUES(7,'secret plan',?,1,4,'sansu','samu',1000,2000)`,
+    ).run(body);
+  });
+  const mine = () => StudyNote.findOne({ relationshipId: p.a.relationshipId, importKey: "duo:note:7" }).lean();
+
+  const dry = await importInto(file, p, false);
+  assert.deepEqual(dry.counts.shared.notes, { found: 2, added: 2, present: 0, skipped: 0 });
+  assert.equal(await StudyNote.countDocuments({ relationshipId: p.a.relationshipId }), 0);
+  assert.doesNotMatch(dry.out, /secret/);
+
+  const before = await Notification.countDocuments();
+  const done = await importInto(file, p);
+  assert.equal(done.ok, true, done.out);
+  assert.doesNotMatch(done.out, /secret/);
+  const note = (await mine())!;
+  assert.deepEqual([note.title, note.body, note.pinned, note.version], ["secret plan", body, true, 4]);
+  assert.deepEqual([String(note.createdBy), String(note.updatedBy)], [String(p.b._id), String(p.a._id)]);
+  assert.deepEqual([note.createdAt.getTime(), note.updatedAt.getTime()], [1000, 2000]);
+  assert.equal(await Notification.countDocuments(), before);
+
+  await StudyNote.updateOne({ _id: note._id }, { $set: { body: "edited here", version: 5 } });
+  const again = await importInto(file, p);
+  assert.equal(again.ok, true, again.out);
+  assert.deepEqual(again.counts.shared.notes, { found: 2, added: 0, present: 2, skipped: 0 });
+  assert.equal((await mine())!.body, "edited here");
 });
