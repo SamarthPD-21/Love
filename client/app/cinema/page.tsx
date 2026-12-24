@@ -42,6 +42,7 @@ import {
 } from "lucide-react";
 import api from "@/lib/api";
 import { getSocket } from "@/lib/socket";
+import { useCinemaExtension } from "@/lib/cinemaExtension";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { cn, getRelationshipId } from "@/lib/utils";
@@ -57,6 +58,21 @@ function formatTime(seconds: number): string {
 
 // --- Dynamic Anime Classification Engine (AniList + MAL API + Cache) ---
 const animeClassificationCache = new Map<string, boolean>();
+
+// A missing title is empty text, which every title "includes".
+const titlesOverlap = (candidate: string, title: string) =>
+  candidate !== "" && (candidate.includes(title) || title.includes(candidate));
+
+// A link the app plays in its own video element.
+const isDirectVideoLink = (link: string) =>
+  link.endsWith(".mp4") ||
+  link.endsWith(".webm") ||
+  link.includes(".mp4?") ||
+  link.includes(".webm?") ||
+  (link.includes(".loca.lt/") && link.includes(".mp4"));
+
+// The server's time, as near as this browser can tell.
+const serverNow = (offset: number) => Date.now() + offset;
 
 async function isAnimeTitleAsync(title?: string, type?: string, genre?: string, category?: string): Promise<boolean> {
   if (!title) return false;
@@ -109,7 +125,7 @@ async function isAnimeTitleAsync(title?: string, type?: string, genre?: string, 
       if (media && media.title) {
         const eng = (media.title.english || "").toLowerCase();
         const rom = (media.title.romaji || "").toLowerCase();
-        if (eng.includes(cleanTitle) || cleanTitle.includes(eng) || rom.includes(cleanTitle) || cleanTitle.includes(rom)) {
+        if (titlesOverlap(eng, cleanTitle) || titlesOverlap(rom, cleanTitle)) {
           animeClassificationCache.set(cleanTitle, true);
           return true;
         }
@@ -128,7 +144,7 @@ async function isAnimeTitleAsync(title?: string, type?: string, genre?: string, 
         const malItem = malData.data[0];
         const malTitle = (malItem.title || "").toLowerCase();
         const malEng = (malItem.title_english || "").toLowerCase();
-        if (malTitle.includes(cleanTitle) || cleanTitle.includes(malTitle) || malEng.includes(cleanTitle) || cleanTitle.includes(malEng)) {
+        if (titlesOverlap(malTitle, cleanTitle) || titlesOverlap(malEng, cleanTitle)) {
           animeClassificationCache.set(cleanTitle, true);
           return true;
         }
@@ -160,6 +176,7 @@ interface CinemaSession {
   watchLink?: string;
   status: "playing" | "paused";
   currentTime: number;
+  updatedAt?: number;
   participants: string[];
   showStarted?: boolean;
   readyUsers?: string[];
@@ -181,19 +198,6 @@ interface ChatMessage {
   };
 }
 
-
-interface DetectedControlItem {
-  label: string;
-  active: boolean;
-  index: number;
-}
-
-interface DetectedControls {
-  servers: DetectedControlItem[];
-  languages: DetectedControlItem[];
-  episodes: DetectedControlItem[];
-  quality: DetectedControlItem[];
-}
 
 const STREAM_SOURCES = [
   { key: 'cineby', label: 'Cineby.at (Primary)', emoji: '🌟' },
@@ -235,10 +239,69 @@ export default function CinemaPage() {
   const [countdown, setCountdown] = useState<number|null>(null);
   const [latency, setLatency] = useState<number|null>(null);
 
-  const [isExtensionActive, setIsExtensionActive] = useState(false);
+  const playerFrameRef = useRef<HTMLIFrameElement>(null);
   const timeoutsRef = useRef<NodeJS.Timeout[]>([]);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const isRespondingToSocketRef = useRef(false);
+
+  // The couple's playback as last heard: `at` is the server's clock.
+  const positionRef = useRef({ status: "paused" as "playing" | "paused", currentTime: 0, at: 0 });
+  const clockOffsetRef = useRef(0);
+  // Media events that our own following of the partner will cause, so they are not sent back.
+  const expectedRef = useRef({ play: 0, pause: 0, seek: null as { time: number; until: number } | null });
+  const playBlockedRef = useRef(false);
+
+  const couplePosition = () => {
+    const { status, currentTime, at } = positionRef.current;
+    const elapsed = status === "playing" ? Math.max(0, serverNow(clockOffsetRef.current) - at) / 1000 : 0;
+    return { status, currentTime: currentTime + elapsed };
+  };
+
+  const followVideo = (video: HTMLVideoElement, to: { status: "playing" | "paused"; currentTime: number }, slack: number) => {
+    const expected = expectedRef.current;
+    const time = Math.min(to.currentTime, video.duration || to.currentTime);
+    if (Math.abs(video.currentTime - time) > slack) {
+      expected.seek = { time, until: Date.now() + 15000 };
+      video.currentTime = time;
+    }
+    if (to.status === "playing") {
+      expected.pause = 0;
+      if (!video.paused) return;
+      expected.play = Date.now() + 8000;
+      video.play().catch(() => {
+        expected.play = 0;
+        playBlockedRef.current = true;
+      });
+    } else {
+      expected.play = 0;
+      if (video.paused) return;
+      expected.pause = Date.now() + 8000;
+      video.pause();
+    }
+  };
+
+  const isOwnEcho = (video: HTMLVideoElement, event: "play" | "pause" | "seek") => {
+    const expected = expectedRef.current;
+    if (event === "seek") {
+      const seek = expected.seek;
+      if (!seek || Date.now() > seek.until || Math.abs(video.currentTime - seek.time) >= 2) return false;
+      expected.seek = null;
+      return true;
+    }
+    if (Date.now() > expected[event]) return false;
+    expected[event] = 0;
+    return true;
+  };
+
+  // Offline actions are dropped: queued, they would pull the partner back on reconnect.
+  const sendPlayback = (video: HTMLVideoElement, status: "playing" | "paused") => {
+    positionRef.current = { status, currentTime: video.currentTime, at: serverNow(clockOffsetRef.current) };
+    if (!socket?.connected) return;
+    socket.emit("cinema_state_change", {
+      relationshipId: getRelationshipId(user?.relationshipId || ""),
+      status,
+      currentTime: video.currentTime,
+    });
+  };
 
   // New UI specific states
   const [chatOpen, setChatOpen] = useState(false);
@@ -324,12 +387,21 @@ export default function CinemaPage() {
       switch(e.key.toLowerCase()) {
         case ' ':
           if (session?.showStarted) {
+            // A video the app plays itself: act on it, and its own events tell the partner.
+            const video = videoRef.current;
+            // Focused, the video toggles on Space by itself; doing it here too would undo it.
+            if (video && e.target === video) break;
             e.preventDefault();
+            if (video) {
+              if (video.paused) video.play().catch(() => {});
+              else video.pause();
+              break;
+            }
             const relId = user?.relationshipId ? (typeof user.relationshipId === "string" ? user.relationshipId : user.relationshipId._id) : "";
             if (session.status === 'playing') {
-              if (relId) socket?.emit('cinema_state_change', { relationshipId: relId, status: 'paused' });
+              if (relId && socket?.connected) socket.emit('cinema_state_change', { relationshipId: relId, status: 'paused' });
             } else {
-              if (relId) socket?.emit('cinema_state_change', { relationshipId: relId, status: 'playing' });
+              if (relId && socket?.connected) socket.emit('cinema_state_change', { relationshipId: relId, status: 'playing' });
             }
           }
           break;
@@ -362,9 +434,11 @@ export default function CinemaPage() {
   // Smart auto-pause on tab switch (Phase 5.5)
   useEffect(() => {
     const handleVisibilityChange = () => {
-      if (document.hidden && session?.status === 'playing') {
+      if (document.hidden && videoRef.current) {
+        videoRef.current.pause(); // says nothing if already paused
+      } else if (document.hidden && session?.status === 'playing') {
         const relId = user?.relationshipId ? (typeof user.relationshipId === "string" ? user.relationshipId : user.relationshipId._id) : "";
-        if (relId) socket?.emit('cinema_state_change', { relationshipId: relId, status: 'paused' });
+        if (relId && socket?.connected) socket.emit('cinema_state_change', { relationshipId: relId, status: 'paused' });
       } else if (!document.hidden && session?.showStarted) {
         showActionToast("Welcome back! Press play to resume", "👋");
       }
@@ -381,11 +455,13 @@ export default function CinemaPage() {
       socket.emit('cinema_heartbeat_ping', { timestamp: Date.now() });
     }, 10000);
 
-    const handlePong = (data: { timestamp: number }) => {
+    const handlePong = (data: { timestamp: number; serverTime?: number }) => {
       setLatency(Date.now() - data.timestamp);
+      if (data.serverTime) clockOffsetRef.current = data.serverTime - (data.timestamp + Date.now()) / 2;
     };
 
     socket.on('cinema_heartbeat_pong', handlePong);
+    socket.emit('cinema_heartbeat_ping', { timestamp: Date.now() });
     return () => {
       clearInterval(interval);
       socket.off('cinema_heartbeat_pong', handlePong);
@@ -404,9 +480,6 @@ export default function CinemaPage() {
   // Language States
   const [subtitleLang, setSubtitleLang] = useState<string>("en");
   const [audioLang, setAudioLang] = useState<string>("original");
-
-  // Cinema Sync Controls from extension (via postMessage)
-  const [detectedControls, setDetectedControls] = useState<DetectedControls | null>(null);
 
   // Sticker Packs Data
   const stickerPacks: Record<string, { label: string; icon: string; stickers: string[] }> = {
@@ -457,39 +530,19 @@ export default function CinemaPage() {
   const quickEmojis = ["💖", "😂", "🔥", "😍", "👀", "😭", "🥺", "🫶"];
 
 
-  // Extension polling check
-  useEffect(() => {
-    const checkExtension = () => {
-      const active = document.body.hasAttribute("data-love-sync-extension-active");
-      setIsExtensionActive((prev) => (prev !== active ? active : prev));
-    };
-    checkExtension();
-    const interval = setInterval(checkExtension, 1000);
-    return () => {
-      clearInterval(interval);
-      timeoutsRef.current.forEach(clearTimeout);
-    };
-  }, []);
+  useEffect(() => () => timeoutsRef.current.forEach(clearTimeout), []);
 
-  // Listen for Cinema Sync Controls data from the extension (via postMessage from iframe)
-  useEffect(() => {
-    const handler = (event: MessageEvent) => {
-      if (event.data?.type === "LOVE_SYNC_CONTROLS_DATA") {
-        setDetectedControls(event.data.controls);
-      }
-    };
-    window.addEventListener("message", handler);
-    return () => window.removeEventListener("message", handler);
-  }, []);
+  const {
+    active: isExtensionActive,
+    syncing: isSyncing,
+    label: syncLabel,
+    controls: detectedControls,
+    send: sendToExtension,
+  } = useCinemaExtension(socket, playerFrameRef, session?.watchLink);
 
-  // Send a click command to the extension inside the iframe
-  const sendControlClick = (category: string, index: number) => {
-    // Find the iframe element and post message to it
-    const iframe = document.querySelector("iframe") as HTMLIFrameElement | null;
-    if (iframe?.contentWindow) {
-      iframe.contentWindow.postMessage({ type: "LOVE_SYNC_CLICK_CONTROL", category, index }, "*");
-      playSound("tap");
-    }
+  const sendControlClick = (category: "servers" | "languages" | "episodes" | "quality", index: number) => {
+    sendToExtension({ type: "click", category, index });
+    playSound("tap");
   };
 
   // Aspect ratio fill state
@@ -500,19 +553,13 @@ export default function CinemaPage() {
     setVideoFitMode(nextMode);
     playSound("tap");
 
-    const iframe = document.querySelector("iframe") as HTMLIFrameElement | null;
-    if (iframe?.contentWindow) {
-      iframe.contentWindow.postMessage({ type: "LOVE_SYNC_SET_ASPECT_RATIO", mode: nextMode }, "*");
-    }
+    sendToExtension({ type: "aspect", mode: nextMode });
   };
 
   // Request a rescan from the extension
   const requestControlRescan = () => {
-    const iframe = document.querySelector("iframe") as HTMLIFrameElement | null;
-    if (iframe?.contentWindow) {
-      iframe.contentWindow.postMessage({ type: "LOVE_SYNC_RESCAN_CONTROLS" }, "*");
-      playSound("tap");
-    }
+    sendToExtension({ type: "rescan" });
+    playSound("tap");
   };
 
   // Player Source switching states
@@ -673,11 +720,27 @@ export default function CinemaPage() {
     }
   }, [session?.movieId, session?.watchLink]);
 
+  // What the socket handlers need from the latest render; kept current further down.
+  const latestRef = useRef<{
+    chatOpen: boolean;
+    chatSoundEnabled: boolean;
+    playSound: typeof playSound;
+    triggerReaction: (emoji: string, count?: number) => void;
+    triggerPopcornFight: () => void;
+  } | null>(null);
+
   // Socket Core Subscriptions
   useEffect(() => {
     if (!socket || !user || !user.relationshipId) return;
 
     const relId = getRelationshipId(user.relationshipId);
+
+    const play = (name: Parameters<typeof playSound>[0]) => latestRef.current?.playSound(name);
+    const listeners: [string, () => void][] = [];
+    const listen = <A extends unknown[]>(event: string, handler: (...args: A) => void) => {
+      listeners.push([event, handler as () => void]);
+      socket.on(event, handler);
+    };
 
     const handleConnect = () => {
       console.log("Cinema Page: Socket connected, joining room:", relId);
@@ -687,12 +750,22 @@ export default function CinemaPage() {
     if (socket.connected) {
       handleConnect();
     }
-    socket.on("connect", handleConnect);
+    listen("connect", handleConnect);
+
+    let dropped = false;
+    listen("disconnect", () => (dropped = true));
 
     // Listen to session state
-    socket.on("cinema_session_state", (activeSession: CinemaSession | null) => {
+    listen("cinema_session_state", (activeSession: CinemaSession | null) => {
       console.log("Cinema session state updated:", activeSession);
       setSession(activeSession);
+      if (activeSession) {
+        const { status, currentTime, updatedAt } = activeSession;
+        positionRef.current = { status, currentTime, at: updatedAt ?? serverNow(clockOffsetRef.current) };
+        // Back after a drop: join the others where they are now.
+        if (dropped && videoRef.current) followVideo(videoRef.current, couplePosition(), 1.5);
+        dropped = false;
+      }
       if (activeSession) {
         const present = activeSession.participants.length > 1;
         setIsPartnerPresent(present);
@@ -706,64 +779,57 @@ export default function CinemaPage() {
       }
     });
 
-    socket.on("cinema_state_changed", (data: { status: "playing" | "paused"; currentTime: number; userId: string }) => {
+    listen("cinema_state_changed", (data: { status: "playing" | "paused"; currentTime: number; userId: string }) => {
       if (data.userId === user?._id) return;
       
+      positionRef.current = { status: data.status, currentTime: data.currentTime, at: serverNow(clockOffsetRef.current) };
       const video = videoRef.current;
       if (!video) return;
-
-      isRespondingToSocketRef.current = true;
 
       const partnerName = "Partner";
       const formattedTime = formatTime(data.currentTime);
 
       if (Math.abs(video.currentTime - data.currentTime) > 1.5) {
-        video.currentTime = data.currentTime;
-        playSound("seek");
+        play("seek");
         showActionToast(`${partnerName} skipped to ${formattedTime}`, "⏩");
       }
 
+      followVideo(video, data, 1.5);
       if (data.status === "playing") {
-        video.play().catch(() => {});
-        playSound("play");
+        play("play");
         showActionToast(`${partnerName} resumed playback`, "▶️");
       } else {
-        video.pause();
-        playSound("pause");
+        play("pause");
         showActionToast(`${partnerName} paused the movie`, "⏸️");
       }
-
-      setTimeout(() => {
-        isRespondingToSocketRef.current = false;
-      }, 500);
     });
 
-    socket.on("cinema_server_changed", (data: { server: string }) => {
+    listen("cinema_server_changed", (data: { server: string }) => {
       document.body.setAttribute("data-love-sync-server", data.server);
-      playSound("chime");
+      play("chime");
       showActionToast(`Server switched to ${data.server}`, "🖥️");
     });
 
     // Listen to source changes from partner (syncs the dropdown)
-    socket.on("cinema_source_changed", (data: { sourceKey: string; watchLink: string }) => {
+    listen("cinema_source_changed", (data: { sourceKey: string; watchLink: string }) => {
       setActiveSource(data.sourceKey);
-      playSound("chime");
+      play("chime");
       showActionToast("Stream source updated", "🎬");
     });
 
     // Listen to partner presence changes
-    socket.on("partner_joined_cinema", () => {
+    listen("partner_joined_cinema", () => {
       setIsPartnerPresent(true);
-      playSound("chime");
+      play("chime");
     });
 
-    socket.on("partner_left_cinema", () => {
+    listen("partner_left_cinema", () => {
       setIsPartnerPresent(false);
-      playSound("whoosh");
+      play("whoosh");
     });
 
     // Listen to chat messages
-    socket.on("cinema_chat_received", (msg: { text: string; senderName: string; createdAt: string; type?: "text" | "sticker"; replyTo?: { id: string; senderName: string; text: string } }) => {
+    listen("cinema_chat_received", (msg: { text: string; senderName: string; createdAt: string; type?: "text" | "sticker"; replyTo?: { id: string; senderName: string; text: string } }) => {
       setChatMessages((prev) => [
         ...prev,
         {
@@ -777,17 +843,17 @@ export default function CinemaPage() {
           replyTo: msg.replyTo,
         },
       ]);
-      if (chatSoundEnabled) playSound("notification");
+      if (latestRef.current?.chatSoundEnabled) play("notification");
       setIsPartnerTyping(false);
 
       // Increment unread count if chat drawer is closed
-      if (!chatOpen) {
+      if (!latestRef.current?.chatOpen) {
         setUnreadChatCount((prev) => prev + 1);
       }
     });
 
     // Listen to seen receipts from partner
-    socket.on("cinema_chat_seen", (data: { messageIds: string[] }) => {
+    listen("cinema_chat_seen", (data: { messageIds: string[] }) => {
       setChatMessages((prev) =>
         prev.map((m) =>
           data.messageIds.includes(m.id) ? { ...m, status: "seen" as const } : m
@@ -796,7 +862,7 @@ export default function CinemaPage() {
     });
 
     // Listen to typing indicator
-    socket.on("cinema_typing_status", (data: { isTyping: boolean }) => {
+    listen("cinema_typing_status", (data: { isTyping: boolean }) => {
       setIsPartnerTyping(data.isTyping);
       // Auto-clear typing after 4s if no stop event received
       if (data.isTyping) {
@@ -806,67 +872,53 @@ export default function CinemaPage() {
     });
 
     // Listen to emoji reactions
-    socket.on("cinema_reaction_received", (data: { emoji: string }) => {
-      triggerReaction(data.emoji, 1);
-      playSound("pop");
+    listen("cinema_reaction_received", (data: { emoji: string }) => {
+      latestRef.current?.triggerReaction(data.emoji, 1);
+      play("pop");
     });
 
     // Listen to popcorn throwing
-    socket.on("cinema_popcorn_thrown", () => {
-      triggerPopcornFight();
-      playSound("pop");
+    listen("cinema_popcorn_thrown", () => {
+      latestRef.current?.triggerPopcornFight();
+      play("pop");
     });
 
     // Listen to cuddle alerts
-    socket.on("cinema_cuddle_received", (data: { senderName: string }) => {
+    listen("cinema_cuddle_received", (data: { senderName: string }) => {
       setCuddleAlert({ visible: true, sender: data.senderName });
-      triggerReaction("💖", 12);
-      playSound("success");
+      latestRef.current?.triggerReaction("💖", 12);
+      play("success");
       setTimeout(() => setCuddleAlert(null), 4000);
     });
 
     // Listen to shared snacks checklist
-    socket.on("cinema_snacks_synced", (data: { snacks: Record<string, boolean> }) => {
+    listen("cinema_snacks_synced", (data: { snacks: Record<string, boolean> }) => {
       setSnacks(data.snacks);
-      playSound("tap");
+      play("tap");
     });
 
     // Listen to synced subtitles/audio
-    socket.on("cinema_language_synced", (data: { subtitleLang: string; audioLang: string }) => {
+    listen("cinema_language_synced", (data: { subtitleLang: string; audioLang: string }) => {
       setSubtitleLang(data.subtitleLang);
       setAudioLang(data.audioLang);
-      playSound("chime");
+      play("chime");
     });
 
     // Listen to show starting
-    socket.on("cinema_show_started", () => {
+    listen("cinema_show_started", () => {
       setSession((prev) => {
         if (!prev) return null;
         return { ...prev, showStarted: true };
       });
-      playSound("success");
+      play("success");
     });
 
     return () => {
-      socket.off("connect", handleConnect);
-      socket.off("cinema_session_state");
-      socket.off("cinema_server_changed");
-      socket.off("cinema_source_changed");
-      socket.off("partner_joined_cinema");
-      socket.off("partner_left_cinema");
-      socket.off("cinema_chat_received");
-      socket.off("cinema_chat_seen");
-      socket.off("cinema_typing_status");
-      socket.off("cinema_reaction_received");
-      socket.off("cinema_popcorn_thrown");
-      socket.off("cinema_cuddle_received");
-      socket.off("cinema_snacks_synced");
-      socket.off("cinema_language_synced");
-      socket.off("cinema_show_started");
+      for (const [event, handler] of listeners) socket.off(event, handler);
       socket.emit("leave_cinema", { relationshipId: relId });
       if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
     };
-  }, [user?.relationshipId, chatOpen]);
+  }, [user?.relationshipId]);
 
   // Auto-scroll chat
   useEffect(() => {
@@ -978,6 +1030,10 @@ export default function CinemaPage() {
     triggerReaction('🍿', 16);
   }, [triggerReaction]);
 
+  useEffect(() => {
+    latestRef.current = { chatOpen, chatSoundEnabled, playSound, triggerReaction, triggerPopcornFight };
+  });
+
   // User Actions Handlers
   const handleSendReaction = (emoji: string) => {
     if (!socket || !user || !user.relationshipId) return;
@@ -1039,8 +1095,10 @@ export default function CinemaPage() {
 
     const isAnime = await isAnimeTitleAsync(movie.title, movie.type, movie.genre, movie.category);
 
-    // If title is an Anime or lacks direct link, default/first search on Miruro
-    if (isAnime || (!link && movie.title)) {
+    // If title is an Anime or lacks direct link, default/first search on Miruro. A film's own file or Drive link stays.
+    const hasOwnLink = isDirectVideoLink(link) || link.includes("drive.google.com");
+    const useMiruro = !hasOwnLink && (isAnime || (!link && !!movie.title));
+    if (useMiruro) {
       link = `https://www.miruro.ru/search?query=${encodeURIComponent(movie.title || "")}`;
       setActiveSource("miruro");
     }
@@ -1070,7 +1128,7 @@ export default function CinemaPage() {
       movieType: movie.type || (isAnime ? "anime" : "movie"),
       watchLink: link,
     });
-    if (isAnime) setActiveSource("miruro");
+    if (useMiruro) setActiveSource("miruro");
     playSound("chime");
   };
 
@@ -1272,39 +1330,45 @@ export default function CinemaPage() {
     // Direct event listener props to sync HTML5 video elements without extension dependencies
     const syncVideoProps = {
       ref: videoRef,
-      onPlay: () => {
-        if (isRespondingToSocketRef.current || !socket) return;
-        const relId = getRelationshipId(user?.relationshipId || "");
-        socket.emit("cinema_state_change", {
-          relationshipId: relId,
-          status: "playing",
-          currentTime: videoRef.current?.currentTime || 0,
-        });
+      // Start where the couple is, not at the beginning (which would rewind the partner).
+      onLoadedMetadata: (e: React.SyntheticEvent<HTMLVideoElement>) => {
+        const video = e.currentTarget;
+        const to = couplePosition();
+        playBlockedRef.current = false;
+        if (to.status === "paused" && to.currentTime < 1) {
+          // A new film starts by itself, as before.
+          video.play().catch(() => (playBlockedRef.current = true));
+        } else {
+          followVideo(video, to, 0.5);
+        }
+      },
+      onPlay: (e: React.SyntheticEvent<HTMLVideoElement>) => {
+        const video = e.currentTarget;
+        if (isOwnEcho(video, "play")) return;
+        const blocked = playBlockedRef.current;
+        playBlockedRef.current = false;
+        // The browser would not start it for us, so this press catches up and says nothing.
+        if (blocked && positionRef.current.status === "playing") return followVideo(video, couplePosition(), 1.5);
+        expectedRef.current.pause = 0;
+        sendPlayback(video, "playing");
         playSound("play");
         showActionToast("Resumed playback", "▶️");
       },
-      onPause: () => {
-        if (isRespondingToSocketRef.current || !socket) return;
-        const relId = getRelationshipId(user?.relationshipId || "");
-        socket.emit("cinema_state_change", {
-          relationshipId: relId,
-          status: "paused",
-          currentTime: videoRef.current?.currentTime || 0,
-        });
+      onPause: (e: React.SyntheticEvent<HTMLVideoElement>) => {
+        const video = e.currentTarget;
+        if (isOwnEcho(video, "pause")) return;
+        expectedRef.current.play = 0;
+        sendPlayback(video, "paused");
         playSound("pause");
         showActionToast("Paused playback", "⏸️");
       },
-      onSeeked: () => {
-        if (isRespondingToSocketRef.current || !socket) return;
-        const relId = getRelationshipId(user?.relationshipId || "");
-        socket.emit("cinema_state_change", {
-          relationshipId: relId,
-          status: videoRef.current?.paused ? "paused" : "playing",
-          currentTime: videoRef.current?.currentTime || 0,
-        });
+      onSeeked: (e: React.SyntheticEvent<HTMLVideoElement>) => {
+        const video = e.currentTarget;
+        if (isOwnEcho(video, "seek")) return;
+        playBlockedRef.current = false;
+        sendPlayback(video, video.paused ? "paused" : "playing");
         playSound("seek");
-        const formattedTime = formatTime(videoRef.current?.currentTime || 0);
-        showActionToast(`Skipped to ${formattedTime}`, "⏩");
+        showActionToast(`Skipped to ${formatTime(video.currentTime)}`, "⏩");
       },
       onVolumeChange: (e: any) => {
         setVideoMuted(e.currentTarget.muted);
@@ -1324,7 +1388,6 @@ export default function CinemaPage() {
               videoFitMode === "cover" ? "object-cover" : videoFitMode === "fill" ? "object-fill" : "object-contain"
             )}
             controls
-            autoPlay
             playsInline
           />
         );
@@ -1360,13 +1423,7 @@ export default function CinemaPage() {
     }
 
     // If it is a direct video file link (ends with .mp4/.webm or contains them)
-    const isDirectVideo = session.watchLink.endsWith(".mp4") || 
-                          session.watchLink.endsWith(".webm") ||
-                          session.watchLink.includes(".mp4?") || 
-                          session.watchLink.includes(".webm?") ||
-                          (session.watchLink.includes(".loca.lt/") && session.watchLink.includes(".mp4"));
-
-    if (isDirectVideo) {
+    if (isDirectVideoLink(session.watchLink)) {
       return (
         <video
           src={session.watchLink}
@@ -1377,7 +1434,6 @@ export default function CinemaPage() {
             videoFitMode === "cover" ? "object-cover" : videoFitMode === "fill" ? "object-fill" : "object-contain"
           )}
           controls
-          autoPlay
           playsInline
         />
       );
@@ -1397,7 +1453,6 @@ export default function CinemaPage() {
             videoFitMode === "cover" ? "object-cover" : videoFitMode === "fill" ? "object-fill" : "object-contain"
           )}
           controls
-          autoPlay
           playsInline
         />
       );
@@ -1405,6 +1460,7 @@ export default function CinemaPage() {
 
     return (
       <iframe
+        ref={playerFrameRef}
         key={session.watchLink}
         src={session.watchLink}
         className="w-full h-full border-0 animate-fade-in"
@@ -2006,15 +2062,15 @@ export default function CinemaPage() {
                 <div
                   className={cn(
                     "flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold border tracking-wide uppercase",
-                    isExtensionActive
+                    isSyncing
                       ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-450"
                       : "bg-rose-500/10 border-rose-500/20 text-rose-450 animate-pulse"
                   )}
-                  title={isExtensionActive ? "Browser sync active" : "Sync extension not active"}
+                  title={isSyncing ? "Browser sync active" : isExtensionActive ? "Browser sync is not running" : "Sync extension not active"}
                 >
                   <Sparkles className="w-3 h-3" />
                   <span className="hidden xs:inline">
-                    {isExtensionActive ? "Active" : "Sync Offline"}
+                    {syncLabel}
                   </span>
                 </div>
 
@@ -2599,7 +2655,7 @@ export default function CinemaPage() {
                   </div>
                   {detectedControls.servers.length > 0 && (
                     <div className="flex flex-col gap-1.5">
-                      <span className="text-xs font-bold text-zinc-400 uppercase tracking-wide">"\uD83D\uDDA5" Servers</span>
+                      <span className="text-xs font-bold text-zinc-400 uppercase tracking-wide">🖥️ Servers</span>
                       <div className="flex flex-wrap gap-1.5">
                         {detectedControls.servers.map((ctrl) => (
                           <button key={`srv-${ctrl.index}`} onClick={() => sendControlClick("servers", ctrl.index)} className={cn("px-2.5 py-1 rounded-lg text-xs font-bold border transition-all cursor-pointer active:scale-95", ctrl.active ? "bg-[#E8587A]/15 border-[#E8587A]/40 text-[#E8587A] shadow-[0_0_8px_rgba(232,88,122,0.15)]" : "bg-white/[0.03] border-white/8 text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200")}>
@@ -2611,7 +2667,7 @@ export default function CinemaPage() {
                   )}
                   {detectedControls.languages.length > 0 && (
                     <div className="flex flex-col gap-1.5">
-                      <span className="text-xs font-bold text-zinc-400 uppercase tracking-wide">"\uD83C\uDF10" Audio</span>
+                      <span className="text-xs font-bold text-zinc-400 uppercase tracking-wide">🌐 Audio</span>
                       <div className="flex flex-wrap gap-1.5">
                         {detectedControls.languages.map((ctrl) => (
                           <button key={`lang-${ctrl.index}`} onClick={() => sendControlClick("languages", ctrl.index)} className={cn("px-2.5 py-1 rounded-lg text-xs font-bold border transition-all cursor-pointer active:scale-95", ctrl.active ? "bg-[#E8587A]/15 border-[#E8587A]/40 text-[#E8587A] shadow-[0_0_8px_rgba(232,88,122,0.15)]" : "bg-white/[0.03] border-white/8 text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200")}>
@@ -2623,7 +2679,7 @@ export default function CinemaPage() {
                   )}
                   {detectedControls.episodes.length > 0 && (
                     <div className="flex flex-col gap-1.5">
-                      <span className="text-xs font-bold text-zinc-400 uppercase tracking-wide">"\uD83D\uDCFA" Episodes</span>
+                      <span className="text-xs font-bold text-zinc-400 uppercase tracking-wide">📺 Episodes</span>
                       <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto cinema-scrollbar">
                         {detectedControls.episodes.map((ctrl) => (
                           <button key={`ep-${ctrl.index}`} onClick={() => sendControlClick("episodes", ctrl.index)} className={cn("px-2 py-1 rounded-lg text-xs font-bold border transition-all cursor-pointer active:scale-95", ctrl.active ? "bg-[#E8587A]/15 border-[#E8587A]/40 text-[#E8587A] shadow-[0_0_8px_rgba(232,88,122,0.15)]" : "bg-white/[0.03] border-white/8 text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200")}>
@@ -2635,7 +2691,7 @@ export default function CinemaPage() {
                   )}
                   {detectedControls.quality.length > 0 && (
                     <div className="flex flex-col gap-1.5">
-                      <span className="text-xs font-bold text-zinc-400 uppercase tracking-wide">"\u2699" Quality</span>
+                      <span className="text-xs font-bold text-zinc-400 uppercase tracking-wide">✨ Quality</span>
                       <div className="flex flex-wrap gap-1.5">
                         {detectedControls.quality.map((ctrl) => (
                           <button key={`q-${ctrl.index}`} onClick={() => sendControlClick("quality", ctrl.index)} className={cn("px-2.5 py-1 rounded-lg text-xs font-bold border transition-all cursor-pointer active:scale-95", ctrl.active ? "bg-[#E8587A]/15 border-[#E8587A]/40 text-[#E8587A] shadow-[0_0_8px_rgba(232,88,122,0.15)]" : "bg-white/[0.03] border-white/8 text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200")}>
