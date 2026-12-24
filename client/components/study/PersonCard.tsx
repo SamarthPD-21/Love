@@ -23,7 +23,7 @@ function HandleRow({ item }: { item: PracticeHandle }) {
       {item.ok !== false && updated ? <p className={meta}>{updated}</p> : null}
       {item.ok === false ? (
         <p className="text-[13px] leading-5 text-foreground">
-          <span className="font-semibold">Couldn&apos;t update.</span> {item.error}
+          <span className="font-semibold">Couldn&apos;t update.</span> {item.error?.replace(/\.?$/, ".")}
           {numbers ? " Showing the last good numbers." : ""} {updated}
         </p>
       ) : null}

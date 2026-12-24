@@ -5,6 +5,8 @@ import { errorText, useDeleteTrack, useSaveTrack, type Track } from "@/lib/study
 import { Sheet } from "./Sheet";
 import { button, field, meta, primaryButton } from "./styles";
 
+const NEW_NAME_ID = "study-new-track";
+
 function TrackForm({ track }: { track?: Track }) {
   const [name, setName] = useState(track?.name ?? "");
   const [emoji, setEmoji] = useState(track?.emoji ?? "");
@@ -43,7 +45,8 @@ function TrackForm({ track }: { track?: Track }) {
       <div className="flex gap-2">
         <input type="text" aria-label={`Emoji for ${what}`} placeholder="📘" maxLength={16}
           className={`${field} w-[64px]! shrink-0 text-center`} value={emoji} onChange={(e) => setEmoji(e.target.value)} />
-        <input type="text" aria-label={`Name of ${what}`} placeholder="New track" maxLength={80}
+        <input type="text" id={track ? undefined : NEW_NAME_ID} aria-label={`Name of ${what}`} placeholder="New track"
+          maxLength={80}
           className={field} value={name} onChange={(e) => setName(e.target.value)} />
       </div>
       <div className="flex flex-wrap justify-end gap-2">
@@ -51,7 +54,11 @@ function TrackForm({ track }: { track?: Track }) {
           <>
             <p className={`${meta} w-full`}>Tasks in this track stay, without a track.</p>
             <button type="button" className={`${button} text-destructive!`} disabled={remove.isPending}
-              onClick={() => remove.mutate(track._id)}>
+              onClick={() => {
+                // This row is about to go, so move focus somewhere that stays.
+                document.getElementById(NEW_NAME_ID)?.focus();
+                remove.mutate(track._id);
+              }}>
               Delete {track.name}
             </button>
             <button type="button" className={button} autoFocus onClick={() => setConfirming(false)}>

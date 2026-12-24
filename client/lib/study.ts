@@ -92,7 +92,8 @@ export function useStudyLive() {
       if (payload?.area === "practice") void client.invalidateQueries({ queryKey: practiceKey });
     };
     socket.on("study_changed", onChange);
-    if (!socket.connected) socket.connect();
+    // Calling connect() while a handshake is in flight makes the server drop the connection.
+    if (!socket.active) socket.connect();
     return () => {
       socket.off("study_changed", onChange);
     };
