@@ -16,6 +16,8 @@ const FORCE_FLOOR_MS = 60_000;
 const CONTESTS_REFRESH_AFTER_MS = 60 * 60_000;
 /** Longer than any honest sync, so a crashed one frees the lease soon after. */
 const LEASE_MS = 2 * 60_000;
+/** A long history read gives up in time to be stored while the lease still holds. */
+const HISTORY_BUDGET_MS = 90_000;
 
 /** What the outside world provides. Tests replace these. */
 export const syncDeps: { fetcher: JudgeFetcher; wait: Wait; now: () => number } = {
@@ -33,10 +35,16 @@ export function notifyPractice(members: Members): void {
 
 const leaseKey = (members: Members) => `couple:${members.map(String).sort().join(":")}`;
 
-const fetchByPlatform: Record<Platform, (handle: string) => Promise<JudgeSnapshot>> = {
-  leetcode: (handle) => fetchLeetCode(handle, syncDeps.fetcher),
-  codeforces: (handle) => fetchCodeforces(handle, syncDeps.fetcher, syncDeps.wait),
-  codechef: (handle) => fetchCodeChef(handle, syncDeps.fetcher),
+const fetchByPlatform: Record<Platform, (item: IPracticeHandle, startedAt: number) => Promise<JudgeSnapshot>> = {
+  leetcode: ({ handle }) => fetchLeetCode(handle, syncDeps.fetcher),
+  codeforces: ({ handle, fullHistory }, startedAt) =>
+    fetchCodeforces(
+      handle,
+      syncDeps.fetcher,
+      syncDeps.wait,
+      fullHistory ? undefined : { expired: () => syncDeps.now() - startedAt >= HISTORY_BUDGET_MS },
+    ),
+  codechef: ({ handle }) => fetchCodeChef(handle, syncDeps.fetcher),
 };
 
 const contestLoaders: Record<Platform, () => Promise<JudgeContest[]>> = {
@@ -44,6 +52,20 @@ const contestLoaders: Record<Platform, () => Promise<JudgeContest[]>> = {
   codeforces: () => fetchCodeforcesContests(syncDeps.fetcher, syncDeps.wait),
   codechef: () => fetchCodeChefContests(syncDeps.fetcher),
 };
+
+/** Kept apart from the handle, so disconnecting and connecting again does not reset it. */
+const attemptKey = ({ userId, platform }: IPracticeHandle) => `attempt:${userId}:${platform}`;
+
+/** The handles these people have connected, each with the last time its platform was read. */
+async function handlesOf(members: Members): Promise<IPracticeHandle[]> {
+  const handles = await PracticeHandle.find({ userId: { $in: members } }).lean();
+  const attempts = await PracticeSync.find({ _id: { $in: handles.map(attemptKey) } }).lean();
+  const last = new Map(attempts.map((attempt) => [attempt._id, attempt.attemptAt]));
+  return handles.map((item) => {
+    const attempted = last.get(attemptKey(item));
+    return attempted && attempted > (item.attemptAt ?? 0) ? { ...item, attemptAt: attempted } : item;
+  });
+}
 
 function needsRefresh(item: IPracticeHandle, now: number, force: boolean): boolean {
   if (item.attemptAt && now - item.attemptAt.getTime() < FORCE_FLOOR_MS) return false;
@@ -53,7 +75,7 @@ function needsRefresh(item: IPracticeHandle, now: number, force: boolean): boole
 }
 
 async function isStale(members: Members, now: number): Promise<boolean> {
-  const handles = await PracticeHandle.find({ userId: { $in: members } }).lean();
+  const handles = await handlesOf(members);
   if (handles.some((item) => needsRefresh(item, now, false))) return true;
   const recent = await PracticeFeed.countDocuments({
     attemptedAt: { $gt: new Date(now - CONTESTS_REFRESH_AFTER_MS) },
@@ -75,6 +97,14 @@ async function claim(write: () => Promise<{ modifiedCount: number; upsertedCount
 
 async function refreshHandle(item: IPracticeHandle, now: number): Promise<void> {
   const { userId, platform, handle, since } = item;
+  const due = await claim(() =>
+    PracticeSync.updateOne(
+      { _id: attemptKey(item), $or: [{ attemptAt: null }, { attemptAt: { $lte: new Date(now - FORCE_FLOOR_MS) } }] },
+      { $set: { attemptAt: new Date(now) } },
+      { upsert: true },
+    ),
+  );
+  if (!due) return;
   const claimed = await PracticeHandle.updateOne(
     {
       userId,
@@ -88,7 +118,7 @@ async function refreshHandle(item: IPracticeHandle, now: number): Promise<void> 
   if (!claimed.modifiedCount) return;
   let snapshot: JudgeSnapshot | null = null;
   try {
-    snapshot = await fetchByPlatform[platform](handle);
+    snapshot = await fetchByPlatform[platform](item, now);
   } catch {
     // The last good numbers stay; the failure is recorded.
   }
@@ -127,7 +157,7 @@ async function refreshContests(platform: Platform, now: number): Promise<void> {
 async function runSync(members: Members, force: boolean): Promise<void> {
   const now = syncDeps.now();
   // A manual sync refreshes only the caller's handles.
-  const handles = await PracticeHandle.find({ userId: { $in: force ? members.slice(0, 1) : members } }).lean();
+  const handles = await handlesOf(force ? members.slice(0, 1) : members);
   const results = await Promise.allSettled([
     ...handles.filter((item) => needsRefresh(item, now, force)).map((item) => refreshHandle(item, now)),
     ...(Object.keys(contestLoaders) as Platform[]).map((platform) => refreshContests(platform, now)),
@@ -145,7 +175,7 @@ export async function syncIdle(): Promise<void> {
 }
 
 /** Starts a background sync unless one already runs for this couple. Never waits on the network. */
-async function startSync(members: Members, force: boolean): Promise<void> {
+async function startSync(members: Members, force: boolean): Promise<boolean> {
   const _id = leaseKey(members);
   const now = syncDeps.now();
   const token = randomUUID();
@@ -156,7 +186,7 @@ async function startSync(members: Members, force: boolean): Promise<void> {
       { upsert: true },
     ),
   );
-  if (!claimed) return;
+  if (!claimed) return false;
   const job: Promise<void> = runSync(members, force)
     .catch((error) => console.error("Practice sync failed:", error))
     .then(async () => {
@@ -166,6 +196,7 @@ async function startSync(members: Members, force: boolean): Promise<void> {
     .catch((error) => console.error("Practice sync could not finish:", error))
     .finally(() => running.delete(job));
   running.add(job);
+  return true;
 }
 
 /** Starts a sync if anything is out of date. Returns whether one is running. */
@@ -178,17 +209,23 @@ export async function syncIfStale(members: Members): Promise<boolean> {
   return !!(await PracticeSync.exists({ _id: leaseKey(members), runningUntil: { $gt: new Date(now) } }));
 }
 
-/** A sync asked for by the first member. Returns false within a minute of their last one. */
-export async function requestSync(members: Members): Promise<boolean> {
+/**
+ * A sync asked for by the first member: "limited" within a minute of their last one,
+ * "busy" while another sync runs for the couple, which does not use up their minute.
+ */
+export async function requestSync(members: Members): Promise<"started" | "limited" | "busy"> {
   const now = syncDeps.now();
+  const _id = `user:${members[0]}`;
+  const manualAt = new Date(now);
   const allowed = await claim(() =>
     PracticeSync.updateOne(
-      { _id: `user:${members[0]}`, $or: [{ manualAt: null }, { manualAt: { $lte: new Date(now - FORCE_FLOOR_MS) } }] },
-      { $set: { manualAt: new Date(now) } },
+      { _id, $or: [{ manualAt: null }, { manualAt: { $lte: new Date(now - FORCE_FLOOR_MS) } }] },
+      { $set: { manualAt } },
       { upsert: true },
     ),
   );
-  if (!allowed) return false;
-  await startSync(members, true);
-  return true;
+  if (!allowed) return "limited";
+  if (await startSync(members, true)) return "started";
+  await PracticeSync.updateOne({ _id, manualAt }, { $set: { manualAt: null } });
+  return "busy";
 }

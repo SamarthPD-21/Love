@@ -4,6 +4,7 @@ import { z } from "zod";
 import { MAX_PINNED, StudyTask, IStudyTask } from "../../models/StudyTask";
 import { StudyTrack, IStudyTrack } from "../../models/StudyTrack";
 import { User, IUser } from "../../models/User";
+import { linkedPartner } from "../../services/couple";
 import { addDays, daySchema, studyToday } from "../../services/studyDay";
 import { emitToUser } from "../../sockets";
 
@@ -39,7 +40,9 @@ const taskFields = z.object({
   pinned: z.boolean(),
 });
 const newTask = taskFields.partial().required({ title: true });
-const taskChange = taskFields.extend({ done: z.boolean() }).partial();
+/** "today" is settled here, so a screen left open past midnight cannot send yesterday's date. */
+const dayOrToday = z.preprocess((value) => (value === "today" ? studyToday() : value), daySchema);
+const taskChange = taskFields.extend({ date: dayOrToday, done: z.boolean() }).partial();
 
 const trackFields = z.object({
   name: text("Name", 80),
@@ -69,14 +72,11 @@ function recordId(value: unknown): string {
   return result.data;
 }
 
-/** The signed-in user and, when the link is still mutual, their partner. */
+/** The signed-in user and, when the link holds from both ends, their partner. */
 async function people(userId: string): Promise<{ me: IUser; partner: IUser | null }> {
   const me = await User.findById(userId);
   if (!me) throw notFound();
-  const partner =
-    me.partnerId && me.relationshipId
-      ? await User.findOne({ _id: me.partnerId, relationshipId: me.relationshipId })
-      : null;
+  const partner = await linkedPartner(me);
   return { me, partner };
 }
 
@@ -168,6 +168,16 @@ const lostRace = (error: any) =>
   error instanceof mongoose.Error.DocumentNotFoundError ||
   (error?.code === 11000 && Boolean(error.keyPattern?.pinSlot));
 
+/** A track deleted while the task was being saved must not stay on it. */
+async function dropLostTrack(task: IStudyTask): Promise<IStudyTask> {
+  const { _id, userId, trackId } = task;
+  if (trackId && !(await StudyTrack.exists({ _id: trackId, userId }))) {
+    await StudyTask.updateOne({ _id, trackId }, { $set: { trackId: null } });
+    task.trackId = null;
+  }
+  return task;
+}
+
 /**
  * Reads, changes and saves a task, starting over when another request got there
  * first, so the pin rules are always applied to what is actually stored.
@@ -195,7 +205,7 @@ async function writeTask(
       task.pinnedAt = new Date();
     }
     try {
-      return await task.save();
+      return await dropLostTrack(await task.save());
     } catch (error) {
       if (!lostRace(error)) throw error;
     }

@@ -8,6 +8,8 @@ export interface IRelationship extends Document {
   inviteCode: string;
   status: "pending" | "active";
   hugs: Map<string, number>;
+  /** The latest batches of hugs counted, so one sent again is not added twice. */
+  hugBatches?: string[];
   createdAt: Date;
 }
 
@@ -40,6 +42,12 @@ const relationshipSchema = new Schema<IRelationship>({
     type: Map,
     of: Number,
     default: {},
+  },
+  // Never loaded unless asked for, so it stays out of every response.
+  hugBatches: {
+    type: [String],
+    select: false,
+    default: undefined,
   },
   createdAt: {
     type: Date,

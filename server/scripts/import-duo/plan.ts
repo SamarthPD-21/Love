@@ -9,7 +9,7 @@ import { PracticeSolve } from "../../src/models/PracticeSolve";
 import { PracticeContest } from "../../src/models/PracticeContest";
 import { PracticePlan } from "../../src/models/PracticePlan";
 import { PracticeTarget } from "../../src/models/PracticeTarget";
-import { isDay } from "../../src/services/studyDay";
+import { isDay, studyToday } from "../../src/services/studyDay";
 import { PEOPLE, Source, Who } from "./source";
 
 export const TABLES = ["tracks", "tasks", "handles", "stats", "solves", "plans", "target", "contests"] as const;
@@ -27,13 +27,29 @@ export interface Item {
   /** What to store. Stats have `fields` only: they are part of the handle's record. */
   doc?: Record<string, unknown>;
   fields?: Record<string, unknown>;
+  /** Fields compared when the record is already there. */
+  compare?: string[];
+  differs?: boolean;
+  /** The handle a solve was made under. */
+  handle?: HandleRef;
+}
+
+/** The handle that solves are to be added under, as it stood when planned. */
+export interface HandleRef {
+  who: Who;
+  platform: string;
+  userId: Types.ObjectId;
+  handle: string;
+  since: Date;
+  /** An earlier start to set, so that older solves are counted. */
+  moveTo: Date | null;
+  changed?: boolean;
 }
 
 export interface Plan {
   names: Record<Who, string>;
   items: Item[];
-  /** Handles whose start must move earlier so older solves are counted. */
-  earlier: { who: Who; platform: string; userId: Types.ObjectId; since: Date }[];
+  handles: HandleRef[];
   notes: string[];
 }
 
@@ -60,6 +76,9 @@ async function couple(emails: Record<Who, string>): Promise<Record<Who, IUser>> 
   }
   return { samu, sansu };
 }
+
+export const comparable = (value: unknown): string =>
+  value instanceof Date ? value.toISOString() : value === undefined || value === null ? "" : String(value);
 
 const legacy = (id: number) => `duo:${id}`;
 const other = (who: Who): Who => (who === "samu" ? "sansu" : "samu");
@@ -91,26 +110,31 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
   await refuseSwap(source, users);
 
   const items: Item[] = [];
-  const earlier: Plan["earlier"] = [];
+  const handles: HandleRef[] = [];
   const notes: string[] = [];
   const zone = process.env.STUDY_TZ || "Asia/Kolkata";
   if (source.timezone && source.timezone !== zone) {
-    notes.push(`The planner kept days in ${source.timezone} but Love uses ${zone}; stored days are copied as they are.`);
+    notes.push(`The planner kept days in ${source.timezone} but Love uses ${zone}; task days are copied as they are and solve days follow Love's zone.`);
   }
 
   /** Records `item` as present, unusable or to be added. */
   const consider = async (item: Omit<Item, "status">): Promise<Item> => {
     let status: Item["status"] = "add";
     let reason = item.reason;
-    if (await item.model.exists(item.key)) status = "present";
-    else {
+    let differs = false;
+    const stored = await item.model.findOne(item.key).lean();
+    if (stored) {
+      status = "present";
+      differs = (item.compare ?? []).some((field) => comparable(stored[field]) !== comparable(item.doc![field]));
+      if (differs) reason = "differs, Love's version kept";
+    } else {
       const invalid = new item.model(item.doc).validateSync();
       if (invalid) {
         status = "skip";
         reason = `not a valid record (${Object.keys(invalid.errors).join(", ")})`;
       }
     }
-    const done = { ...item, status, reason };
+    const done = { ...item, status, reason, differs };
     items.push(done);
     return done;
   };
@@ -130,6 +154,7 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
       const item = await consider({
         who, table: "tracks", label: `track ${legacy(row.id)}`, model: StudyTrack,
         key: { userId, legacyId: legacy(row.id) },
+        compare: ["name", "emoji", "color", "sort"],
         doc: { _id, userId, name: row.name.trim(), emoji: row.emoji, color: row.color, sort: row.sort, legacyId: legacy(row.id) },
       });
       if (item.status !== "skip") trackIds.set(row.id, _id);
@@ -158,6 +183,7 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
       const trackId = row.track_id === null ? null : (trackIds.get(row.track_id) ?? null);
       const item = await consider({
         who, table: "tasks", label, model: StudyTask, key,
+        compare: ["title", "date", "estMinutes", "priority", "done", "trackId"],
         doc: {
           userId, date: row.date, title: row.title.trim(), trackId, estMinutes: row.est_minutes,
           priority: row.priority, pinned: false, pinnedAt: null, done: row.done === 1,
@@ -235,8 +261,14 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
         for (const solve of solves) skip(who, "solves", `${platform} ${solve.problem_key}`, PracticeSolve, added.reason!);
         continue;
       }
-      if (love && love.since > since) {
-        earlier.push({ who, platform, userId, since });
+      const ref: HandleRef = {
+        who, platform, userId,
+        handle: love?.handle ?? handle!.handle,
+        since: love?.since ?? since,
+        moveTo: love && love.since > since ? since : null,
+      };
+      handles.push(ref);
+      if (ref.moveTo) {
         notes.push(`${who}: the ${platform} history start in Love moves back to when the handle was set in the planner.`);
       }
       // True once Love has read this handle itself; its own estimates then cover the time it has tracked.
@@ -255,10 +287,10 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
           continue;
         }
         await consider({
-          who, table: "solves", label, model: PracticeSolve, key: solveKey,
+          who, table: "solves", label, model: PracticeSolve, key: solveKey, handle: ref,
           doc: {
             ...solveKey, title: solve.title, url: solve.url, difficulty: solve.difficulty,
-            solvedAt: new Date(solve.solved_at), date: solve.date,
+            solvedAt: new Date(solve.solved_at), date: studyToday(new Date(solve.solved_at)),
           },
         });
       }
@@ -296,5 +328,5 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
     }
   }
 
-  return { names: { samu: users.samu.name, sansu: users.sansu.name }, items, earlier, notes };
+  return { names: { samu: users.samu.name, sansu: users.sansu.name }, items, handles, notes };
 }

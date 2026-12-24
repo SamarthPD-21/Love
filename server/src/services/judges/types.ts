@@ -19,6 +19,8 @@ export interface JudgeSnapshot {
   rankLabel: string | null;
   contests: number | null;
   solves: JudgeSolve[];
+  /** The solves go all the way back to the first submission. */
+  fullHistory?: boolean;
 }
 
 export interface JudgeContest {

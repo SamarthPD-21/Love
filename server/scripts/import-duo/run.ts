@@ -1,7 +1,7 @@
 /** Imports a copy of the planner database into Love. Expects an open database connection. */
 import mongoose from "mongoose";
 import { PracticeHandle } from "../../src/models/PracticeHandle";
-import { Item, makePlan, Owner, Plan, Table, TABLES } from "./plan";
+import { comparable, Item, makePlan, Owner, Plan, Table, TABLES } from "./plan";
 import { PEOPLE, readSource, Source } from "./source";
 
 export interface Options {
@@ -61,6 +61,8 @@ function report(plan: Plan, source: Source, apply: boolean, log: (line: string) 
   log("Kept in DUO for later (row counts only):");
   for (const [table, rows] of source.kept) log(`  ${table}: ${rows}`);
   log("");
+  const differing = plan.items.filter((item) => item.differs).length;
+  if (differing) log(`Differs from the planner, Love's version kept: ${differing}`);
   for (const note of plan.notes) log(`Note: ${note}`);
   log("Note: anything deleted in Love after an earlier import comes back if it is still in the copy.");
   return counts;
@@ -69,7 +71,19 @@ function report(plan: Plan, source: Source, apply: boolean, log: (line: string) 
 async function write(plan: Plan) {
   // The duplicate protection below relies on the unique indexes being in place.
   for (const model of new Set(plan.items.map((item) => item.model))) await model.createIndexes();
+  const checked = new Set<object>();
   for (const item of plan.items) {
+    const ref = item.handle;
+    // Looked at again just before this platform's solves go in: they belong to one handle.
+    if (ref && !checked.has(ref)) {
+      checked.add(ref);
+      const { userId, platform, handle, since } = ref;
+      ref.changed = !(await PracticeHandle.exists({ userId, platform, handle, since }));
+    }
+    if (ref?.changed) {
+      item.status = "skip";
+      item.reason = "the handle changed while importing";
+    }
     if (item.status !== "add" || !item.doc) continue;
     try {
       await item.model.create(item.doc);
@@ -83,13 +97,11 @@ async function write(plan: Plan) {
       }
     }
   }
-  for (const { userId, platform, since } of plan.earlier) {
-    await PracticeHandle.updateOne({ userId, platform, since: { $gt: since } }, { $set: { since } });
+  for (const { userId, platform, handle, since, moveTo, changed } of plan.handles) {
+    if (changed || !moveTo) continue;
+    await PracticeHandle.updateOne({ userId, platform, handle, since }, { $set: { since: moveTo } });
   }
 }
-
-const comparable = (value: unknown): string =>
-  value instanceof Date ? value.toISOString() : value === undefined || value === null ? "" : String(value);
 
 /** Reads everything back. Records that were already there only have to still exist. */
 async function reconcile(plan: Plan) {
@@ -111,10 +123,13 @@ async function reconcile(plan: Plan) {
     );
     if (wrong.length) mismatches.push(`${name}: differs in ${wrong.join(", ")}`);
   }
-  for (const { who, platform, userId, since } of plan.earlier) {
+  for (const ref of plan.handles) {
+    const { who, platform, userId, handle, since, moveTo } = ref;
     checked++;
-    if (!(await PracticeHandle.exists({ userId, platform, since: { $lte: since } }))) {
-      mismatches.push(`${who} ${platform} history start: not moved`);
+    if (ref.changed) {
+      mismatches.push(`${who} ${platform}: the handle changed while importing; its solves were skipped`);
+    } else if (!(await PracticeHandle.exists({ userId, platform, handle, since: moveTo ?? since }))) {
+      mismatches.push(`${who} ${platform}: the handle changed while importing`);
     }
   }
   return { checked, mismatches };
@@ -123,15 +138,17 @@ async function reconcile(plan: Plan) {
 export async function runImport({ dbPath, samu, sansu, apply, log = console.log }: Options) {
   const source = readSource(dbPath);
   const plan = await makePlan(source, { samu, sansu });
-  const counts = report(plan, source, apply, log);
+  let counts = report(plan, source, apply, log);
   let mismatches: string[] = [];
   if (apply) {
     await write(plan);
+    counts = count(plan.items);
     const result = await reconcile(plan);
     mismatches = result.mismatches;
     log("");
     log(`Reconciliation: ${result.checked} records checked, ${mismatches.length} mismatches`);
     for (const mismatch of mismatches) log(`  ${mismatch}`);
   }
-  return { ok: mismatches.length === 0, counts, mismatches };
+  const differs = plan.items.filter((item) => item.differs).length;
+  return { ok: mismatches.length === 0, counts, mismatches, differs };
 }

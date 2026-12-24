@@ -34,25 +34,49 @@ const NO_STATS = {
   rankLabel: null,
   contests: null,
   highWater: null,
+  fullHistory: null,
 };
 
-/** Stats and solves belong to a handle, so they go when it changes. An empty handle disconnects. */
-export function setHandle(userId: UserId, platform: Platform, handle: string, now: number): Promise<void> {
+/**
+ * Stats and solves belong to a handle, so they go when it changes. An empty handle disconnects.
+ * `expected` is the handle the caller last saw; if it is no longer the current one,
+ * nothing is changed and the answer is false.
+ */
+export function setHandle(
+  userId: UserId,
+  platform: Platform,
+  handle: string,
+  now: number,
+  expected?: string,
+): Promise<boolean> {
   return inTurn(userId, platform, async () => {
-    const current = await PracticeHandle.findOne({ userId, platform }).lean();
-    if ((current?.handle ?? "") === handle) return;
-    // The handle goes first: from here no earlier fetch can commit.
-    if (!handle) await PracticeHandle.deleteOne({ userId, platform });
-    else {
-      await PracticeHandle.updateOne(
-        { userId, platform },
-        { $set: { handle, since: new Date(now), ...NO_STATS } },
-        { upsert: true },
-      );
+    const current = (await PracticeHandle.findOne({ userId, platform }).lean())?.handle ?? "";
+    if (expected !== undefined && current !== expected) return false;
+    if (current === handle) return true;
+    const fields = { handle, since: new Date(now), ...NO_STATS };
+    // The handle goes first: from here no earlier fetch can commit. Each write names
+    // the handle it replaces, so a change made elsewhere in the meantime is left alone.
+    let changed: number;
+    if (!current) {
+      const added = await PracticeHandle.updateOne({ userId, platform }, { $setOnInsert: fields }, { upsert: true });
+      changed = added.upsertedCount;
+    } else if (!handle) {
+      changed = (await PracticeHandle.deleteOne({ userId, platform, handle: current })).deletedCount;
+    } else {
+      changed = (await PracticeHandle.updateOne({ userId, platform, handle: current }, { $set: fields })).matchedCount;
     }
+    if (!changed) return false;
     await PracticeSolve.deleteMany({ userId, platform });
+    return true;
   });
 }
+
+/** More than anyone has solved, and more than anyone solves between two refreshes. */
+const MAX_CODECHEF_TOTAL = 100_000;
+const MAX_CODECHEF_RISE = 500;
+
+const plausible = (total: number, highWater: number | null) =>
+  total <= MAX_CODECHEF_TOTAL && (highWater === null || total - highWater <= MAX_CODECHEF_RISE);
 
 /**
  * Stores what a fetch returned, or records its failure, only while the handle and the
@@ -64,7 +88,8 @@ export function commitAttempt(item: IPracticeHandle, now: number, snapshot: Judg
   return inTurn(userId, platform, async () => {
     const old = await PracticeHandle.findOne(current).lean();
     if (!old) return;
-    if (!snapshot) {
+    // Checked before any record is made for the difference.
+    if (!snapshot || (platform === "codechef" && !plausible(snapshot.solved, old.highWater))) {
       await PracticeHandle.updateOne(current, {
         $set: { fetchedAt: new Date(now), ok: false, error: "Refresh failed" },
       });
@@ -73,9 +98,10 @@ export function commitAttempt(item: IPracticeHandle, now: number, snapshot: Judg
 
     const solves = snapshot.solves.map((solve) => ({ ...solve }));
     if (platform === "codechef" && old.highWater !== null) {
-      for (let n = 1; n <= snapshot.solved - old.highWater; n++) {
+      // Each solve is named by the total it reached, so retrying a write adds nothing.
+      for (let total = old.highWater + 1; total <= snapshot.solved; total++) {
         solves.push({
-          key: `delta:${now}:${n}`,
+          key: `delta:${since.getTime()}:${total}`,
           title: "CodeChef problem",
           url: null,
           difficulty: null,
@@ -120,6 +146,7 @@ export function commitAttempt(item: IPracticeHandle, now: number, snapshot: Judg
         maxRating: snapshot.maxRating,
         rankLabel: snapshot.rankLabel,
         contests: snapshot.contests,
+        ...(snapshot.fullHistory ? { fullHistory: true } : {}),
         highWater: platform === "codechef" ? Math.max(old.highWater ?? 0, snapshot.solved) : null,
       },
     });

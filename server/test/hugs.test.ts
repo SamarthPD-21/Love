@@ -48,3 +48,22 @@ test("each call adds a whole number of hugs between 1 and 50", async () => {
     assert.equal(res.body.partnerHugs, 3);
   }
 });
+
+test("a batch sent again is not counted again, and its id is never returned", async () => {
+  const { a, b } = await makeCouple("retry");
+  const token = tokenFor(a._id);
+  const batchId = "6f1c2b9e-4a3d-4c8e-9b1a-2d5e7f809a1b";
+  const send = (body: object) => call("POST", "/api/users/hugs", token, body);
+
+  const results = await Promise.all([send({ count: 4, batchId }), send({ count: 4, batchId })]);
+  assert.deepEqual(results.map((r) => r.body), Array(2).fill({ success: true, myHugs: 4, partnerHugs: 0 }));
+  assert.deepEqual((await send({ count: 4, batchId })).body, { success: true, myHugs: 4, partnerHugs: 0 });
+  assert.equal((await send({ count: 2, batchId: "0b7e5d1c-9f2a-4b6d-8c3e-1a4f6d8b2c70" })).body.myHugs, 6);
+  // The same id from the other person is their own batch.
+  assert.equal((await call("POST", "/api/users/hugs", tokenFor(b._id), { batchId })).body.myHugs, 1);
+  assert.equal((await send({ batchId: "not-a-uuid" })).status, 400);
+
+  const account = await call("GET", "/api/users/me", token);
+  const own = await call("GET", "/api/auth/me", token);
+  assert.doesNotMatch(JSON.stringify([account.body, own.body]), /hugBatches|6f1c2b9e/);
+});

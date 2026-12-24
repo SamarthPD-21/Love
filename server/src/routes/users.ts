@@ -226,12 +226,19 @@ router.get("/hugs", async (req: Request, res: Response) => {
 });
 
 // ── POST /hugs ─────────────────────────────────────────────────
-// Accepts optional body { count?: number } to batch multiple hugs
-// in a single request. Capped at 50 per call to prevent abuse.
+// Accepts optional body { count?: number, batchId?: uuid } to batch multiple hugs
+// in a single request. Capped at 50 per call to prevent abuse. A batchId sent
+// again adds nothing and returns the current totals.
 router.post("/hugs", async (req: Request, res: Response) => {
   try {
     const rawCount = Math.trunc(Number(req.body?.count) || 1);
     const count = Math.max(1, Math.min(rawCount, 50)); // whole number, 1–50
+
+    const batch = z.string().uuid().optional().safeParse(req.body?.batchId);
+    if (!batch.success) {
+      res.status(400).json({ error: "batchId must be a UUID" });
+      return;
+    }
 
     const user = await User.findById(req.userId);
     if (!user || !user.relationshipId) {
@@ -245,12 +252,18 @@ router.post("/hugs", async (req: Request, res: Response) => {
     }
 
     const myId = user._id.toString();
-    // Incremented in the database so hugs sent at the same moment all count.
-    const relationship = await Relationship.findByIdAndUpdate(
-      user.relationshipId,
-      { $inc: { [`hugs.${myId}`]: count } },
+    // Incremented in the database so hugs sent at the same moment all count, and
+    // the batch is noted in the same step so a retry cannot slip in between.
+    const batchKey = batch.data && `${myId}:${batch.data}`;
+    const added = await Relationship.findOneAndUpdate(
+      { _id: user.relationshipId, ...(batchKey ? { hugBatches: { $ne: batchKey } } : {}) },
+      {
+        $inc: { [`hugs.${myId}`]: count },
+        ...(batchKey ? { $push: { hugBatches: { $each: [batchKey], $slice: -100 } } } : {}),
+      },
       { new: true }
     );
+    const relationship = added ?? (await Relationship.findById(user.relationshipId));
     if (!relationship) {
       res.json({
         success: true,
@@ -270,7 +283,7 @@ router.post("/hugs", async (req: Request, res: Response) => {
     await invalidateCacheKeys(myCacheKey, partnerCacheKey);
 
     // Only one notification per batch to avoid spam
-    createNotification({
+    if (added) createNotification({
       actorId: user._id.toString(),
       type: "hug_sent",
       entityType: "Relationship",

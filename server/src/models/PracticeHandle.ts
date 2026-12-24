@@ -25,6 +25,8 @@ export interface IPracticeHandle {
   contests: number | null;
   /** Highest CodeChef total seen, so that only new solves are estimated. */
   highWater: number | null;
+  /** Set once every submission has been read, not only the latest. */
+  fullHistory: boolean | null;
 }
 
 const optional = (type: NumberConstructor | StringConstructor | DateConstructor | BooleanConstructor) => ({
@@ -51,6 +53,7 @@ const schema = new Schema<IPracticeHandle>({
   rankLabel: optional(String),
   contests: optional(Number),
   highWater: optional(Number),
+  fullHistory: optional(Boolean),
 });
 schema.index({ userId: 1, platform: 1 }, { unique: true });
 

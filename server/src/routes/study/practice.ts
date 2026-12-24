@@ -6,6 +6,7 @@ import { PracticeSolve } from "../../models/PracticeSolve";
 import { PracticeContest } from "../../models/PracticeContest";
 import { PracticePlan } from "../../models/PracticePlan";
 import { PracticeTarget, DEFAULT_TARGET } from "../../models/PracticeTarget";
+import { linkedPartner } from "../../services/couple";
 import { addDays, studyToday } from "../../services/studyDay";
 import { setHandle } from "../../services/judges/store";
 import { notifyPractice, requestSync, syncDeps, syncIfStale } from "../../services/judges/sync";
@@ -18,6 +19,8 @@ const router = Router();
 const handleSchema = z.object({
   platform: z.enum(PLATFORMS),
   handle: z.string().regex(/^(?:[A-Za-z0-9][A-Za-z0-9_.-]{0,39})?$/, "That does not look like a handle"),
+  /** The handle the person saw, "" for none. */
+  expected: z.string().max(40),
 });
 const targetSchema = z.object({ target: z.number().int().min(1).max(20) });
 const planSchema = z.object({ going: z.boolean() });
@@ -33,8 +36,7 @@ function withCouple(handler: (couple: Couple, req: Request, res: Response) => Pr
         res.status(404).json({ error: "User not found" });
         return;
       }
-      const other = me.partnerId ? await User.findById(me.partnerId) : null;
-      const partner = other && String(other.partnerId) === String(me._id) ? other : null;
+      const partner = await linkedPartner(me);
       await handler({ me, partner }, req, res);
     } catch (error) {
       next(error);
@@ -156,7 +158,10 @@ router.put(
   withCouple(async (couple, req, res) => {
     const body = parse(handleSchema, req.body, res);
     if (!body) return;
-    await setHandle(couple.me._id, body.platform, body.handle, syncDeps.now());
+    if (!(await setHandle(couple.me._id, body.platform, body.handle, syncDeps.now(), body.expected))) {
+      res.status(409).json({ error: "This handle was changed somewhere else. Check it and try again." });
+      return;
+    }
     notifyPractice(membersOf(couple));
     res.json({ success: true, data: { platform: body.platform, handle: body.handle } });
   }),
@@ -197,8 +202,13 @@ router.put(
 router.post(
   "/sync",
   withCouple(async (couple, _req, res) => {
-    if (!(await requestSync(membersOf(couple)))) {
+    const outcome = await requestSync(membersOf(couple));
+    if (outcome === "limited") {
       res.status(429).json({ error: "Synced a moment ago. Try again in a minute." });
+      return;
+    }
+    if (outcome === "busy") {
+      res.status(409).json({ error: "A sync is already running. Try again in a moment." });
       return;
     }
     res.json({ success: true, data: { syncing: true } });

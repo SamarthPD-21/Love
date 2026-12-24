@@ -6,6 +6,7 @@ import mongoose from "mongoose";
 import { app } from "./app";
 import { connectDB } from "./config/db";
 import { connectRedis } from "./config/redis";
+import { ensureIndexes } from "./config/indexes";
 import { validateEnv } from "./config/env";
 import { initSockets } from "./sockets";
 
@@ -17,7 +18,7 @@ const PORT = parseInt(process.env.PORT || "5000", 10);
 async function main() {
   await connectDB();
   await connectRedis();
-
+  await ensureIndexes();
 
   // Wrap Express in an HTTP server so socket.io can share the same port.
   const server = http.createServer(app);

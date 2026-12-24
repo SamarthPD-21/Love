@@ -6,6 +6,7 @@
  *
  * Without --apply nothing is written. Connects to MONGODB_URI, as the server does.
  */
+import "./import-duo/require-sqlite";
 import dotenv from "dotenv";
 dotenv.config();
 

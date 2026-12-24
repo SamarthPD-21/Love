@@ -18,6 +18,9 @@ export interface IUser extends Document {
   resetCodeHash?: string;
   resetCodeExpires?: Date;
   resetCodeAttempts?: number;
+  // The same for the link sent by email
+  resetLinkHash?: string;
+  resetLinkExpires?: Date;
   // Bumped on password change; tokens carrying an older value are refused
   tokenVersion: number;
   createdAt: Date;
@@ -63,6 +66,8 @@ const userSchema = new Schema<IUser>({
   resetCodeHash: { type: String, default: undefined },
   resetCodeExpires: { type: Date, default: undefined },
   resetCodeAttempts: { type: Number, default: 0 },
+  resetLinkHash: { type: String, default: undefined },
+  resetLinkExpires: { type: Date, default: undefined },
   tokenVersion: { type: Number, default: 0 },
   createdAt: {
     type: Date,
@@ -84,6 +89,8 @@ userSchema.set("toJSON", {
     delete ret.resetCodeHash;
     delete ret.resetCodeExpires;
     delete ret.resetCodeAttempts;
+    delete ret.resetLinkHash;
+    delete ret.resetLinkExpires;
     delete ret.tokenVersion;
     delete ret.__v;
     return ret;

@@ -3,11 +3,13 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import { z } from "zod";
+import { Types } from "mongoose";
 import { v4 as uuidv4 } from "uuid";
 import { User, IUser } from "../models/User";
 import { Relationship } from "../models/Relationship";
 import { authMiddleware } from "../middleware/auth";
 import { isMailConfigured, sendMail } from "../services/mailer";
+import { linkedPartner } from "../services/couple";
 import { disconnectUser } from "../sockets";
 
 const router = Router();
@@ -37,8 +39,12 @@ const forgotPasswordSchema = z.object({
 
 /** Public site URL for links in emails — never derived from request headers. */
 function appUrl(): string | null {
-  const url = process.env.APP_URL || process.env.CLIENT_ORIGIN?.split(",")[0];
-  return url ? url.trim().replace(/\/$/, "") : null;
+  // A link carries a secret, so in production its address has to be chosen on purpose.
+  const production = process.env.NODE_ENV === "production";
+  const url = process.env.APP_URL || (production ? "" : process.env.CLIENT_ORIGIN?.split(",")[0]);
+  const clean = url?.trim().replace(/\/$/, "");
+  if (!clean || (production && !/^https:\/\/[^/]/i.test(clean))) return null;
+  return clean;
 }
 
 const resetPasswordSchema = z.object({
@@ -50,6 +56,7 @@ const resetPasswordSchema = z.object({
 const RESET_CODE_TTL_MS = 15 * 60 * 1000;
 const RESET_LINK_TTL_MS = 30 * 60 * 1000;
 const RESET_CODE_MAX_ATTEMPTS = 5;
+const RESET_LINK_COOLDOWN_MS = 5 * 60 * 1000;
 // No 0/O/1/I/L — easy to read aloud or over chat.
 const RESET_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
@@ -67,6 +74,14 @@ function hashResetCode(code: string): string {
     .update(code.trim().toUpperCase().replace(/[\s-]/g, ""))
     .digest("hex");
 }
+
+/** Applied by every password change, so nothing issued earlier can undo it. */
+const CLEAR_RESETS = {
+  $unset: { resetCodeHash: 1, resetCodeExpires: 1, resetLinkHash: 1, resetLinkExpires: 1 },
+  $set: { resetCodeAttempts: 0 },
+} as const;
+
+const attemptsLeft = { $not: { $gte: RESET_CODE_MAX_ATTEMPTS } };
 
 // ── Helper ──────────────────────────────────────────────────
 
@@ -115,27 +130,42 @@ router.post("/register", async (req: Request, res: Response) => {
     const salt = await bcrypt.genSalt(12);
     const passwordHash = await bcrypt.hash(password, salt);
 
-    // Create user
-    const user = await User.create({
-      name,
-      email,
-      passwordHash,
-      relationshipId: relationship._id,
-    });
+    // Take the place first: only one of two registrations can find it vacant.
+    const userId = new Types.ObjectId();
+    const claimed = await Relationship.findOneAndUpdate(
+      { _id: relationship._id, user2: null },
+      { $set: { user2: userId, status: "active" } },
+      { new: true }
+    );
+    if (!claimed) {
+      res.status(400).json({ error: "Invite code has already been used" });
+      return;
+    }
 
-    // Link user2 to relationship and activate it
-    relationship.user2 = user._id;
-    relationship.status = "active";
-    await relationship.save();
-
-    // Set partner references on both users
-    const user1 = await User.findById(relationship.user1);
-    if (user1) {
-      user1.partnerId = user._id;
-      await user1.save();
-
-      user.partnerId = user1._id;
-      await user.save();
+    let user: IUser;
+    try {
+      const user1 = await User.findById(claimed.user1);
+      user = await User.create({
+        _id: userId,
+        name,
+        email,
+        passwordHash,
+        relationshipId: claimed._id,
+        partnerId: user1?._id,
+      });
+      if (user1) await User.updateOne({ _id: user1._id }, { $set: { partnerId: userId } });
+    } catch (error) {
+      await User.deleteOne({ _id: userId });
+      await Relationship.updateOne(
+        { _id: claimed._id, user2: userId },
+        { $unset: { user2: 1 }, $set: { status: relationship.status } }
+      );
+      // The same address was registered while this one was being made.
+      if ((error as { code?: number }).code === 11000) {
+        res.status(409).json({ error: "Email already registered" });
+        return;
+      }
+      throw error;
     }
 
     const token = signToken(user);
@@ -288,12 +318,25 @@ router.put("/password", authMiddleware, async (req: Request, res: Response) => {
       return;
     }
 
-    user.passwordHash = await bcrypt.hash(parsed.data.newPassword, await bcrypt.genSalt(12));
-    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
-    await user.save();
-    disconnectUser(user._id.toString());
+    const passwordHash = await bcrypt.hash(parsed.data.newPassword, await bcrypt.genSalt(12));
+    // Written only if the password and version are still the ones just checked.
+    const updated = await User.findOneAndUpdate(
+      {
+        _id: user._id,
+        passwordHash: user.passwordHash,
+        // An account from before versioning has no version at all.
+        tokenVersion: user.tokenVersion ? user.tokenVersion : { $in: [0, null] },
+      },
+      { $unset: CLEAR_RESETS.$unset, $set: { ...CLEAR_RESETS.$set, passwordHash }, $inc: { tokenVersion: 1 } },
+      { new: true }
+    );
+    if (!updated) {
+      res.status(409).json({ error: "Your password was just changed somewhere else. Try again." });
+      return;
+    }
+    disconnectUser(updated._id.toString());
 
-    res.json({ message: "Password updated", token: signToken(user) });
+    res.json({ message: "Password updated", token: signToken(updated) });
   } catch (error) {
     console.error("Change password error:", error);
     res.status(500).json({ error: "Internal server error" });
@@ -306,28 +349,20 @@ router.put("/password", authMiddleware, async (req: Request, res: Response) => {
 router.post("/partner-reset-code", authMiddleware, async (req: Request, res: Response) => {
   try {
     const user = await User.findById(req.userId);
-    if (!user?.partnerId) {
+    const partner = user && (await linkedPartner(user));
+    if (!partner) {
       res.status(400).json({ error: "You need a linked partner to do this" });
       return;
     }
 
-    const partner = await User.findById(user.partnerId);
-    if (!partner) {
-      res.status(404).json({ error: "Partner not found" });
-      return;
-    }
-
     const code = generateResetCode();
-    partner.resetCodeHash = hashResetCode(code);
-    partner.resetCodeExpires = new Date(Date.now() + RESET_CODE_TTL_MS);
-    partner.resetCodeAttempts = 0;
-    await partner.save();
+    const expiresAt = new Date(Date.now() + RESET_CODE_TTL_MS);
+    await User.updateOne(
+      { _id: partner._id },
+      { $set: { resetCodeHash: hashResetCode(code), resetCodeExpires: expiresAt, resetCodeAttempts: 0 } }
+    );
 
-    res.json({
-      code,
-      partnerEmail: partner.email,
-      expiresAt: partner.resetCodeExpires,
-    });
+    res.json({ code, partnerEmail: partner.email, expiresAt });
   } catch (error) {
     console.error("Partner reset code error:", error);
     res.status(500).json({ error: "Internal server error" });
@@ -353,13 +388,23 @@ router.post("/forgot-password", async (req: Request, res: Response) => {
     }
 
     const user = await User.findOne({ email: parsed.data.email.toLowerCase() });
-    if (user) {
-      const token = generateResetCode(32);
-      user.resetCodeHash = hashResetCode(token);
-      user.resetCodeExpires = new Date(Date.now() + RESET_LINK_TTL_MS);
-      user.resetCodeAttempts = 0;
-      await user.save();
-
+    const token = generateResetCode(32);
+    // A link issued in the last few minutes is left as it is, and nothing is sent.
+    const issued =
+      user &&
+      (await User.updateOne(
+        {
+          _id: user._id,
+          resetLinkExpires: { $not: { $gt: new Date(Date.now() + RESET_LINK_TTL_MS - RESET_LINK_COOLDOWN_MS) } },
+        },
+        {
+          $set: {
+            resetLinkHash: hashResetCode(token),
+            resetLinkExpires: new Date(Date.now() + RESET_LINK_TTL_MS),
+          },
+        }
+      ));
+    if (user && issued?.modifiedCount) {
       const link = `${baseUrl}/reset-password?email=${encodeURIComponent(user.email)}&token=${token}`;
       // Not awaited: a slow or failed send would reveal that the account exists.
       void sendMail({
@@ -400,34 +445,45 @@ router.post("/reset-password", async (req: Request, res: Response) => {
       res.status(400).json({ error: "This reset link or code is invalid or has expired. Request a new one." });
 
     const user = await User.findOne({ email: email.toLowerCase() });
-    if (
-      !user?.resetCodeHash ||
-      !user.resetCodeExpires ||
-      user.resetCodeExpires.getTime() < Date.now() ||
-      (user.resetCodeAttempts ?? 0) >= RESET_CODE_MAX_ATTEMPTS
-    ) {
+    if (!user) {
       invalid();
       return;
     }
 
-    const supplied = Buffer.from(hashResetCode(code), "hex");
-    const stored = Buffer.from(user.resetCodeHash, "hex");
-    if (supplied.length !== stored.length || !crypto.timingSafeEqual(supplied, stored)) {
-      user.resetCodeAttempts = (user.resetCodeAttempts ?? 0) + 1;
-      await user.save();
+    const supplied = hashResetCode(code);
+    // The emailed link and the partner's code are kept apart, so neither replaces the other.
+    // Only the short code limits guesses: a link is too long to guess, and a limit
+    // would let anyone who knows the address use it up.
+    const usable = () => [
+      { resetCodeHash: supplied, resetCodeExpires: { $gt: new Date() }, resetCodeAttempts: attemptsLeft },
+      { resetLinkHash: supplied, resetLinkExpires: { $gt: new Date() } },
+    ];
+    if (!(await User.exists({ _id: user._id, $or: usable() }))) {
+      // Counted in the database, against the same code that was guessed at.
+      if (user.resetCodeHash) {
+        await User.updateOne(
+          { _id: user._id, resetCodeHash: user.resetCodeHash, resetCodeAttempts: attemptsLeft },
+          { $inc: { resetCodeAttempts: 1 } }
+        );
+      }
       invalid();
       return;
     }
 
-    user.passwordHash = await bcrypt.hash(newPassword, await bcrypt.genSalt(12));
-    user.resetCodeHash = undefined;
-    user.resetCodeExpires = undefined;
-    user.resetCodeAttempts = 0;
-    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
-    await user.save();
-    disconnectUser(user._id.toString());
+    const passwordHash = await bcrypt.hash(newPassword, await bcrypt.genSalt(12));
+    // Using a credential and removing it is one step, so it works only once.
+    const updated = await User.findOneAndUpdate(
+      { _id: user._id, $or: usable() },
+      { $unset: CLEAR_RESETS.$unset, $set: { ...CLEAR_RESETS.$set, passwordHash }, $inc: { tokenVersion: 1 } },
+      { new: true }
+    );
+    if (!updated) {
+      invalid();
+      return;
+    }
+    disconnectUser(updated._id.toString());
 
-    res.json({ token: signToken(user), user: user.toJSON() });
+    res.json({ token: signToken(updated), user: updated.toJSON() });
   } catch (error) {
     console.error("Reset password error:", error);
     res.status(500).json({ error: "Internal server error" });

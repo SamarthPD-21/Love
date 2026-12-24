@@ -405,3 +405,36 @@ test("every write tells both people to refetch", async () => {
   await add(sol);
   assert.deepEqual(sent.map((s) => s.room), [`user:${user._id}`]);
 });
+
+test("a task can be moved to today, whatever day the server says that is", async () => {
+  const { ana } = await couple();
+  const task = await add(ana, { date: addDays(studyToday(), -2) });
+  const res = await change(ana, task._id, { date: "today" });
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  assert.equal(res.body.data.date, studyToday());
+  assert.equal((await change(ana, task._id, { date: "tomorrow" })).status, 400);
+});
+
+test("a track deleted while a task is being saved is not left on it", async (t) => {
+  const { ana } = await couple();
+  const { StudyTask } = await import("../src/models/StudyTask");
+  const { StudyTrack } = await import("../src/models/StudyTrack");
+  const save = StudyTask.prototype.save;
+  let doomed = "";
+  t.mock.method(StudyTask.prototype, "save", async function (this: any, ...args: any[]) {
+    if (doomed) await StudyTrack.deleteOne({ _id: doomed });
+    return save.apply(this, args);
+  });
+
+  const first = await addTrack(ana);
+  doomed = first._id;
+  const created = await add(ana, { trackId: first._id });
+  assert.equal(created.trackId, null);
+
+  doomed = "";
+  const second = await addTrack(ana);
+  doomed = second._id;
+  const moved = await change(ana, created._id, { trackId: second._id });
+  assert.equal(moved.body.data.trackId, null);
+  assert.equal((await StudyTask.findById(created._id))!.trackId, null);
+});

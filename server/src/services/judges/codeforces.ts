@@ -13,6 +13,10 @@ import {
 } from "./types";
 
 const API = "https://codeforces.com/api";
+const RECENT = 200;
+const PAGE = 1000;
+/** A history longer than this is read no further back. */
+const MAX_PAGES = 20;
 
 function parseCodeforces(userInfoValue: unknown, ratingValue: unknown, statusValue: unknown): JudgeSnapshot {
   const userInfo = requireRecord(userInfoValue, "Codeforces user.info");
@@ -86,20 +90,45 @@ export async function codeforcesJson(
 
 const wait: Wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
+/** Every accepted submission, a page at a time through the same spaced queue. */
+async function fullStatus(
+  handle: string,
+  fetcher: JudgeFetcher,
+  pause: Wait,
+  expired: () => boolean,
+): Promise<unknown> {
+  const accepted: unknown[] = [];
+  for (let page = 0; page < MAX_PAGES; page++) {
+    if (expired()) throw new Error("Codeforces history took too long to read");
+    const value = requireRecord(
+      await codeforcesJson(`${API}/user.status?handle=${handle}&from=${page * PAGE + 1}&count=${PAGE}`, fetcher, pause),
+      "Codeforces user.status",
+    );
+    if (value.status !== "OK" || !Array.isArray(value.result)) {
+      throw new Error("Codeforces API response shape was invalid");
+    }
+    for (const submission of value.result) {
+      if (record(submission)?.verdict === "OK") accepted.push(submission);
+    }
+    if (value.result.length < PAGE) break;
+  }
+  return { status: "OK", result: accepted };
+}
+
+/** With `history`, reads all submissions instead of the latest ones, giving up once it has expired. */
 export async function fetchCodeforces(
   handle: string,
   fetcher: JudgeFetcher = fetch,
   pause: Wait = wait,
+  history?: { expired: () => boolean },
 ): Promise<JudgeSnapshot> {
   const encoded = encodeURIComponent(handle);
   const userInfo = await codeforcesJson(`${API}/user.info?handles=${encoded}`, fetcher, pause);
 
   const ratings = await codeforcesJson(`${API}/user.rating?handle=${encoded}`, fetcher, pause);
 
-  const status = await codeforcesJson(
-    `${API}/user.status?handle=${encoded}&from=1&count=200`,
-    fetcher,
-    pause,
-  );
-  return parseCodeforces(userInfo, ratings, status);
+  const status = history
+    ? await fullStatus(encoded, fetcher, pause, history.expired)
+    : await codeforcesJson(`${API}/user.status?handle=${encoded}&from=1&count=${RECENT}`, fetcher, pause);
+  return { ...parseCodeforces(userInfo, ratings, status), fullHistory: !!history };
 }

@@ -4,6 +4,7 @@ import { User } from "./models/User";
 import { Movie } from "./models/Movie";
 import { corsOrigin } from "./config/env";
 import { sessionUserId } from "./middleware/auth";
+import { isMember, linkedPartner } from "./services/couple";
 
 let io: SocketServer | null = null;
 
@@ -114,8 +115,15 @@ const isOnline = (userId: string): boolean =>
   !!io?.sockets.adapter.rooms.get(userRoom(userId))?.size;
 
 const partnerOf = async (userId: string): Promise<string> => {
-  const user = await User.findById(userId).select("partnerId").lean();
-  return user?.partnerId?.toString() ?? "";
+  const user = await User.findById(userId).select("partnerId relationshipId").lean();
+  const partner = user && (await linkedPartner(user));
+  return partner?._id.toString() ?? "";
+};
+
+/** Sends an event to the person's partner, if they have one. */
+const tellPartner = async (userId: string, event: string, payload: unknown): Promise<void> => {
+  const partnerId = await partnerOf(userId);
+  if (partnerId) emitToUser(partnerId, event, payload);
 };
 
 const nameOf = async (userId: string): Promise<string> => {
@@ -152,11 +160,17 @@ const announcePresence = async (userId: string): Promise<void> => {
     let joinedId = "";
 
     const loadCoupleId = async (): Promise<string> => {
-      const user = await User.findById(userId).select("relationshipId").lean();
-      coupleId = getRelId(user?.relationshipId);
+      const user = await User.findById(userId).select("partnerId relationshipId").lean();
+      coupleId = user && (await isMember(user)) ? getRelId(user.relationshipId) : "";
       return coupleId;
     };
     const myCoupleId = async (): Promise<string> => coupleId || (await loadCoupleId());
+
+    /** Whether any of this person's connections is still in the room. */
+    const stillIn = (room: string): boolean =>
+      [...(io?.sockets.adapter.rooms.get(room) ?? [])].some(
+        (id) => (io?.sockets.sockets.get(id) as any)?.userId === userId
+      );
 
     /** A fresh lookup, granted only when the client names its own couple. */
     const claimedCoupleId = async (claimed: unknown): Promise<string> => {
@@ -210,10 +224,7 @@ const announcePresence = async (userId: string): Promise<void> => {
 
         updateCinemaRoomParticipants(relationshipId);
 
-        const user = await User.findById(userId);
-        if (user && user.partnerId) {
-          emitToUser(user.partnerId.toString(), "partner_joined_cinema", { userId });
-        }
+        await tellPartner(userId, "partner_joined_cinema", { userId });
       } catch (err) {
         console.error("join_cinema error:", err);
       }
@@ -242,13 +253,7 @@ const announcePresence = async (userId: string): Promise<void> => {
         activeCinemaSessions.set(relationshipId, session);
         io?.to(`cinema:${relationshipId}`).emit("cinema_session_state", session);
 
-        const user = await User.findById(userId);
-        if (user && user.partnerId) {
-          emitToUser(user.partnerId.toString(), "cinema_started_alert", {
-            movieId,
-            movieTitle,
-          });
-        }
+        await tellPartner(userId, "cinema_started_alert", { movieId, movieTitle });
       } catch (err) {
         console.error("start_cinema error:", err);
       }
@@ -458,10 +463,7 @@ const announcePresence = async (userId: string): Promise<void> => {
 
     on("extension_url_change", async (payload: { url: string }) => {
       try {
-        const user = await User.findById(userId);
-        if (user && user.partnerId) {
-          emitToUser(user.partnerId.toString(), "extension_url_changed", { url: payload.url });
-        }
+        await tellPartner(userId, "extension_url_changed", { url: payload.url });
       } catch (err) {
         console.error("extension_url_change error:", err);
       }
@@ -470,15 +472,11 @@ const announcePresence = async (userId: string): Promise<void> => {
     on("extension_video_control", async (payload: { action: string; time: number; language?: string }) => {
       try {
         console.log("Server: Received extension_video_control:", payload, "from userId:", userId);
-        const user = await User.findById(userId);
-        if (user && user.partnerId) {
-          console.log("Server: Relaying extension_video_controlled to partnerId:", user.partnerId.toString());
-          emitToUser(user.partnerId.toString(), "extension_video_controlled", {
-            action: payload.action,
-            time: payload.time,
-            language: payload.language,
-          });
-        }
+        await tellPartner(userId, "extension_video_controlled", {
+          action: payload.action,
+          time: payload.time,
+          language: payload.language,
+        });
       } catch (err) {
         console.error("extension_video_control error:", err);
       }
@@ -521,15 +519,20 @@ const announcePresence = async (userId: string): Promise<void> => {
       const relationshipId = await myCoupleId();
       if (!relationshipId) return;
 
-      await socket.leave(`cinema:${relationshipId}`);
+      const room = `cinema:${relationshipId}`;
+      const wasIn = socket.rooms.has(room);
+      joinedId = "";
+      await socket.leave(room);
       updateCinemaRoomParticipants(relationshipId);
-      socket.to(`cinema:${relationshipId}`).emit("partner_left_cinema", { userId });
+      if (wasIn && !stillIn(room)) socket.to(room).emit("partner_left_cinema", { userId });
     });
 
     socket.on("disconnect", () => {
       if (joinedId) {
         updateCinemaRoomParticipants(joinedId);
-        socket.to(`cinema:${joinedId}`).emit("partner_left_cinema", { userId });
+        if (!stillIn(`cinema:${joinedId}`)) {
+          socket.to(`cinema:${joinedId}`).emit("partner_left_cinema", { userId });
+        }
       }
       if (!isOnline(userId)) {
         void announcePresence(userId);

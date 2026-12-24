@@ -238,3 +238,23 @@ test("someone without a partner is told nobody is online", async () => {
   await until(() => got(socket, "partner_presence").length === 1, "presence reply");
   assert.deepEqual(got(socket, "partner_presence"), [{ online: false }]);
 });
+
+test("leaving the cinema is announced once, when the last device leaves", async () => {
+  const { a: userA, b: userB, relationship } = await makeCouple("departure");
+  const a = await connect(userA._id);
+  const phone = await connect(userB._id);
+  const laptop = await connect(userB._id);
+  for (const socket of [a, phone, laptop]) await join(socket, relationship._id);
+  const left = () => got(a, "partner_left_cinema").length;
+  const leave = (socket: Client) => socket.emit("leave_cinema", { relationshipId: String(relationship._id) });
+
+  leave(phone);
+  await settle();
+  assert.equal(left(), 0);
+  leave(laptop);
+  await until(() => left() === 1, "departure");
+  phone.disconnect();
+  laptop.disconnect();
+  await settle();
+  assert.equal(left(), 1);
+});

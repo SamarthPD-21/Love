@@ -1,6 +1,6 @@
 /**
- * Admin: reset a user's password in place. Only `passwordHash` is changed —
- * the account, relationship, and all memories are untouched.
+ * Admin: reset a user's password in place. Only `passwordHash` changes (and
+ * outstanding reset codes and sessions are cancelled) — the account, relationship, and all memories are untouched.
  *
  * Usage (from server/):
  *   npx tsx scripts/reset-password.ts you@example.com
@@ -49,7 +49,15 @@ async function main() {
   }
 
   const passwordHash = await bcrypt.hash(newPassword, await bcrypt.genSalt(12));
-  await User.updateOne({ _id: user._id }, { $set: { passwordHash } });
+  // Any reset link or code issued earlier stops working with the old password.
+  await User.updateOne(
+    { _id: user._id },
+    {
+      $set: { passwordHash, resetCodeAttempts: 0 },
+      $inc: { tokenVersion: 1 },
+      $unset: { resetCodeHash: 1, resetCodeExpires: 1, resetLinkHash: 1, resetLinkExpires: 1 },
+    },
+  );
 
   console.log(`✅ Password reset for ${user.email} (${user.name ?? "unnamed"})`);
   if (!process.env.NEW_PASSWORD) console.log(`   New password: ${newPassword}`);

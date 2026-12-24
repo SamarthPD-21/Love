@@ -393,3 +393,76 @@ test("the command leaves the database untouched unless told to apply", async () 
   const bad = await cli("--unknown");
   assert.notEqual(bad.code, 0);
 });
+
+for (const [what, change] of [
+  ["renamed", { handle: "someone_else" }],
+  ["connected afresh", { since: new Date(NOW + 60_000) }],
+] as const) {
+  test(`a handle ${what} during the import gets none of the old solves`, async (t) => {
+    const p = await couple();
+    await PracticeHandle.create({ userId: p.a._id, platform: "leetcode", handle: "samu_lc", since: new Date(NOW) });
+    const prepare = PracticeSolve.createIndexes.bind(PracticeSolve);
+    t.mock.method(PracticeSolve, "createIndexes", async () => {
+      await prepare();
+      await PracticeHandle.updateOne({ userId: p.a._id, platform: "leetcode" }, { $set: change });
+    });
+    const result = await importInto(duoFile(), p);
+
+    assert.equal(result.ok, false);
+    assert.equal(result.mismatches.length, 1, result.out);
+    assert.match(result.mismatches[0], /samu leetcode: the handle changed/);
+    assert.equal(await PracticeSolve.countDocuments({ userId: p.a._id }), 0);
+    assert.equal(await PracticeSolve.countDocuments({ userId: p.b._id }), 1);
+    assert.deepEqual(result.counts.samu.solves, { found: 1, added: 0, present: 0, skipped: 1 });
+    // Its history start is not moved either.
+    const handle = (await PracticeHandle.findOne({ userId: p.a._id }).lean())!;
+    assert.equal(handle.since.getTime(), "since" in change ? change.since.getTime() : NOW);
+  });
+}
+
+test("records that now differ from the planner are reported and left alone", async () => {
+  const p = await couple();
+  const file = duoFile();
+  assert.equal((await importInto(file, p)).differs, 0);
+  await StudyTask.updateOne({ userId: p.a._id, legacyId: "duo:2" }, { $set: { title: "renamed here" } });
+  await StudyTask.updateOne({ userId: p.a._id, legacyId: "duo:3" }, { $set: { done: false, doneAt: null } });
+  await StudyTrack.updateOne({ userId: p.a._id }, { $set: { name: "Algorithms" } });
+  const again = await importInto(file, p);
+  assert.equal(again.ok, true, again.out);
+  assert.equal(again.differs, 3);
+  assert.match(again.out, /task duo:2, task duo:3: differs, Love's version kept|task duo:3, task duo:2: differs, Love's version kept/);
+  assert.match(again.out, /track duo:1: differs, Love's version kept/);
+  assert.doesNotMatch(again.out, /renamed here|Algorithms|pin first/);
+  assert.equal((await StudyTask.findOne({ userId: p.a._id, legacyId: "duo:2" }))!.title, "renamed here");
+});
+
+test("a solve's day follows the study zone, not the planner's", async () => {
+  const p = await couple();
+  const file = duoFile((db) => {
+    db.prepare("UPDATE judge_solves SET date='2000-01-01', solved_at=? WHERE user_id='samu'").run(
+      Date.parse("2026-03-10T18:45:00Z"),
+    );
+    db.prepare("UPDATE tasks SET date='2026-03-10' WHERE id=2").run();
+  });
+  assert.equal((await importInto(file, p)).ok, true);
+  assert.equal((await PracticeSolve.findOne({ userId: p.a._id }))!.date, "2026-03-11");
+  assert.equal((await StudyTask.findOne({ userId: p.a._id, legacyId: "duo:2" }))!.date, "2026-03-10");
+});
+
+test("a Node without SQLite is told so before anything else happens", async () => {
+  const out = await new Promise<{ code: number; text: string }>((done) => {
+    execFile(
+      process.execPath,
+      [
+        "--no-experimental-sqlite",
+        "--import", pathToFileURL(require.resolve("tsx")).href,
+        path.resolve(__dirname, "../scripts/import-duo.ts"),
+      ],
+      { cwd: root, env: { PATH: process.env.PATH } },
+      (error, stdout, stderr) => done({ code: error ? Number(error.code) : 0, text: stdout + stderr }),
+    );
+  });
+  assert.equal(out.code, 1);
+  assert.match(out.text, /^Import failed: .*Node 22\.13 or newer/);
+  assert.doesNotMatch(out.text, /\n\s+at /);
+});

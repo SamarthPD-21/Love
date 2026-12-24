@@ -75,7 +75,8 @@ async function couple() {
 const get = async (token: string) => (await call("GET", "/api/study/practice", token)).body.data;
 const put = (token: string, what: string, body: unknown) => call("PUT", `/api/study/practice/${what}`, token, body);
 const sync = (token: string) => call("POST", "/api/study/practice/sync", token);
-const connect = (token: string, platform: string, handle: string) => put(token, "handles", { platform, handle });
+const connect = (token: string, platform: string, handle: string, expected = "") =>
+  put(token, "handles", { platform, handle, expected });
 /** Reads once to start the background sync, waits for it, and reads again. */
 async function refreshed(token: string) {
   await get(token);
@@ -228,7 +229,7 @@ test("changing a handle clears that platform only, and a late fetch of the old o
   await refreshed(ta);
   assert.equal(await PracticeSolve.countDocuments({ userId: a._id, platform: "codeforces" }), 1);
 
-  await connect(ta, "codeforces", "new_cf");
+  await connect(ta, "codeforces", "new_cf", "old_cf");
   let data = await get(ta);
   await syncIdle();
   assert.equal(await PracticeSolve.countDocuments({ userId: a._id, platform: "codeforces" }), 0);
@@ -247,14 +248,14 @@ test("changing a handle clears that platform only, and a late fetch of the old o
   assert.equal(cf.handle, "third_cf");
   assert.equal(await PracticeSolve.countDocuments({ userId: a._id, platform: "codeforces" }), 0);
 
-  assert.equal((await connect(ta, "codeforces", "")).status, 200);
+  assert.equal((await connect(ta, "codeforces", "", "third_cf")).status, 200);
   assert.deepEqual((await get(ta)).me.handles.map((h: any) => h.platform), ["codechef"]);
 });
 
 test("bad handles, platforms and targets are refused before any request", async () => {
   const { ta } = await couple();
   for (const handle of ["a b", "../x", "a/b", "x?y=1", ".dot", "a".repeat(41), "a;b", 5])
-    assert.equal((await put(ta, "handles", { platform: "codechef", handle })).status, 400, String(handle));
+    assert.equal((await put(ta, "handles", { platform: "codechef", handle, expected: "" })).status, 400, String(handle));
   assert.equal((await connect(ta, "spoj", "ana")).status, 400);
   for (const target of [0, 21, 2.5, "3"]) assert.equal((await put(ta, "target", { target })).status, 400);
   assert.equal((await put(ta, "target", {})).status, 400);
@@ -316,4 +317,183 @@ test("writes and finished syncs tell both people", async () => {
   await syncIdle();
   await bothHeard();
   clients.forEach((client) => client.close());
+});
+
+const CHANGED = "This handle was changed somewhere else. Check it and try again.";
+
+test("a handle is only changed from the one the person saw", async () => {
+  const { a, ta } = await couple();
+  assert.equal((await put(ta, "handles", { platform: "codechef", handle: "ana" })).status, 400);
+  await connect(ta, "codeforces", "ana_cf");
+  await refreshed(ta);
+  for (const [handle, expected] of [["other", ""], ["", ""], ["other", "stale"], ["", "stale"]]) {
+    const res = await connect(ta, "codeforces", handle, expected);
+    if (handle === "" && expected === "") assert.equal(res.status, 409, "disconnect unseen");
+    else assert.equal(res.status, 409, `${handle}/${expected}`);
+    assert.equal(res.body.error, CHANGED);
+  }
+  assert.equal((await connect(ta, "codechef", "x", "gone")).status, 409);
+  assert.equal(await PracticeSolve.countDocuments({ userId: a._id }), 1);
+  assert.equal((await PracticeHandle.findOne({ userId: a._id }))!.handle, "ana_cf");
+
+  const results = await Promise.all([connect(ta, "codechef", "one"), connect(ta, "codechef", "two")]);
+  assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
+});
+
+test("a CodeChef write that stopped half way is not repeated on retry", async (t) => {
+  const { a, ta } = await couple();
+  clock += MINUTE;
+  await connect(ta, "codechef", "ana");
+  await refreshed(ta);
+  clock += 31 * MINUTE;
+  feed.total = 324;
+  t.mock.method(console, "error", () => {});
+  // The solves land, then the process fails before the handle is updated.
+  const real = PracticeHandle.updateOne.bind(PracticeHandle);
+  const failing = t.mock.method(PracticeHandle, "updateOne", ((filter: any, update: any) => {
+    if (update?.$set?.lastGoodAt) return Promise.reject(new Error("stopped"));
+    return real(filter, update);
+  }) as any);
+  await refreshed(ta);
+  failing.mock.restore();
+  assert.equal(await PracticeSolve.countDocuments({ userId: a._id }), 3);
+  clock += 31 * MINUTE;
+  await refreshed(ta);
+  assert.equal(await PracticeSolve.countDocuments({ userId: a._id }), 3);
+  const handle = (await PracticeHandle.findOne({ userId: a._id }))!;
+  assert.equal(handle.highWater, 324);
+  const keys = (await PracticeSolve.find({ userId: a._id }).lean()).map((s) => s.problemKey).sort();
+  assert.deepEqual(keys, [322, 323, 324].map((n) => `delta:${handle.since.getTime()}:${n}`));
+});
+
+test("an implausible CodeChef total is a failed refresh", async () => {
+  const { a, ta } = await couple();
+  clock += MINUTE;
+  feed.total = 100_001;
+  await connect(ta, "codechef", "ana");
+  let [handle] = (await refreshed(ta)).me.handles;
+  assert.deepEqual([handle.ok, handle.solved], [false, null]);
+
+  clock += 31 * MINUTE;
+  feed.total = 321;
+  await refreshed(ta);
+  for (const total of [822, 100_001]) {
+    clock += 31 * MINUTE;
+    feed.total = total;
+    [handle] = (await refreshed(ta)).me.handles;
+    assert.deepEqual([handle.ok, handle.solved], [false, 321]);
+    assert.equal(await PracticeSolve.countDocuments({ userId: a._id }), 0);
+  }
+  clock += 31 * MINUTE;
+  feed.total = 821;
+  [handle] = (await refreshed(ta)).me.handles;
+  assert.deepEqual([handle.ok, handle.solved], [true, 821]);
+  assert.equal(await PracticeSolve.countDocuments({ userId: a._id }), 500);
+});
+
+test("reconnecting does not skip the minute between attempts", async () => {
+  const { ta } = await couple();
+  clock += MINUTE;
+  await connect(ta, "codechef", "ana");
+  await refreshed(ta);
+  await connect(ta, "codechef", "", "ana");
+  await connect(ta, "codechef", "ana");
+  requests = [];
+  assert.equal((await refreshed(ta)).syncing, false);
+  assert.equal((await sync(ta)).status, 200);
+  await syncIdle();
+  assert.equal(userRequests().length, 0);
+  clock += MINUTE;
+  await refreshed(ta);
+  assert.equal(userRequests().length, 1);
+});
+
+test("a manual sync during another one is told to wait, and keeps its minute", async () => {
+  const { ta, tb } = await couple();
+  clock += MINUTE;
+  await connect(ta, "codechef", "ana");
+  await connect(tb, "codechef", "ben");
+  let release = () => {};
+  gate = new Promise<void>((done) => (release = done));
+  assert.equal((await sync(ta)).status, 200);
+  const busy = await sync(tb);
+  release();
+  await syncIdle();
+  assert.equal(busy.status, 409);
+  assert.equal(busy.body.error, "A sync is already running. Try again in a moment.");
+  assert.equal((await sync(tb)).status, 200);
+  await syncIdle();
+  assert.ok(requests.includes("https://www.codechef.com/users/ben"));
+});
+
+/** A Codeforces history of `count` accepted problems, newest first. */
+const history = (count: number) =>
+  Array.from({ length: count }, (_, i) => ({
+    contestId: 1 + i,
+    creationTimeSeconds: 1_600_000_000 - i,
+    verdict: "OK",
+    problem: { contestId: 1 + i, index: "A", name: `Problem ${i}` },
+  }));
+
+async function withHistory(count: number, failFrom: number | null, work: () => Promise<void>) {
+  const real = syncDeps.fetcher;
+  const all = history(count);
+  syncDeps.fetcher = async (url, init) => {
+    if (!url.includes("user.status")) return real(url, init);
+    requests.push(url);
+    const query = new URL(url).searchParams;
+    const from = Number(query.get("from"));
+    if (failFrom !== null && from >= failFrom) return new Response("down", { status: 503 });
+    return new Response(
+      JSON.stringify({ status: "OK", result: all.slice(from - 1, from - 1 + Number(query.get("count"))) }),
+    );
+  };
+  try {
+    await work();
+  } finally {
+    syncDeps.fetcher = real;
+  }
+}
+const pages = () =>
+  requests
+    .filter((url) => url.includes("user.status"))
+    .map((url) => url.slice(url.indexOf("from=")));
+
+test("Codeforces history is read in full once, then only the latest", async () => {
+  const { a, ta } = await couple();
+  clock += MINUTE;
+  // As an import leaves it: numbers read elsewhere, full history never read here.
+  await PracticeHandle.create({
+    userId: a._id, platform: "codeforces", handle: "ana_cf", since: new Date(clock), solved: 7, lastGoodAt: new Date(clock),
+  });
+  await withHistory(2300, 1001, async () => {
+    const [handle] = (await refreshed(ta)).me.handles;
+    assert.deepEqual([handle.ok, handle.solved], [false, 7]);
+    assert.equal(await PracticeSolve.countDocuments({ userId: a._id }), 0);
+  });
+  await withHistory(2300, null, async () => {
+    clock += 31 * MINUTE;
+    requests = [];
+    const data = await refreshed(ta);
+    assert.deepEqual(pages(), ["from=1&count=1000", "from=1001&count=1000", "from=2001&count=1000"]);
+    assert.equal(data.me.handles[0].solved, 2300);
+    // Solved before the handle was connected, so none of it counts towards a day.
+    assert.equal(data.me.todayCount, 0);
+    assert.ok(data.me.history.every((day: any) => day.count === 0));
+    clock += 31 * MINUTE;
+    requests = [];
+    assert.equal((await refreshed(ta)).me.handles[0].solved, 2300);
+    assert.deepEqual(pages(), ["from=1&count=200"]);
+  });
+});
+
+test("a very long Codeforces history stops at twenty pages", async () => {
+  const { a, ta } = await couple();
+  clock += MINUTE;
+  await connect(ta, "codeforces", "ana_cf");
+  await withHistory(20_500, null, async () => {
+    await refreshed(ta);
+    assert.equal(pages().length, 20);
+    assert.equal((await PracticeHandle.findOne({ userId: a._id }))!.fullHistory, true);
+  });
 });
