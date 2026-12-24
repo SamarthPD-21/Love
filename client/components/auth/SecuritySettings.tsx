@@ -11,7 +11,7 @@ import { format } from "date-fns";
 const inputClass =
   "w-full px-4 py-2.5 rounded-xl text-sm bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200";
 const primaryButtonClass =
-  "w-full py-2.5 rounded-xl font-semibold text-xs bg-primary hover:bg-primary-hover text-white disabled:opacity-60 transition-all cursor-pointer shadow-md hover:shadow-lg active:scale-[0.98]";
+  "w-full py-2.5 rounded-xl font-semibold text-xs bg-primary hover:bg-primary-hover text-primary-foreground disabled:opacity-60 transition-all cursor-pointer shadow-md hover:shadow-lg active:scale-[0.98]";
 const errorClass =
   "text-xs text-rose-500 font-semibold bg-rose-50 dark:bg-rose-950/20 py-1.5 px-3 rounded-lg border border-rose-100 dark:border-rose-900/30";
 

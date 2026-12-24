@@ -104,7 +104,8 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
               className="flex items-center gap-3 p-3 rounded-2xl bg-card/40 dark:bg-[#120B20]/40 backdrop-blur-md border border-border/50 hover:bg-card/80 dark:hover:bg-[#120B20]/80 hover:border-primary/20 transition-all duration-300 group cursor-pointer shadow-sm active:scale-[0.98]"
             >
               {/* Partner Avatar */}
-              <div className="relative w-12 h-12 rounded-xl overflow-hidden bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center shrink-0 border border-primary/10">
+              <div className="relative shrink-0">
+                <div className="w-12 h-12 rounded-xl overflow-hidden bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center border border-primary/10">
                 {partner.avatar ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -117,6 +118,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                     {partner.name.slice(0, 2)}
                   </span>
                 )}
+                </div>
                 {/* Presence indicator */}
                 <span
                   className={cn(

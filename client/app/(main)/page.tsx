@@ -53,18 +53,18 @@ export default function HomePage() {
 
   useEffect(() => {
     const todayStr = format(new Date(), "yyyy-MM-dd");
-    const isOpened = localStorage.getItem(`surprise-opened-${todayStr}`) === "true";
+    const isOpened = localStorage.getItem(`surprise-opened-${user?._id}-${todayStr}`) === "true";
     if (isOpened) {
       Promise.resolve().then(() => setRevealSurprise(true));
     }
-  }, []);
+  }, [user?._id]);
 
   const handleOpenSurprise = () => {
     playSound("chime");
     celebrate("big", "🎁");
     setRevealSurprise(true);
     const todayStr = format(new Date(), "yyyy-MM-dd");
-    localStorage.setItem(`surprise-opened-${todayStr}`, "true");
+    localStorage.setItem(`surprise-opened-${user?._id}-${todayStr}`, "true");
   };
 
   // 1. Dynamic Relationship Start Date (fetched from populated profile)
@@ -403,7 +403,7 @@ export default function HomePage() {
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={partner.avatar} alt={partner.name} className="w-full h-full object-cover" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center font-black text-secondary text-xs">
+                      <div className="w-full h-full flex items-center justify-center font-black text-secondary-foreground text-xs">
                         {partner.name.slice(0, 2).toUpperCase()}
                       </div>
                     )}

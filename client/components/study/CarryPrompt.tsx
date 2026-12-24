@@ -37,7 +37,7 @@ export function CarryPrompt({ tasks, today }: { tasks: Task[]; today: string }) 
     setMoving(true);
     for (const task of list) {
       // A failure is already reported by the mutation; carry on with the rest.
-      await update.mutateAsync({ id: task._id, patch: { date: today } }).catch(() => undefined);
+      await update.mutateAsync({ id: task._id, patch: { date: "today" } }).catch(() => undefined);
     }
     setMoving(false);
   }

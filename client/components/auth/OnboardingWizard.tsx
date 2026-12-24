@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Heart, Mail, Lock, Eye, EyeOff, User, KeyRound, Loader2, Copy, Check } from "lucide-react";
@@ -17,8 +17,11 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
   const { isAuthenticated, isLoading: authLoading } = useAuthStore();
   const { playSound } = useSoundEffects();
 
+  // Signing up signs in too, but this page stays to show the invite code.
+  const justSignedUp = useRef(false);
+
   useEffect(() => {
-    if (!authLoading && isAuthenticated) {
+    if (!authLoading && isAuthenticated && !justSignedUp.current) {
       router.replace("/");
     }
   }, [authLoading, isAuthenticated, router]);
@@ -104,9 +107,10 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
 
     try {
       const data = await registerCreator({ name, email, password });
-      setAuth(data.user, data.token);
+      justSignedUp.current = true;
       setGeneratedCode(data.inviteCode || "");
       navigateTo("code_display");
+      setAuth(data.user, data.token);
     } catch (err: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
       setError(err.response?.data?.error || err.message || "Registration failed");
     } finally {
@@ -183,7 +187,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
     }),
   };
 
-  if (authLoading || isAuthenticated) {
+  if (authLoading || (isAuthenticated && step !== "code_display")) {
     return (
       <div className="flex flex-col items-center justify-center p-8 gap-4 min-h-[300px]">
         <Loader2 className="w-8 h-8 text-primary animate-spin" />

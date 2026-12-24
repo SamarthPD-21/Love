@@ -18,6 +18,16 @@ if (typeof window !== "undefined" && process.env.NODE_ENV === "development") {
 
 function AuthInitializer({ children }: { children: React.ReactNode }) {
   const initialize = useAuthStore((s) => s.initialize);
+  const followStoredSession = useAuthStore((s) => s.followStoredSession);
+
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      // A null key means storage was cleared.
+      if (event.key === "home-token" || event.key === null) followStoredSession();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [followStoredSession]);
 
   useEffect(() => {
     initialize();

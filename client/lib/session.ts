@@ -1,0 +1,35 @@
+import { queryClient } from "@/lib/queryClient";
+import { disconnectSocket } from "@/lib/socket";
+import { useAudioPlayerStore } from "@/stores/useAudioPlayerStore";
+import { useCelebrationStore } from "@/stores/useCelebrationStore";
+import { useToastStore } from "@/stores/useToastStore";
+
+/** The id of the account a token was issued to. */
+export function accountOf(token: string | null): string | null {
+  if (!token) return null;
+  try {
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const id: unknown = JSON.parse(atob(payload)).userId;
+    return typeof id === "string" ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Drops everything this tab holds for the account that was signed in. */
+export function dropAccountState(): void {
+  disconnectSocket();
+  queryClient.clear();
+  const player = useAudioPlayerStore.getState();
+  player.stopSong();
+  player.setPlayerInstance(null);
+  useToastStore.setState({ toasts: [] });
+  useCelebrationStore.setState({ bursts: [] });
+}
+
+/** Signs this browser out. */
+export function endSession(): void {
+  localStorage.removeItem("home-token");
+  localStorage.removeItem("home-user");
+  dropAccountState();
+}

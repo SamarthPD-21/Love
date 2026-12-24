@@ -58,8 +58,9 @@ export function errorText(error: unknown, fallback = "Something went wrong. Try 
   return fallback;
 }
 
-// The server decides what day it is, so keep checking while a screen is open.
-const freshness = { staleTime: 30_000, refetchOnMount: "always", refetchOnWindowFocus: true } as const;
+// The server decides what day it is, so ask again every minute and on coming back to the page.
+const DAY_CHECK_MS = 60_000;
+const freshness = { staleTime: 30_000, refetchOnMount: "always", refetchOnWindowFocus: "always" } as const;
 
 export function useStudyToday(date?: string) {
   return useQuery({
@@ -69,7 +70,7 @@ export function useStudyToday(date?: string) {
       return res.data.data;
     },
     ...freshness,
-    refetchInterval: 5 * 60_000,
+    refetchInterval: DAY_CHECK_MS,
   });
 }
 
@@ -78,7 +79,7 @@ export function useStudyPractice() {
     queryKey: practiceKey,
     queryFn: async () => (await api.get<Envelope<StudyPractice>>("/study/practice")).data.data,
     ...freshness,
-    refetchInterval: (query) => (query.state.data?.syncing ? 5_000 : 5 * 60_000),
+    refetchInterval: (query) => (query.state.data?.syncing ? 5_000 : DAY_CHECK_MS),
   });
 }
 
@@ -168,7 +169,7 @@ export function useToggleDone() {
 export const useSaveHandle = () =>
   useStudyMutation(
     "practice",
-    (input: { platform: Platform; handle: string }) => api.put("/study/practice/handles", input),
+    (input: { platform: Platform; handle: string; expected: string }) => api.put("/study/practice/handles", input),
     "Couldn't save the handle.",
   );
 export const useSaveTarget = () =>
@@ -186,14 +187,9 @@ export const useContestPlan = () =>
 export const useSyncPractice = () =>
   useStudyMutation("practice", () => api.post("/study/practice/sync"), "Couldn't sync right now.");
 
-/** Open tasks: pinned first, then by priority, then oldest first. */
+/** Open tasks in the order the server sends: pinned as they were pinned, then by priority. */
 export function openTasks(tasks: Task[]): Task[] {
-  return tasks
-    .filter((t) => !t.done)
-    .sort(
-      (a, b) =>
-        Number(b.pinned) - Number(a.pinned) || a.priority - b.priority || a.createdAt.localeCompare(b.createdAt),
-    );
+  return tasks.filter((t) => !t.done);
 }
 
 export function doneTasks(tasks: Task[]): Task[] {

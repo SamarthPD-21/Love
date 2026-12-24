@@ -20,13 +20,6 @@ const RETRY_MS = 5000;
 
 let socket: Socket | null = null;
 
-// Another tab changed the password: carry on with the token it stored.
-if (typeof window !== "undefined") {
-  window.addEventListener("storage", (event) => {
-    if (event.key === "home-token" && event.newValue) refreshSocketToken(event.newValue);
-  });
-}
-
 /**
  * Get (or lazily create) the singleton socket. Authenticated with the JWT
  * from localStorage — the same token used by the REST client.

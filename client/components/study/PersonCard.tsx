@@ -25,6 +25,7 @@ function HandleRow({ item }: { item: PracticeHandle }) {
         <p className="text-[13px] leading-5 text-foreground">
           <span className="font-semibold">Couldn&apos;t update.</span> {item.error?.replace(/\.?$/, ".")}
           {numbers ? " Showing the last good numbers." : ""} {updated}
+          {!numbers && !item.lastGoodAt ? " The handle may be misspelt." : ""}
         </p>
       ) : null}
     </li>

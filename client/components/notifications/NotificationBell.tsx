@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Bell } from "lucide-react";
+import { Bell, X } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { cn } from "@/lib/utils";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
@@ -11,6 +11,7 @@ import {
   useNotifications,
   useMarkAllRead,
   useMarkOneRead,
+  useDismissNotification,
 } from "@/hooks/useNotifications";
 import { useCelebration } from "@/stores/useCelebrationStore";
 import { FloatingReaction } from "@/components/animations/FloatingReaction";
@@ -88,6 +89,10 @@ export function NotificationPanel({ open, onClose, variant = "mobile-header", tr
   const { data: count = 0 } = useUnreadCount();
   const { data: notifications = [], refetch } = useNotifications(30);
   const markAllRead = useMarkAllRead();
+  const dismiss = useDismissNotification();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  // The row being dismissed, so focus can move to its neighbour once it has gone.
+  const dismissedRef = useRef<{ key: string; index: number } | null>(null);
 
   // Filter: keep all unread, but only the top 10 read notifications for extreme performance
   const unreadNotifs = notifications.filter((n) => !n.isRead);
@@ -160,6 +165,24 @@ export function NotificationPanel({ open, onClose, variant = "mobile-header", tr
 
   const displayedNotifications = clusterNotifications(displayedRawNotifs);
 
+  const handleDismiss = (key: string, index: number) => {
+    dismissedRef.current = { key, index };
+    // A grouped row stands for several notifications.
+    key.split(",").forEach((id) => dismiss.mutate(id));
+    playSound("tap");
+  };
+
+  useEffect(() => {
+    const gone = dismissedRef.current;
+    if (!gone || displayedNotifications.some((n) => n._id === gone.key)) return;
+    dismissedRef.current = null;
+    const rows = Array.from(panelRef.current?.querySelectorAll<HTMLElement>("[data-notification]") ?? []).filter(
+      (row) => row.dataset.notification !== gone.key
+    );
+    const next = rows[Math.min(gone.index, rows.length - 1)]?.querySelector("button");
+    (next ?? headingRef.current)?.focus();
+  });
+
   // Refetch when opened
   useEffect(() => {
     if (open) refetch();
@@ -206,7 +229,9 @@ export function NotificationPanel({ open, onClose, variant = "mobile-header", tr
           <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/30 rounded-t-2xl">
             <div className="flex items-center gap-2">
               <span className="text-base">🔔</span>
-              <h3 className="text-sm font-extrabold text-foreground">Notifications</h3>
+              <h3 ref={headingRef} tabIndex={-1} className="text-sm font-extrabold text-foreground">
+                Notifications
+              </h3>
               {count > 0 && (
                 <span className="text-[10px] font-black text-primary bg-primary/10 px-1.5 py-0.5 rounded-full">
                   {count} new
@@ -249,6 +274,7 @@ export function NotificationPanel({ open, onClose, variant = "mobile-header", tr
                     index={i}
                     href={getNotificationHref(notif)}
                     onClose={onClose}
+                    onDismiss={() => handleDismiss(notif._id, i)}
                   />
                 ))}
               </AnimatePresence>
@@ -430,11 +456,13 @@ function NotificationItem({
   index,
   href,
   onClose,
+  onDismiss,
 }: {
   notif: AppNotification;
   index: number;
   href: string;
   onClose: () => void;
+  onDismiss: () => void;
 }) {
   const markOneRead = useMarkOneRead();
 
@@ -446,6 +474,13 @@ function NotificationItem({
   });
 
   return (
+    <div
+      data-notification={notif._id}
+      className={cn(
+        "flex items-center border-b border-border/30 last:border-b-0",
+        !notif.isRead && "bg-primary/[0.03]"
+      )}
+    >
     <motion.a
       href={href}
       onClick={() => {
@@ -456,9 +491,8 @@ function NotificationItem({
       animate={{ opacity: 1, x: 0 }}
       transition={{ delay: index * 0.03, type: "spring", stiffness: 300, damping: 25 }}
       className={cn(
-        "flex items-start gap-3 px-4 py-3 border-b border-border/30 last:border-b-0",
-        "hover:bg-muted/40 transition-colors cursor-pointer group",
-        !notif.isRead && "bg-primary/[0.03]"
+        "flex flex-1 min-w-0 items-start gap-3 pl-4 pr-2 py-3",
+        "hover:bg-muted/40 transition-colors cursor-pointer group"
       )}
     >
       {/* Actor avatar */}
@@ -491,5 +525,15 @@ function NotificationItem({
         <div className="mt-2 w-2 h-2 rounded-full bg-primary shrink-0 shadow-sm animate-pulse-soft" />
       )}
     </motion.a>
+    <button
+      type="button"
+      onClick={onDismiss}
+      aria-label={`Dismiss notification: ${notif.title}`}
+      title="Dismiss"
+      className="mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+    >
+      <X aria-hidden="true" className="h-4 w-4" />
+    </button>
+    </div>
   );
 }

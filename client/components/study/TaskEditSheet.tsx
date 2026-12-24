@@ -39,11 +39,13 @@ export function TaskEditSheet({
   const failure = update.error ?? remove.error;
   // A finished task can't be moved to a later day.
   const tooLate = task.done && date > today && date !== task.date;
+  // Earlier days are not shown anywhere, so a task can only keep one, not move to one.
+  const tooEarly = date < today && date !== task.date;
 
   function save(e: React.FormEvent) {
     e.preventDefault();
     const name = title.trim();
-    if (!name || busy || tooLate) return;
+    if (!name || !date || busy || tooLate || tooEarly) return;
     const estMinutes = Math.min(1440, Math.max(1, Math.round(Number(minutes)) || task.estMinutes));
     const nextTrack = trackId || null;
     // Only changed fields are sent, so edits made elsewhere are not overwritten.
@@ -61,7 +63,8 @@ export function TaskEditSheet({
 
   return (
     <Sheet title="Edit task" onClose={onClose} fallbackFocusId={fallbackFocusId}>
-      <form onSubmit={save} className="space-y-3">
+      {/* The browser's own check would refuse an unchanged earlier date, which is below min. */}
+      <form onSubmit={save} noValidate className="space-y-3">
         <div>
           <label className={label} htmlFor="edit-title">Title</label>
           <input id="edit-title" type="text" className={field} value={title} maxLength={200} required
@@ -71,7 +74,7 @@ export function TaskEditSheet({
           <div>
             <label className={label} htmlFor="edit-date">Date</label>
             <input id="edit-date" type="date" className={field} value={date} required
-              max={task.done ? today : undefined} onChange={(e) => setDate(e.target.value)} />
+              min={today} max={task.done ? today : undefined} onChange={(e) => setDate(e.target.value)} />
           </div>
           <div>
             <label className={label} htmlFor="edit-minutes">Minutes</label>
@@ -109,6 +112,9 @@ export function TaskEditSheet({
             A finished task can&apos;t move to a later day. Mark it as not done first.
           </p>
         ) : null}
+        {tooEarly ? (
+          <p role="alert" className="text-[14px] text-destructive">Pick today or a later day.</p>
+        ) : null}
         {failure ? <p role="alert" className="text-[14px] text-destructive">{errorText(failure)}</p> : null}
         <div className="flex flex-wrap items-center justify-between gap-3">
           {confirming ? (
@@ -127,7 +133,7 @@ export function TaskEditSheet({
               Delete
             </button>
           )}
-          <button type="submit" className={`${primaryButton} ml-auto`} disabled={busy || tooLate || !title.trim()}>
+          <button type="submit" className={`${primaryButton} ml-auto`} disabled={busy || !date || tooLate || tooEarly || !title.trim()}>
             {update.isPending ? "Saving…" : "Save"}
           </button>
         </div>

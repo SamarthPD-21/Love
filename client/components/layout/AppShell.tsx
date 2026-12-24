@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, useReducedMotion } from "framer-motion";
@@ -18,6 +18,8 @@ import { useLiveNotifications } from "@/hooks/useNotifications";
 import { usePartnerPresence } from "@/hooks/usePartnerPresence";
 import { cn } from "@/lib/utils";
 import api from "@/lib/api";
+import { startHugSync } from "@/lib/hugs";
+import { useAuthStore } from "@/stores/useAuthStore";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import PersistentPlayer from "@/components/music/PersistentPlayer";
 import { Heart } from "lucide-react";
@@ -37,6 +39,10 @@ export function AppShell({ children }: AppShellProps) {
 
   // Live notification listener (socket.io) + unread polling
   useLiveNotifications();
+
+  // Hugs still waiting from earlier go out from whichever page is open.
+  const userId = useAuthStore((s) => s.user?._id);
+  useEffect(() => (userId ? startHugSync(userId) : undefined), [userId]);
 
   const { data: profile } = useQuery({
     queryKey: ["user-me"],
@@ -107,7 +113,8 @@ export function AppShell({ children }: AppShellProps) {
               onClick={() => playSound("tap")}
               className="flex lg:hidden items-center gap-2.5 group cursor-pointer hover:opacity-85 active:scale-95 transition-all"
             >
-              <div className="relative w-9 h-9 rounded-xl overflow-hidden bg-primary/15 flex items-center justify-center border border-primary/10">
+              <div className="relative shrink-0">
+                <div className="w-9 h-9 rounded-xl overflow-hidden bg-primary/15 flex items-center justify-center border border-primary/10">
                 {partner.avatar ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -120,6 +127,7 @@ export function AppShell({ children }: AppShellProps) {
                     {partner.name.slice(0, 2)}
                   </span>
                 )}
+                </div>
                 <span
                   className={cn(
                     "absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-zinc-950",

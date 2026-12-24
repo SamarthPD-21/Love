@@ -1,4 +1,5 @@
 import axios from "axios";
+import { endSession } from "@/lib/session";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
@@ -30,8 +31,7 @@ api.interceptors.response.use(
       const token = localStorage.getItem("home-token");
       const sent = error.config?.headers?.Authorization;
       if (token && sent && sent !== `Bearer ${token}`) return Promise.reject(error);
-      localStorage.removeItem("home-token");
-      localStorage.removeItem("home-user");
+      endSession();
       window.location.href = "/login";
     }
     return Promise.reject(error);

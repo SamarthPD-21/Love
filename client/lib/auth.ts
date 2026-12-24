@@ -1,22 +1,15 @@
 import api from "./api";
-import { disconnectSocket, refreshSocketToken } from "./socket";
+import { endSession } from "./session";
+import { refreshSocketToken } from "./socket";
 import type { AuthResponse, LoginPayload, RegisterPayload, User } from "@/types";
 
 export async function login(payload: LoginPayload): Promise<AuthResponse> {
   const { data } = await api.post<AuthResponse>("/auth/login", payload);
-  if (typeof window !== "undefined") {
-    localStorage.setItem("home-token", data.token);
-    localStorage.setItem("home-user", JSON.stringify(data.user));
-  }
   return data;
 }
 
 export async function register(payload: RegisterPayload): Promise<AuthResponse> {
   const { data } = await api.post<AuthResponse>("/auth/register", payload);
-  if (typeof window !== "undefined") {
-    localStorage.setItem("home-token", data.token);
-    localStorage.setItem("home-user", JSON.stringify(data.user));
-  }
   return data;
 }
 
@@ -27,10 +20,6 @@ export async function generateInvite(): Promise<{ inviteCode: string }> {
 
 export async function registerCreator(payload: Omit<RegisterPayload, "inviteCode">): Promise<AuthResponse & { inviteCode: string }> {
   const { data } = await api.post<AuthResponse & { inviteCode: string }>("/auth/invite", payload);
-  if (typeof window !== "undefined") {
-    localStorage.setItem("home-token", data.token);
-    localStorage.setItem("home-user", JSON.stringify(data.user));
-  }
   return data;
 }
 
@@ -57,9 +46,7 @@ export function getStoredToken(): string | null {
 
 export function logout(): void {
   if (typeof window !== "undefined") {
-    localStorage.removeItem("home-token");
-    localStorage.removeItem("home-user");
-    disconnectSocket();
+    endSession();
     window.location.href = "/login";
   }
 }
@@ -84,10 +71,6 @@ export async function createPartnerResetCode(): Promise<{ code: string; partnerE
 
 export async function resetPassword(payload: { email: string; code: string; newPassword: string }): Promise<AuthResponse> {
   const { data } = await api.post<AuthResponse>("/auth/reset-password", payload);
-  if (typeof window !== "undefined") {
-    localStorage.setItem("home-token", data.token);
-    localStorage.setItem("home-user", JSON.stringify(data.user));
-  }
   return data;
 }
 

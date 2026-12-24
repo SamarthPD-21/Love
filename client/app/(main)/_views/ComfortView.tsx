@@ -1,13 +1,16 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { HandHeart, Heart, Sparkles, Smile, Loader2 } from "lucide-react";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { useCelebration } from "@/stores/useCelebrationStore";
-import { useToastStore } from "@/stores/useToastStore";
+import { useAuthStore } from "@/stores/useAuthStore";
+import { addHug, onHugChange, pendingHugs, type HugTotals } from "@/lib/hugs";
+import { onNotification } from "@/lib/socket";
+import type { AppNotification } from "@/types";
 
 const COMFORT_QUOTES = [
   "No matter how far we are, we are under the same sky and sharing the same moon. 🌙",
@@ -20,159 +23,68 @@ const COMFORT_QUOTES = [
   "I wish I was there to hug you, but for now, press the button below and feel my love!",
 ];
 
-const MAX_HUGS_PER_REQUEST = 50;
-const INITIAL_RETRY_DELAY_MS = 2000;
-const MAX_RETRY_DELAY_MS = 30000;
-const FLUSH_DELAY_MS = 1000;
-
 export default function ComfortPage() {
-  const [myHugs, setMyHugs] = useState(0);
-  const [partnerHugs, setPartnerHugs] = useState(0);
+  const userId = useAuthStore((s) => s.user?._id);
+  const [sent, setSent] = useState({ myHugs: 0, partnerHugs: 0 });
+  const [pending, setPending] = useState(() => (userId ? pendingHugs(userId) : 0));
   const [loading, setLoading] = useState(true);
   const [quoteIdx, setQuoteIdx] = useState(0);
   const [showHeartBurst, setShowHeartBurst] = useState(false);
   const { playSound } = useSoundEffects();
   const celebrate = useCelebration();
-  const showToast = useToastStore((s) => s.showToast);
-
-  // Batched hug sending: keep pending taps across in-flight requests and retries.
-  const pendingHugsRef = useRef(0);
-  const flushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const inFlightHugsRef = useRef(0);
-  const retryDelayRef = useRef(INITIAL_RETRY_DELAY_MS);
-  const hasShownFailureToastRef = useRef(false);
-  const isMountedRef = useRef(true);
-
-  const clearFlushTimer = useCallback(() => {
-    if (flushTimerRef.current) {
-      clearTimeout(flushTimerRef.current);
-      flushTimerRef.current = null;
-    }
-  }, []);
-
-  const clearRetryTimer = useCallback(() => {
-    if (retryTimerRef.current) {
-      clearTimeout(retryTimerRef.current);
-      retryTimerRef.current = null;
-    }
-  }, []);
-
-  const flushHugsRef = useRef<() => Promise<void>>(async () => {});
-
-  const flushHugs = useCallback(async (): Promise<void> => {
-    if (!isMountedRef.current || inFlightHugsRef.current > 0) return;
-
-    const count = Math.min(pendingHugsRef.current, MAX_HUGS_PER_REQUEST);
-    if (count === 0) return;
-
-    pendingHugsRef.current -= count;
-    inFlightHugsRef.current = count;
-
-    try {
-      const res = await api.post("/users/hugs", { count });
-      if (!isMountedRef.current) return;
-
-      if (res.data.success) {
-        // Server count is authoritative for persisted hugs; keep local pending taps visible.
-        setMyHugs(res.data.myHugs + pendingHugsRef.current);
-        setPartnerHugs(res.data.partnerHugs);
-        retryDelayRef.current = INITIAL_RETRY_DELAY_MS;
-        hasShownFailureToastRef.current = false;
-      } else {
-        throw new Error("Hug request did not succeed");
-      }
-    } catch {
-      if (!isMountedRef.current) return;
-
-      pendingHugsRef.current += count;
-
-      if (!hasShownFailureToastRef.current) {
-        hasShownFailureToastRef.current = true;
-        showToast("Hugs will try again shortly.", "info");
-      }
-
-      const delay = retryDelayRef.current;
-      retryDelayRef.current = Math.min(retryDelayRef.current * 2, MAX_RETRY_DELAY_MS);
-      clearRetryTimer();
-      retryTimerRef.current = setTimeout(() => {
-        retryTimerRef.current = null;
-        void flushHugsRef.current();
-      }, delay);
-      return;
-    } finally {
-      inFlightHugsRef.current = 0;
-    }
-
-    if (pendingHugsRef.current > 0 && isMountedRef.current) {
-      if (!flushTimerRef.current && !retryTimerRef.current) {
-        flushTimerRef.current = setTimeout(() => {
-          flushTimerRef.current = null;
-          void flushHugsRef.current();
-        }, FLUSH_DELAY_MS);
-      }
-    }
-  }, [clearRetryTimer, showToast]);
+  const myHugs = sent.myHugs + pending;
+  const partnerHugs = sent.partnerHugs;
 
   useEffect(() => {
-    flushHugsRef.current = flushHugs;
-  }, [flushHugs]);
+    if (!userId) return;
+    let active = true;
 
-  useEffect(() => {
-    isMountedRef.current = true;
-    return () => {
-      isMountedRef.current = false;
-      clearFlushTimer();
-      clearRetryTimer();
-      // One last send for hugs still waiting, so leaving the page doesn't drop them. No retries.
-      while (pendingHugsRef.current > 0) {
-        const count = Math.min(pendingHugsRef.current, MAX_HUGS_PER_REQUEST);
-        pendingHugsRef.current -= count;
-        api.post("/users/hugs", { count }).catch(() => {});
+    // An answer can be older than what is on screen, and counts only go up.
+    const show = (totals: HugTotals) => {
+      setSent((prev) => ({
+        myHugs: Math.max(prev.myHugs, totals.myHugs),
+        partnerHugs: Math.max(prev.partnerHugs, totals.partnerHugs),
+      }));
+      setPending(pendingHugs(userId));
+    };
+
+    const fetchHugs = async () => {
+      try {
+        const res = await api.get("/users/hugs");
+        if (res.data.success && active) show(res.data);
+      } catch (e) {
+        console.error("Failed to load hugs count:", e);
+      } finally {
+        if (active) setLoading(false);
       }
     };
-  }, [clearFlushTimer, clearRetryTimer]);
 
-  const fetchHugs = async () => {
-    try {
-      const res = await api.get("/users/hugs");
-      if (res.data.success && isMountedRef.current) {
-        // This answer can be older than what is on screen, and counts only go up.
-        const known = res.data.myHugs + pendingHugsRef.current + inFlightHugsRef.current;
-        setMyHugs((prev) => Math.max(prev, known));
-        setPartnerHugs(res.data.partnerHugs);
-      }
-    } catch (e) {
-      console.error("Failed to load hugs count:", e);
-    } finally {
-      if (isMountedRef.current) {
-        setLoading(false);
-      }
-    }
-  };
-
-  useEffect(() => {
+    const stopHugs = onHugChange(({ totals, sentElsewhere }) => {
+      if (totals) show(totals);
+      else if (sentElsewhere) void fetchHugs();
+      else setPending(pendingHugs(userId));
+    });
+    const stopNotifications = onNotification((payload) => {
+      if ((payload as AppNotification).type === "hug_sent") void fetchHugs();
+    });
     void fetchHugs();
-  }, []);
+
+    return () => {
+      active = false;
+      stopHugs();
+      stopNotifications();
+    };
+  }, [userId]);
 
   const handleHugClick = () => {
     playSound("heartbeat");
     setShowHeartBurst(true);
     setTimeout(() => setShowHeartBurst(false), 800);
 
-    pendingHugsRef.current += 1;
-    setMyHugs((prev) => prev + 1);
+    addHug();
 
     // Fire confetti on every tap
     celebrate("small", "🫂");
-
-    clearFlushTimer();
-    if (inFlightHugsRef.current === 0 && !retryTimerRef.current) {
-      flushTimerRef.current = setTimeout(() => {
-        flushTimerRef.current = null;
-        void flushHugsRef.current();
-      }, FLUSH_DELAY_MS);
-    }
   };
 
   const handleNextQuote = () => {
@@ -249,7 +161,7 @@ export default function ComfortPage() {
                   <p className="text-2xl font-black text-foreground mt-1">{myHugs}</p>
                 </div>
                 <div className="p-3 bg-secondary/5 dark:bg-secondary/10 rounded-2xl border border-secondary/15">
-                  <p className="text-[10px] font-bold text-secondary uppercase tracking-wider">Partner Hugs Sent</p>
+                  <p className="text-[10px] font-bold text-secondary-foreground uppercase tracking-wider">Partner Hugs Sent</p>
                   <p className="text-2xl font-black text-foreground mt-1">{partnerHugs}</p>
                 </div>
               </div>

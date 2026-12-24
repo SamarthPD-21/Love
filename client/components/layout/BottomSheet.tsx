@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, ReactNode } from "react";
+import { useEffect, useRef, useState, ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
@@ -40,6 +40,17 @@ export function BottomSheet({ open, onClose }: BottomSheetProps) {
     return () => { document.body.style.overflow = ""; };
   }, [open]);
 
+  // Focus moves into the menu when it opens and back to what opened it when it closes.
+  const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const opener = document.activeElement;
+    panelRef.current?.querySelector("button")?.focus({ preventScroll: true });
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, [open]);
+
   // Dismiss on Escape
   useEffect(() => {
     if (!open) return;
@@ -77,6 +88,8 @@ export function BottomSheet({ open, onClose }: BottomSheetProps) {
 
   return (
     <div
+      // Keeps the closed menu out of the tab order.
+      inert={!open}
       className={cn(
         "fixed inset-0 z-[60] lg:hidden transition-all duration-300 ease-in-out",
         open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
@@ -93,6 +106,9 @@ export function BottomSheet({ open, onClose }: BottomSheetProps) {
 
       {/* Panel */}
       <div
+        ref={panelRef}
+        role="dialog"
+        aria-label="More"
         className={cn(
           "absolute bottom-0 left-0 right-0 z-10",
           "bg-card/95 backdrop-blur-xl border-t border-border/60 rounded-t-3xl shadow-2xl",

@@ -29,7 +29,7 @@ export function StudyRoom() {
             scroll={false}
             aria-current={tab === t.id ? "page" : undefined}
             className={`flex min-h-[44px] items-center rounded-full border px-5 text-[15px] font-semibold motion-reduce:transition-none! motion-reduce:active:transform-none! ${
-              tab === t.id ? "border-border bg-card text-foreground" : "border-transparent text-muted-foreground"
+              tab === t.id ? "border-border bg-card text-foreground" : "border-transparent text-foreground/75"
             }`}
           >
             {t.label}

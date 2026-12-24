@@ -1,17 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { errorText, useSaveHandle, useSaveTarget, type Platform, type PracticePerson } from "@/lib/study";
+import { useQueryClient } from "@tanstack/react-query";
+import { errorText, useSaveHandle, useSaveTarget, type Platform, type PracticePerson, type StudyPractice } from "@/lib/study";
 import { Sheet } from "./Sheet";
 import { field, label, meta, platformName, primaryButton } from "./styles";
 
 const PLATFORMS: Platform[] = ["leetcode", "codeforces", "codechef"];
 
+function handlesOf(me: PracticePerson): Record<Platform, string> {
+  const of = (p: Platform) => me.handles.find((h) => h.platform === p)?.handle ?? "";
+  return { leetcode: of("leetcode"), codeforces: of("codeforces"), codechef: of("codechef") };
+}
+
 export function PracticeSettingsSheet({ me, onClose }: { me: PracticePerson; onClose: () => void }) {
-  const [initial] = useState(() => {
-    const of = (p: Platform) => me.handles.find((h) => h.platform === p)?.handle ?? "";
-    return { leetcode: of("leetcode"), codeforces: of("codeforces"), codechef: of("codechef") };
-  });
+  // The handles the form is working from; a save is refused if they have changed since.
+  const [initial, setInitial] = useState(() => handlesOf(me));
+  const client = useQueryClient();
   const [handles, setHandles] = useState<Record<Platform, string>>(initial);
   const [target, setTarget] = useState(String(me.target));
   const [busy, setBusy] = useState(false);
@@ -26,22 +31,39 @@ export function PracticeSettingsSheet({ me, onClose }: { me: PracticePerson; onC
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
+    saveHandle.reset();
+    saveTarget.reset();
     // Changing or removing a handle throws away its history, so ask first.
     if (replaced.length > 0 && !confirming) {
       setConfirming(true);
       return;
     }
-    saveHandle.reset();
-    saveTarget.reset();
     setBusy(true);
+    let saving: Platform | null = null;
     try {
       for (const platform of changed) {
-        await saveHandle.mutateAsync({ platform, handle: handles[platform].trim() });
+        saving = platform;
+        await saveHandle.mutateAsync({ platform, handle: handles[platform].trim(), expected: initial[platform] });
       }
+      saving = null;
       if (Number(target) !== me.target) await saveTarget.mutateAsync(Number(target));
       onClose();
     } catch {
-      // The error is shown below and the sheet stays open with what was typed.
+      // The error is shown below and the sheet stays open. The handles have been fetched
+      // again, so show the current ones where nothing else was typed or the save failed.
+      const latest = client.getQueryData<StudyPractice>(["study", "practice"]);
+      if (latest) {
+        const current = handlesOf(latest.me);
+        setHandles((typed) => {
+          const next = { ...typed };
+          for (const p of PLATFORMS) {
+            if (p === saving || typed[p].trim() === initial[p]) next[p] = current[p];
+          }
+          return next;
+        });
+        setInitial(current);
+      }
+      setConfirming(false);
       setBusy(false);
     }
   }
