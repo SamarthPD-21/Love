@@ -722,6 +722,7 @@ test("an apply that would drop records for Love's limits writes nothing", async 
   const dry = await importInto(file, p, false);
   assert.equal(dry.ok, false, dry.out);
   assert.match(dry.out, /Applying this copy would be refused/);
+  assert.doesNotMatch(dry.out, /Add --apply/);
   assert.match(dry.out, /focus duo:focus:1: .*minutes/);
   assert.match(dry.out, /task duo:4: .*real day/);
   const result = await importInto(file, p);

@@ -306,7 +306,11 @@ router.put("/:id", async (req: any, res: Response) => {
 
     const letter = await Letter.findOneAndUpdate(
       { _id: stored._id, relationshipId: user.relationshipId, userId: user._id },
-      { $set: { ...next, ...(reseal && { isUnlocked: false }) } },
+      {
+        $set: { ...next, ...(reseal && { isUnlocked: false }) },
+        // An emptied date is left out of $set, which would keep the old one for a later switch back to it.
+        ...("unlockDate" in next && !next.unlockDate && { $unset: { unlockDate: 1 } }),
+      },
       { new: true }
     );
 

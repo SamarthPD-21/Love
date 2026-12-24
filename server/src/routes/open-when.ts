@@ -197,18 +197,26 @@ router.put("/:id", async (req: any, res: Response) => {
       return;
     }
 
-    const letter = await OpenWhenLetter.findOneAndUpdate(
+    const before = await OpenWhenLetter.findOneAndUpdate(
       { _id: req.params.id, relationshipId: user.relationshipId },
-      { $set: validation.data },
-      { new: true }
+      { $set: validation.data }
     );
+    const letter = before && (await OpenWhenLetter.findById(before._id));
 
-    if (!letter) {
+    if (!before || !letter) {
       res.status(404).json({ error: "Letter not found" });
       return;
     }
 
-    await invalidateOpenWhenCache(user.relationshipId.toString(), req.params.id);
+    try {
+      // Either partner may replace the recording: the new one belongs to whoever did.
+      const { voiceNote, voiceDuration } = validation.data;
+      if (voiceNote && voiceNote !== before.voiceNote) {
+        await keepRecording({ ...letter.toObject(), voiceNote }, "openWhenLetterId", user._id, voiceDuration);
+      }
+    } finally {
+      await invalidateOpenWhenCache(user.relationshipId.toString(), req.params.id);
+    }
 
     res.json({ success: true, data: letter });
   } catch (error: any) {

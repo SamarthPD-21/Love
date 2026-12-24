@@ -182,7 +182,7 @@ async function planAndApply({ dbPath, samu, sansu, apply, log = console.log }: O
   const unfit = plan.items.filter((item) => item.unfit);
   const refused = unfit.length + plan.blockers.length > 0;
   const writing = apply && !refused;
-  let counts = report(plan, source, writing, log, apply && refused);
+  let counts = report(plan, source, writing, log, refused);
   let mismatches: string[] = [];
   if (refused) {
     log("");

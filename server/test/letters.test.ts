@@ -257,10 +257,40 @@ test("removing an open-when letter keeps the recording it carries now", async (t
   const made = await call("POST", "/api/open-when", ana, { category: "Comfort", title: "rain", content: "c", voiceNote: A });
   const path = `/api/open-when/${made.body.data._id}`;
   assert.equal((await call("PUT", path, ana, { voiceNote: B })).status, 200);
+  // As left by an edit from before replacing one kept a note of it.
+  await VoiceNote.deleteOne({ openWhenLetterId: made.body.data._id, audioUrl: B });
   const create = t.mock.method(VoiceNote, "create", (() => Promise.reject(new Error("stopped"))) as any);
   assert.equal((await call("DELETE", path, ana)).status, 500);
   create.mock.restore();
   assert.equal((await call("GET", path, ana)).status, 200);
   assert.equal((await call("DELETE", path, ana)).status, 200);
   assert.deepEqual((await recordings(ben)).sort(), [B, A].sort());
+});
+
+test("emptying a letter's date removes it, and leaving it out does not", async () => {
+  const p = await sealed("emptied", { unlockDate: "2000-01-01" });
+  const path = `/api/letters/${p.id}`;
+  assert.equal((await call("PUT", path, p.ana, { unlockType: "manual" })).status, 200);
+  assert.ok((await Letter.findById(p.id))!.unlockDate);
+  assert.equal((await call("PUT", path, p.ana, { unlockDate: null })).status, 200);
+  assert.equal((await Letter.findById(p.id))!.unlockDate ?? null, null);
+  // Without this the old date, long past, would open it at once.
+  assert.equal((await call("PUT", path, p.ana, { unlockType: "date" })).status, 400);
+});
+
+test("a recording replaced in an open-when letter belongs to whoever replaced it", async () => {
+  const { a, b } = await makeCouple("openwhen-by");
+  const [ana, ben] = [tokenFor(a._id), tokenFor(b._id)];
+  const made = await call("POST", "/api/open-when", ana, { category: "Comfort", title: "rain", content: "c", voiceNote: A });
+  const path = `/api/open-when/${made.body.data._id}`;
+  const replaced = await call("PUT", path, ben, { voiceNote: B, voiceDuration: 7 });
+  assert.equal(replaced.body.data.voiceNote, B);
+  assert.equal((await call("PUT", path, ana, { voiceNote: B, title: "storm" })).status, 200);
+  assert.equal((await call("DELETE", path, ana)).status, 200);
+  const notes = await VoiceNote.find({ relationshipId: a.relationshipId }).sort({ audioUrl: 1 }).lean();
+  assert.deepEqual(
+    notes.map((n) => [n.audioUrl, String(n.userId)]).sort(),
+    [[A, String(a._id)], [B, String(b._id)]].sort()
+  );
+  assert.equal(notes.find((n) => n.audioUrl === B)!.duration, 7);
 });
