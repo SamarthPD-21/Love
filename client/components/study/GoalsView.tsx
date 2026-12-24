@@ -1,13 +1,13 @@
 "use client";
 
-import { useIsMutating } from "@tanstack/react-query";
+import { useMutationState, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Check, ChevronRight } from "lucide-react";
 import { LoadError, Loading, StaleNote } from "@/components/ui/States";
 import { duration, ease } from "@/lib/motion";
 import {
-  daysInWords, errorText, useGoalChange, useStudyGoals, useTickStep, whoseDeadline,
+  daysInWords, errorText, goalsKey, useGoalChange, useStudyGoals, useTickStep, whoseDeadline,
   type Deadline, type Goal, type StudyGoals,
 } from "@/lib/study";
 import { DeadlineSheet } from "./DeadlineSheet";
@@ -92,7 +92,7 @@ function GoalCard({
   data: StudyGoals;
   who: Who;
   onEdit?: () => void;
-  onFinish?: () => Promise<void>;
+  onFinish?: () => void;
 }) {
   const tick = useTickStep();
   const reducedMotion = useReducedMotion();
@@ -101,14 +101,24 @@ function GoalCard({
   const done = steps.filter((s) => s.done).length;
   const [blocked, setBlocked] = useState(false);
   // Finishing moves the card away, so nothing new is typed in it until it has moved or that has failed.
-  const [waitingForDone, setWaitingForDone] = useState(false);
-  // The same, sent from the goal's own sheet.
-  const finishing = useIsMutating({
-    predicate: (m) => {
-      const sent = m.state.variables as { url?: string; body?: { done?: boolean } } | undefined;
-      return sent?.url === `/goals/${goal._id}` && sent.body?.done === true;
+  // Read from what was sent, so it also holds for the goal's sheet and after a visit to another tab.
+  const shownAt = useQueryClient().getQueryState(goalsKey)?.dataUpdatedAt ?? 0;
+  const lastSent = useMutationState({
+    filters: {
+      predicate: ({ state }) => {
+        const sent = state.variables as { url?: string; body?: { done?: boolean } } | undefined;
+        return sent?.url === `/goals/${goal._id}` && typeof sent.body?.done === "boolean";
+      },
     },
-  }) > 0;
+    select: ({ state }) => ({
+      done: (state.variables as { body: { done: boolean } }).body.done,
+      status: state.status,
+      at: state.submittedAt,
+    }),
+  }).at(-1);
+  // A saved one stops counting after a minute: by then the goal was opened again somewhere else.
+  const finishing =
+    !!lastSent?.done && (lastSent.status === "pending" || (lastSent.status === "success" && shownAt < lastSent.at + 60_000));
   return (
     <motion.li
       layout="position"
@@ -170,7 +180,7 @@ function GoalCard({
         })}
       </ul>
       {onEdit && !goal.done ? (
-        <fieldset disabled={waitingForDone || finishing} className="min-w-0" onInput={() => setBlocked(false)} onSubmit={() => setBlocked(false)}>
+        <fieldset disabled={finishing} className="min-w-0" onInput={() => setBlocked(false)} onSubmit={() => setBlocked(false)}>
           <StepAdd goalId={goal._id} goalTitle={goal.title} />
         </fieldset>
       ) : null}
@@ -181,9 +191,7 @@ function GoalCard({
             // Finishing moves the card away, which would lose a step still being typed.
             const unfinished = e.currentTarget.closest("li")?.querySelector<HTMLInputElement>('[data-unsaved="true"] input');
             if (!unfinished) {
-              if (waitingForDone) return;
-              setWaitingForDone(true);
-              onFinish().catch(() => setWaitingForDone(false));
+              if (!finishing) onFinish();
               return;
             }
             unfinished.focus();
@@ -212,10 +220,12 @@ function Goals({ data }: { data: StudyGoals }) {
   // The goal in the sheet as it is now, so its steps stay current. Deleted elsewhere, the sheet keeps what is typed.
   const open = editing && editing !== "new" ? (mine.find((g) => g._id === editing._id) ?? editing) : undefined;
 
-  async function finish(goal: Goal) {
+  function finish(goal: Goal) {
     document.getElementById("my-goals")?.focus({ preventScroll: true });
-    await change.mutateAsync({ method: "patch", url: `/goals/${goal._id}`, body: { done: true } });
-    setFinishes((n) => n + 1);
+    change.mutate(
+      { method: "patch", url: `/goals/${goal._id}`, body: { done: true } },
+      { onSuccess: () => setFinishes((n) => n + 1) },
+    );
   }
 
   const list = (goals: Goal[], who: Who) => {

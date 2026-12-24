@@ -47,8 +47,7 @@ export function attachRecording(
   letter: any,
   audioUrl: string,
   duration: number,
-  link: RecordingLink = "letterId",
-  recordedBy: unknown = letter.userId
+  link: RecordingLink = "letterId"
 ) {
   const openWhen = link === "openWhenLetterId";
   return VoiceNote.create({
@@ -57,14 +56,14 @@ export function attachRecording(
     duration,
     category: openWhen ? letter.category || "Comfort" : "Love",
     relationshipId: letter.relationshipId,
-    userId: recordedBy,
+    userId: letter.voiceNoteBy ?? letter.userId,
     [link]: letter._id,
   });
 }
 
 /** Sees that a note holds the letter's current recording: when it is replaced, or the letter is about to go. */
-export async function keepRecording(letter: any, link: RecordingLink = "letterId", recordedBy?: unknown, duration = 0) {
+export async function keepRecording(letter: any, link: RecordingLink = "letterId", duration = 0) {
   if (!letter.voiceNote) return;
   const held = { relationshipId: letter.relationshipId, audioUrl: letter.voiceNote, [link]: { $in: [letter._id, null] } };
-  if (!(await VoiceNote.exists(held))) await attachRecording(letter, letter.voiceNote, duration, link, recordedBy);
+  if (!(await VoiceNote.exists(held))) await attachRecording(letter, letter.voiceNote, duration, link);
 }

@@ -293,4 +293,12 @@ test("a recording replaced in an open-when letter belongs to whoever replaced it
     [[A, String(a._id)], [B, String(b._id)]].sort()
   );
   assert.equal(notes.find((n) => n.audioUrl === B)!.duration, 7);
+
+  // Also when its note was removed before the letter was.
+  const again = await call("POST", "/api/open-when", ana, { category: "Comfort", title: "sun", content: "c", voiceNote: A });
+  const C = "https://example.test/c.mp3";
+  await call("PUT", `/api/open-when/${again.body.data._id}`, ben, { voiceNote: C });
+  await VoiceNote.deleteOne({ audioUrl: C });
+  assert.equal((await call("DELETE", `/api/open-when/${again.body.data._id}`, ana)).status, 200);
+  assert.equal(String((await VoiceNote.findOne({ audioUrl: C }))!.userId), String(b._id));
 });

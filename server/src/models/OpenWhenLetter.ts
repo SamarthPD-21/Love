@@ -7,6 +7,8 @@ export interface IOpenWhenLetter extends Document {
   content: string;
   photos: string[];
   voiceNote?: string;
+  /** Who recorded it, when that is not the letter's author. */
+  voiceNoteBy?: Types.ObjectId;
   videoUrl?: string;
   songLink?: string;
   gifUrl?: string;
@@ -39,6 +41,10 @@ const openWhenLetterSchema = new Schema<IOpenWhenLetter>({
   voiceNote: {
     type: String,
     default: "",
+  },
+  voiceNoteBy: {
+    type: Schema.Types.ObjectId,
+    ref: "User",
   },
   videoUrl: {
     type: String,

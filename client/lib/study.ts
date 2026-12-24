@@ -108,7 +108,7 @@ type Envelope<T> = { success: true; data: T };
 
 const todayKey = ["study", "today"] as const;
 const practiceKey = ["study", "practice"] as const;
-const goalsKey = ["study", "goals"] as const;
+export const goalsKey = ["study", "goals"] as const;
 const weekKey = ["study", "week"] as const;
 
 export function errorText(error: unknown, fallback = "Something went wrong. Try again."): string {
