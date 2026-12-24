@@ -26,6 +26,9 @@ function AuthInitializer({ children }: { children: React.ReactNode }) {
     const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
     const socketUrl = apiBase.replace(/\/api\/?$/, "");
     document.body.setAttribute("data-socket-url", socketUrl);
+
+    // Sends visits to the site's other address when this one is down.
+    if (process.env.NODE_ENV === "production") navigator.serviceWorker?.register("/sw.js").catch(() => {});
   }, [initialize]);
 
   return <>{children}</>;

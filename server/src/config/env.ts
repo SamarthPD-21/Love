@@ -30,8 +30,8 @@ export function validateEnv(): void {
   }
 }
 
-/** The live site is always allowed, whatever CLIENT_ORIGIN says. */
-const SITE_ORIGIN = "https://mylove-s5ea.onrender.com";
+/** The live site's two addresses are always allowed, whatever CLIENT_ORIGIN says. */
+const SITE_ORIGINS = ["https://mylove-s5ea.onrender.com", "https://love-weld-seven.vercel.app"];
 
 /**
  * Allowed browser origins: the live site, and any in CLIENT_ORIGIN (comma-separated).
@@ -40,7 +40,7 @@ const SITE_ORIGIN = "https://mylove-s5ea.onrender.com";
  */
 function allowedOrigins(): string[] {
   const raw = process.env.CLIENT_ORIGIN || process.env.CLIENT_URL || "http://localhost:3000";
-  return [SITE_ORIGIN, ...raw.split(",")]
+  return [...SITE_ORIGINS, ...raw.split(",")]
     .map((o) => o.trim().replace(/\/$/, ""))
     .filter(Boolean);
 }
