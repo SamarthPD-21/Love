@@ -520,9 +520,11 @@ const announcePresence = async (userId: string): Promise<void> => {
             const number = Number(session.episode?.slice(3)) + (episode === "◂ Prev" ? -1 : 1);
             // Both players moving on at about the same time is one step, not two.
             const same = auto && Date.now() - (session.autoAt ?? 0) < 60000;
-            const next = same ? session.episode : number > 0 && number <= 9999 ? `Ep ${number}` : undefined;
+            const digits = session.episode?.slice(3);
+            const next = same ? session.episode : number > 0 && number <= 9999
+              ? `Ep ${String(number).padStart(digits?.startsWith("0") ? digits.length : 1, "0")}` : undefined;
             session.autoAt = auto ? Date.now() : 0;
-            startOver(session, episode.startsWith("Ep ") ? `Ep ${Number(episode.slice(3))}` : next);
+            startOver(session, episode.startsWith("Ep ") ? episode : next);
             if (auto) {
               session.film = { status: playing === true ? "playing" : "paused", currentTime: 0, at: Date.now(), length };
               automaticStart = session.film;
@@ -541,6 +543,7 @@ const announcePresence = async (userId: string): Promise<void> => {
             // Only the declaring socket can finish this automatic start, before any newer position.
             if (!session || !automaticStart || session.film !== automaticStart || time >= 15) return;
             session.film = { ...automaticStart, status: "playing", currentTime: time, at: Date.now() };
+            socket.to(`cinema:${relationshipId}`).emit("extension_showing_started", { userId, time, at: session.film.at });
             io?.to(`cinema:${relationshipId}`).emit("cinema_session_state", session);
             return;
           }

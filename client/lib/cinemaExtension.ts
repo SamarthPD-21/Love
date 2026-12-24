@@ -159,6 +159,8 @@ export function useCinemaExtension(
     // The partner's player moved on to something new by itself.
     const onNewShowing = (d: { length?: number }) =>
       toExtension({ type: "video", action: "switch_episode", episode: "auto", time: 0, length: d.length });
+    const onShowingStarted = (d: { time: number; at: number }) =>
+      toExtension({ type: "showing_started", time: d.time, at: d.at - clockOffsetRef.current });
     const onSession = (session: Snapshot | null) => {
       if (!session) return;
       sessionRef.current = session;
@@ -181,6 +183,7 @@ export function useCinemaExtension(
       ["cinema_session_state", onSession],
       ["extension_video_controlled", onVideo],
       ["extension_new_showing", onNewShowing],
+      ["extension_showing_started", onShowingStarted],
       ["cinema_countdown_trigger", onCountdown],
       ["cinema_server_changed", onServer],
       ["cinema_resolve_link_request", onResolve],
@@ -197,7 +200,7 @@ export function useCinemaExtension(
       for (const [event, handler] of listeners) socket?.off(event, handler);
       toExtension({ type: "bye" });
     };
-  }, [socket, playerFrame, tell]);
+  }, [socket, playerFrame, tell, clockOffsetRef]);
 
   // Told again when this tab takes control, and after a new player has made the extension forget.
   const inControl = !!status?.active;

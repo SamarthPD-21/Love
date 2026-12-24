@@ -380,6 +380,21 @@ test("a changed source or episode starts the showing over and keeps the room", a
   assert.equal(latest().episode, "Ep 2");
 });
 
+test("numbered episode labels keep the provider's padding in commands and snapshots", async () => {
+  const couple = await makeCouple("episode-padding");
+  const rel = String(couple.relationship._id);
+  const [a, b] = [await connect(couple.a._id), await connect(couple.b._id)];
+  await join(a, rel);
+  await join(b, rel);
+  a.emit("extension_video_control", { action: "switch_episode", episode: "Ep 02", time: 0 });
+  await until(() => got(b, "extension_video_controlled").at(-1)?.episode === "Ep 02", "padded command");
+  assert.equal(got(b, "cinema_session_state").at(-1).episode, "Ep 02");
+  a.emit("extension_video_control", { action: "switch_episode", episode: "auto", time: 0 });
+  await until(() => got(b, "extension_new_showing").length === 1, "automatic next");
+  await join(b, rel);
+  assert.equal(got(b, "cinema_session_state").at(-1).episode, "Ep 03");
+});
+
 test("a player that moved on by itself starts over without telling an older extension to seek", async () => {
   const couple = await makeCouple("room-auto");
   const rel = String(couple.relationship._id);
@@ -432,9 +447,13 @@ test("episode snapshots keep only absolute labels and automatic play only update
   b.emit("extension_video_control", play);
   await join(b, rel);
   assert.equal(latest().film.status, "paused");
+  assert.equal(got(a, "extension_showing_started").length, 0);
   a.emit("extension_video_control", play);
   await until(() => latest().film.status === "playing", "automatic start");
   assert.deepEqual([latest().film.currentTime, latest().film.length], [1, 1500]);
+  assert.deepEqual(got(b, "extension_showing_started"), [
+    { userId: String(couple.a._id), time: 1, at: latest().film.at },
+  ]);
   for (const payload of [
     { action: "switch_episode", episode: "Ep -1", time: 0 },
     { action: "switch_episode", episode: "auto", playing: "false", time: 0 },
@@ -446,6 +465,7 @@ test("episode snapshots keep only absolute labels and automatic play only update
   await settle();
   await join(b, rel);
   assert.equal(commands(), before);
+  assert.equal(got(b, "extension_showing_started").length, 1);
   assert.deepEqual([latest().episode, latest().film.currentTime], ["Ep 6", 1]);
 
   // The other player moving on at the same time is the same step.
