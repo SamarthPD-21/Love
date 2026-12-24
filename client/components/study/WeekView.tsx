@@ -10,6 +10,7 @@ import { duration, ease } from "@/lib/motion";
 import {
   addDays, errorText, mondayFrom, useStudyWeek, type Block, type ClassSlot, type StudyWeek, type WeekDay,
 } from "@/lib/study";
+import { focusText } from "@/lib/focus";
 import { CheckinSheet } from "./CheckinSheet";
 import { BlockSheet, ClassSheet } from "./PlanSheets";
 import { button, card, formatDay, heading, linkButton, meta, person } from "./styles";
@@ -154,7 +155,11 @@ function tasksLine(day: WeekDay, data: StudyWeek) {
   const parts = [line(data.me.name, day.tasks.me), day.tasks.partner ? line(data.partner!.name, day.tasks.partner) : ""]
     .filter(Boolean)
     .join(" · ");
-  return parts ? `Tasks done: ${parts}` : "";
+  const time = (name: string, minutes: number | null) => (minutes ? `${name} ${focusText(minutes)}` : "");
+  const focused = [time(data.me.name, day.focus.me), time(data.partner?.name ?? "", day.focus.partner)]
+    .filter(Boolean)
+    .join(" · ");
+  return [parts && `Tasks done: ${parts}`, focused && `Focused: ${focused}`].filter(Boolean).join(". ");
 }
 
 /** My own week in plain words. Nothing is compared and nothing is scored. */
@@ -214,8 +219,9 @@ export function WeekView() {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1">
+      {/* Phone: the week on one row, its buttons on the next. */}
+      <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
+        <div className="flex items-center justify-between gap-1 lg:justify-start">
           <button type="button" className={linkButton} aria-label="Previous week" onClick={() => go(addDays(data.from, -7))}>
             <ChevronLeft aria-hidden="true" className="h-5 w-5" />
           </button>
@@ -224,10 +230,12 @@ export function WeekView() {
             <ChevronRight aria-hidden="true" className="h-5 w-5" />
           </button>
         </div>
-        <div className="flex flex-1 flex-wrap justify-end gap-2">
-          <button type="button" className={`${button} mr-auto lg:mr-0`} onClick={() => { setPicked(null); go(null); }}>
-            This week
-          </button>
+        <div className="flex gap-2 empty:hidden [&>button]:flex-1 [&>button]:whitespace-nowrap [&>button]:px-2! lg:[&>button]:flex-none lg:[&>button]:px-4!">
+          {data.from !== mondayFrom(data.today) ? (
+            <button type="button" className={button} onClick={() => { setPicked(null); go(null); }}>
+              This week
+            </button>
+          ) : null}
           {data.joined ? (
             <>
               <button type="button" className={button} onClick={() => setEditing({ weekday })}>Add class</button>
@@ -291,6 +299,7 @@ export function WeekView() {
       {editing && "checkin" in editing && editDay ? (
         <CheckinSheet key={editDay.date} date={editDay.date} title={`Check-in, ${formatDay(editDay.date)}`}
           checkin={editDay.checkin} doneMinutes={editDay.tasks.me.doneMinutes}
+          focusMinutes={editDay.focus.me}
           partner={data.partner?.name ?? null} onClose={close} />
       ) : null}
       {editing && "weekday" in editing ? (

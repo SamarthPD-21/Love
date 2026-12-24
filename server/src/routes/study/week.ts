@@ -17,6 +17,7 @@ import {
   Refusal, announce, checkinView, handle, notFound, objectId, parse, parseChange, people, recordId,
   requireTrack, text, tracksOf,
 } from "./today";
+import { focusMinutes } from "../../services/studyFocus";
 
 const router = Router();
 
@@ -285,7 +286,7 @@ router.get(
     const members = partner ? [me._id, partner._id] : [me._id];
     const home = { relationshipId: me.relationshipId };
     const study = { ...home, study: true };
-    const [mine, theirs, checkins, theirDays, classes, blocks, deadlines, goals, contests, tracks, theirTracks] =
+    const [mine, theirs, checkins, theirDays, classes, blocks, deadlines, goals, contests, tracks, theirTracks, focus, theirFocus] =
       await Promise.all([
         taskTotals(me._id, from, to),
         partner ? taskTotals(partner._id, from, to) : null,
@@ -303,6 +304,8 @@ router.get(
         planned(members, from, to),
         tracksOf(me._id),
         partner ? tracksOf(partner._id) : [],
+        focusMinutes(me._id, from, to),
+        partner ? focusMinutes(partner._id, from, to) : null,
       ]);
     const deadlineList = deadlines.map((deadline) => deadlineView(deadline, me));
     const goalList = goals.map(goalView);
@@ -321,6 +324,7 @@ router.get(
           return {
             date,
             tasks: { me: mine(date), partner: theirs && theirs(date) },
+            focus: { me: focus(date), partner: theirFocus && theirFocus(date) },
             classes: classes.filter((c) => c.weekday === weekdayOf(date)).map((c) => classView(c, me)),
             blocks: blocks.filter((b) => b.date === date).map((b) => blockView(b, me)),
             deadlines: deadlineList.filter((d) => d.day === date),

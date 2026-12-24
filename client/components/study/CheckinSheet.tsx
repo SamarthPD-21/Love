@@ -25,13 +25,14 @@ const fieldsOf = (c: Checkin | null) => ({
 });
 
 export function CheckinSheet({
-  date, title, checkin, doneMinutes, partner, onClose,
+  date, title, checkin, doneMinutes, focusMinutes, partner, onClose,
 }: {
   date: string;
   title: string;
   checkin: Checkin | null;
-  /** Time on tasks finished that day, offered as the hours. */
+  /** Hours offered: focus time when there is any, else the time of finished tasks. */
   doneMinutes: number;
+  focusMinutes: number;
   partner: string | null;
   onClose: () => void;
 }) {
@@ -45,7 +46,7 @@ export function CheckinSheet({
   );
   const hours = Number(form.hours);
   const badHours = form.hours !== "" && !(hours >= 0 && hours <= 24);
-  const suggestion = Math.min(24, Math.round((doneMinutes / 60) * 4) / 4);
+  const suggestion = Math.min(24, Math.round(((focusMinutes || doneMinutes) / 60) * 4) / 4);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -84,7 +85,7 @@ export function CheckinSheet({
               onChange={(e) => set({ hours: e.target.value })} />
             {suggestion > 0 && form.hours !== String(suggestion) ? (
               <button type="button" className={button} onClick={() => set({ hours: String(suggestion) })}>
-                Use {suggestion} h from finished tasks
+                Use {suggestion} h from {focusMinutes ? "focus time" : "finished tasks"}
               </button>
             ) : null}
           </div>

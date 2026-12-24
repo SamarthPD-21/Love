@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Sidebar } from "./Sidebar";
 import { BottomNav } from "./BottomNav";
 import { BottomSheet } from "./BottomSheet";
+import { FocusPill } from "./FocusPill";
 import { Confetti } from "@/components/animations/Confetti";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { useTimeOfDay } from "@/hooks/useTimeOfDay";
@@ -139,6 +140,7 @@ export function AppShell({ children }: AppShellProps) {
 
           {/* Controls — only time emoji + notification bell */}
           <div className="flex items-center gap-2.5">
+            {userId ? <FocusPill key={userId} uid={userId} /> : null}
             <span className="text-sm cursor-help" title={`It's ${timeOfDay}!`}>
               {getTimeEmoji()}
             </span>

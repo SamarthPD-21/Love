@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Check, Circle } from "lucide-react";
 import { duration, ease } from "@/lib/motion";
 import { doneTasks, liveJustNow, openTasks, type StudyPartner } from "@/lib/study";
+import { focusText } from "@/lib/focus";
 import { card, heading, linkButton, meta, person, trackLabel } from "./styles";
 
 /** What the partner has just added or finished, while the change is still news. */
@@ -57,6 +58,9 @@ export function PartnerList({ partner }: { partner: StudyPartner | null }) {
         <span className={person.partner.text}>{partner.name}</span>
         {partner.checkedIn ? <span className={`${meta} ml-2 font-normal`}>Checked in</span> : null}
       </h2>
+      {partner.focusMinutes ? (
+        <p className={`${meta} break-words`}>{partner.name} · {focusText(partner.focusMinutes)} focused today</p>
+      ) : null}
       <div className="flex flex-wrap items-center justify-between gap-x-3">
         <p className={meta}>{total === 0 ? "No tasks planned" : `${done} of ${total} done`}</p>
         <button type="button" className={linkButton} onClick={() => setCheering(true)}>

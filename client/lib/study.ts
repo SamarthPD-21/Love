@@ -25,10 +25,15 @@ export type Block = {
   _id: string; userId: string; date: string; start: string; end: string; title: string;
   trackId: string | null; kind: BlockKind; done: boolean; canEdit: boolean;
 };
+export type FocusEntry = {
+  _id: string; date: string; minutes: number; trackId: string | null; taskId: string | null;
+  note: string; createdAt: string;
+};
 export type TaskTotals = { total: number; done: number; doneMinutes: number };
 export type WeekDay = {
   date: string;
   tasks: { me: TaskTotals; partner: TaskTotals | null };
+  focus: { me: number; partner: number | null };
   classes: ClassSlot[]; blocks: Block[]; deadlines: Deadline[]; goals: Goal[];
   contests: { _id: string; name: string; start: string; end: string; going: string[] }[];
   /** Mine only; of the partner's there is nothing but whether there is one. */
@@ -42,12 +47,17 @@ export type StudyWeek = {
 };
 export type StudyPartner = {
   _id: string; name: string; avatar?: string; tracks: Track[]; tasks: Task[]; checkedIn: boolean;
+  /** All there is of their focus time: the day's total. */
+  focusMinutes: number;
 };
 export type StudyToday = {
   today: string;
   date: string;
   evening: boolean;
-  me: { tracks: Track[]; tasks: Task[]; carry: Task[]; checkin: Checkin | null };
+  me: {
+    tracks: Track[]; tasks: Task[]; carry: Task[]; checkin: Checkin | null;
+    focus: FocusEntry[]; focusMinutes: number;
+  };
   partner: StudyPartner | null;
 };
 
@@ -205,6 +215,8 @@ export const useUpdateTask = () =>
   );
 export const useDeleteTask = () =>
   useStudyMutation("today", (id: string) => api.delete(`/study/tasks/${id}`), "Couldn't delete the task.");
+export const useDeleteFocus = () =>
+  useStudyMutation("today", (id: string) => api.delete(`/study/focus/${id}`), "Couldn't remove that time.");
 export const useSaveTrack = () =>
   useStudyMutation(
     "today",

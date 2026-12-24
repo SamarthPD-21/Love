@@ -13,10 +13,11 @@ import { Countdown } from "../../src/models/Countdown";
 import { Dream } from "../../src/models/Dream";
 import { Message } from "../../src/models/Message";
 import { StudyBlock, StudyCheckin, StudyClass } from "../../src/models/StudyWeek";
+import { StudyFocus } from "../../src/models/StudyFocus";
 import { dayEnd, isDay, studyToday } from "../../src/services/studyDay";
 import { PEOPLE, Source, Who } from "./source";
 
-export const TABLES = ["tracks", "tasks", "handles", "stats", "solves", "plans", "target", "contests", "cheers", "goals", "milestones", "deadlines", "checkins", "classes", "blocks"] as const;
+export const TABLES = ["tracks", "tasks", "focus", "handles", "stats", "solves", "plans", "target", "contests", "cheers", "goals", "milestones", "deadlines", "checkins", "classes", "blocks"] as const;
 export type Table = (typeof TABLES)[number];
 export type Owner = Who | "shared";
 
@@ -89,6 +90,7 @@ export const comparable = (value: unknown): string =>
 const legacy = (id: number) => `duo:${id}`;
 const goalKey = (id: number) => `duo:goal:${id}`;
 const blockKey = (id: number) => `duo:block:${id}`;
+const focusKey = (id: number) => `duo:focus:${id}`;
 const other = (who: Who): Who => (who === "samu" ? "sansu" : "samu");
 
 /** Stops a second run with the emails exchanged from copying everything onto the other account. */
@@ -99,6 +101,7 @@ async function refuseSwap(source: Source, users: Record<Who, IUser>) {
       [StudyTask, source.tasks, "tasks", "legacyId", legacy],
       [Dream, source.goals, "goals", "importKey", goalKey],
       [StudyBlock, source.blocks, "planned blocks", "importKey", blockKey],
+      [StudyFocus, source.focus, "focus time", "importKey", focusKey],
     ] as const) {
       const theirs = rows.filter((row) => row.user_id === other(who));
       const found = await (model as any)
@@ -170,6 +173,9 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
       if (item.status !== "skip") trackIds.set(row.id, _id);
     }
 
+    const taskIds = new Map<number, Types.ObjectId>();
+    const myTasks = await StudyTask.find({ userId }).select("legacyId").lean();
+
     /** Pin places already used, per day. */
     const taken = new Map<string, { count: number; slots: Set<number> }>();
     const pinsOn = async (date: string) => {
@@ -195,12 +201,14 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
         who, table: "tasks", label, model: StudyTask, key,
         compare: ["title", "date", "estMinutes", "priority", "done", "trackId"],
         doc: {
+          _id: myTasks.find((t) => t.legacyId === legacy(row.id))?._id ?? new Types.ObjectId(),
           userId, date: row.date, title: row.title.trim(), trackId, estMinutes: row.est_minutes,
           priority: row.priority, pinned: false, pinnedAt: null, done: row.done === 1,
           doneAt: row.done_at === null ? null : new Date(row.done_at),
           legacyId: legacy(row.id), createdAt: new Date(row.created_at),
         },
       });
+      if (item.status !== "skip") taskIds.set(row.id, (item.doc as { _id: Types.ObjectId })._id);
       if (item.status !== "add") continue;
       if (row.track_id !== null && trackId === null) item.reason = "imported without its track";
       if (!row.pinned || row.done) continue;
@@ -213,6 +221,27 @@ export async function makePlan(source: Source, emails: Record<Who, string>): Pro
       pins.count++;
       pins.slots.add(slot);
       Object.assign(item.doc!, { pinned: true, pinSlot: slot, pinnedAt: new Date(pinnedFrom + index) });
+    }
+
+    for (const row of source.focus.filter((f) => f.user_id === who)) {
+      const importKey = focusKey(row.id);
+      if (!isDay(row.date)) {
+        skip(who, "focus", `focus ${importKey}`, StudyFocus, "its date is not a real day");
+        continue;
+      }
+      const trackId = row.track_id === null ? null : (trackIds.get(row.track_id) ?? null);
+      const taskId = row.task_id === null ? null : (taskIds.get(row.task_id) ?? null);
+      const item = await consider({
+        who, table: "focus", label: `focus ${importKey}`, model: StudyFocus,
+        key: { userId, importKey },
+        compare: ["date", "minutes", "note", "trackId", "taskId"],
+        doc: {
+          userId, importKey, requestId: row.request_id ?? importKey, date: row.date, minutes: row.minutes,
+          note: row.note, trackId, taskId, createdAt: new Date(row.created_at),
+        },
+      });
+      const lost = (row.track_id !== null && !trackId) || (row.task_id !== null && !taskId);
+      if (item.status === "add" && lost) item.reason = "imported without its task or track";
     }
 
     for (const row of source.goals.filter((g) => g.user_id === who)) {

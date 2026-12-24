@@ -1,3 +1,4 @@
+import { StudyFocus } from "../src/models/StudyFocus";
 import { after, before, mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
@@ -102,6 +103,14 @@ function duoFile(extra?: Seed, { version = 7, wal = false } = {}) {
   run("INSERT INTO contest_plans VALUES('sansu',?)", `cf:${n}`);
   run("INSERT INTO notes(title,body,pinned,version,created_by,updated_by,created_at,updated_at) VALUES('secretnote','secretbody',0,1,'samu','samu',1,1)");
   run("INSERT INTO intentions VALUES('sansu',?,'secretmission')", DAY);
+  const focus = (id: number, user: string, taskId: number | null, minutes: number) =>
+    run(
+      "INSERT INTO focus(id,user_id,track_id,task_id,date,minutes,note,created_at,request_id) VALUES(?,?,?,?,?,?,?,?,?)",
+      id, user, user === "samu" ? 1 : null, taskId, DAY, minutes, `secretfocus${id}`, NOW - 5000 + id,
+      `00000000-0000-4000-8000-00000000000${id}`,
+    );
+  focus(1, "samu", 1, 25);
+  focus(2, "sansu", null, 40);
   extra?.(db);
   db.close();
   return file;
@@ -583,4 +592,28 @@ test("check-ins, classes and planned blocks arrive as they were, once, with noth
   for (const who of ["samu", "sansu", "shared"] as const) {
     for (const table of ["checkins", "classes", "blocks"] as const) assert.equal(again.counts[who][table].added, 0);
   }
+});
+
+test("focus time comes across once, with its links and times", async () => {
+  const p = await couple();
+  const file = duoFile();
+  const dry = await importInto(file, p, false);
+  assert.deepEqual(dry.counts.samu.focus, { found: 1, added: 1, present: 0, skipped: 0 });
+  assert.equal(await StudyFocus.countDocuments({ userId: p.a._id }), 0);
+  assert.doesNotMatch(dry.out, /secret/);
+  const before = await Notification.countDocuments();
+  const first = await importInto(file, p);
+  assert.equal(first.ok, true, first.out);
+  const mine = await StudyFocus.findOne({ userId: p.a._id }).lean();
+  const task = await StudyTask.findOne({ userId: p.a._id, legacyId: "duo:1" }).lean();
+  assert.deepEqual([mine!.date, mine!.minutes, mine!.note], [DAY, 25, "secretfocus1"]);
+  assert.equal(String(mine!.taskId), String(task!._id));
+  assert.ok(mine!.trackId);
+  assert.equal(mine!.createdAt.getTime(), NOW - 4999);
+  const again = await importInto(file, p);
+  assert.equal(again.ok, true, again.out);
+  assert.deepEqual(again.counts.samu.focus, { found: 1, added: 0, present: 1, skipped: 0 });
+  assert.equal(again.differs, 0);
+  assert.equal(await StudyFocus.countDocuments({ userId: { $in: [p.a._id, p.b._id] } }), 2);
+  assert.equal(await Notification.countDocuments(), before);
 });

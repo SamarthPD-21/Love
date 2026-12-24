@@ -25,6 +25,7 @@ export function CheckinCard({ day }: { day: StudyToday }) {
           title="Today's check-in"
           checkin={written}
           doneMinutes={day.me.tasks.filter((t) => t.done).reduce((sum, t) => sum + t.estMinutes, 0)}
+          focusMinutes={day.me.focusMinutes}
           partner={day.partner?.name ?? null}
           onClose={() => setOpen(false)}
         />

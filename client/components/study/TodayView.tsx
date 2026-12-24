@@ -5,6 +5,7 @@ import { daysInWords, daysUntil, errorText, useStudyGoals, useStudyToday, whoseD
 import { useAuthStore } from "@/stores/useAuthStore";
 import { CarryPrompt } from "./CarryPrompt";
 import { CheckinCard } from "./CheckinCard";
+import { FocusCard } from "./FocusCard";
 import { MyList } from "./MyList";
 import { PartnerList } from "./PartnerList";
 import { LoadError, Loading, StaleNote } from "@/components/ui/States";
@@ -29,6 +30,7 @@ function NextDeadline() {
 export function TodayView() {
   const { data, error, isError, refetch } = useStudyToday();
   const name = useAuthStore((s) => s.user?.name) ?? "You";
+  const uid = useAuthStore((s) => s.user?._id);
 
   if (!data) {
     return isError ? (
@@ -45,8 +47,9 @@ export function TodayView() {
       {isError ? <StaleNote onRetry={() => void refetch()} /> : null}
       {/* Source order is the phone order: your list, your partner, then what was left over. */}
       <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[auto_1fr]">
-        <div className="min-w-0 lg:col-start-1">
+        <div className="min-w-0 space-y-3 lg:col-start-1">
           <MyList day={data} name={name} />
+          {uid ? <FocusCard key={uid} uid={uid} day={data} /> : null}
         </div>
         <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <PartnerList partner={data.partner} />

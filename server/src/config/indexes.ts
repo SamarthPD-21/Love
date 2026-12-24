@@ -10,11 +10,12 @@ import { PracticeTarget } from "../models/PracticeTarget";
 import { PracticeSync } from "../models/PracticeSync";
 import { StudyBlock, StudyCheckin, StudyClass } from "../models/StudyWeek";
 import { Message } from "../models/Message";
+import { StudyFocus } from "../models/StudyFocus";
 
 const MODELS = [
   User, Relationship, StudyTask, StudyTrack, PracticeHandle, PracticeSolve,
   PracticeContest, PracticeFeed, PracticePlan, PracticeTarget, PracticeSync, Message,
-  StudyCheckin, StudyClass, StudyBlock,
+  StudyCheckin, StudyClass, StudyBlock, StudyFocus,
 ];
 
 /**

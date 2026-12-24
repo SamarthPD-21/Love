@@ -11,7 +11,7 @@ const VERSION = 7;
 
 /** Tables that are only counted. Their contents are never read. */
 const KEPT = [
-  "notes", "focus", "intentions", "problem_log", "marks",
+  "notes", "intentions", "problem_log", "marks",
 ] as const;
 
 const HOW_TO_COPY =
@@ -76,6 +76,10 @@ export interface Source {
     id: number; user_id: Who; date: string; start_time: string; end_time: string; title: string;
     track_id: number | null; kind: string; done: number; created_at: number;
   }[];
+  focus: {
+    id: number; user_id: Who; track_id: number | null; task_id: number | null; date: string;
+    minutes: number; note: string; created_at: number; request_id: string | null;
+  }[];
   kept: [table: string, rows: number][];
 }
 
@@ -118,6 +122,9 @@ export function readSource(dbPath: string): Source {
       blocks: all(
         `SELECT id,user_id,date,start_time,end_time,title,track_id,kind,done,created_at
          FROM blocks ORDER BY user_id,date,start_time,id`,
+      ),
+      focus: all(
+        "SELECT id,user_id,track_id,task_id,date,minutes,note,created_at,request_id FROM focus ORDER BY created_at,id",
       ),
       kept: KEPT.map((table) => [table, Number(db.prepare(`SELECT count(*) AS n FROM ${table}`).get()?.n)]),
     };

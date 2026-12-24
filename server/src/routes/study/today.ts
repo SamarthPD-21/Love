@@ -3,6 +3,7 @@ import mongoose, { Types } from "mongoose";
 import { z } from "zod";
 import { invalidateCachePattern } from "../../config/cache";
 import { Dream } from "../../models/Dream";
+import { StudyFocus } from "../../models/StudyFocus";
 import { MAX_PINNED, StudyTask, IStudyTask } from "../../models/StudyTask";
 import { StudyTrack, IStudyTrack } from "../../models/StudyTrack";
 import { IStudyCheckin, StudyBlock, StudyCheckin } from "../../models/StudyWeek";
@@ -10,6 +11,7 @@ import { User, IUser } from "../../models/User";
 import { linkedPartner } from "../../services/couple";
 import { addDays, daySchema, isEvening, studyToday } from "../../services/studyDay";
 import { emitToUser } from "../../sockets";
+import { focusMinutes, focusView } from "../../services/studyFocus";
 
 const router = Router();
 
@@ -242,12 +244,14 @@ router.get(
     const today = studyToday();
     const date = req.query.date === undefined ? today : parse(daySchema, req.query.date);
     const { me, partner } = await people(req.userId!);
-    const [tracks, tasks, carry, checkin, theirCheckin] = await Promise.all([
+    const [tracks, tasks, carry, checkin, theirCheckin, focus, theirFocus] = await Promise.all([
       tracksOf(me._id),
       tasksOn(me._id, date),
       carried(me._id, today),
       StudyCheckin.findOne({ userId: me._id, date }),
       partner && StudyCheckin.exists({ userId: partner._id, date }),
+      StudyFocus.find({ userId: me._id, date }).sort({ createdAt: -1, _id: -1 }),
+      partner && focusMinutes(partner._id, date),
     ]);
     res.json({
       success: true,
@@ -255,7 +259,14 @@ router.get(
         today,
         date,
         evening: isEvening(),
-        me: { tracks, tasks, carry, checkin: checkin && checkinView(checkin) },
+        me: {
+          tracks,
+          tasks,
+          carry,
+          checkin: checkin && checkinView(checkin),
+          focus: focus.map(focusView),
+          focusMinutes: focus.reduce((sum, entry) => sum + entry.minutes, 0),
+        },
         partner: partner && {
           _id: partner._id,
           name: partner.name,
@@ -263,6 +274,7 @@ router.get(
           tracks: await tracksOf(partner._id),
           tasks: await tasksOn(partner._id, date),
           checkedIn: Boolean(theirCheckin),
+          focusMinutes: theirFocus ? theirFocus(date) : 0,
         },
       },
     });
@@ -317,6 +329,8 @@ router.delete(
     const { me, partner } = await people(req.userId!);
     const task = await StudyTask.findOneAndDelete({ _id, userId: me._id });
     if (!task) throw notFound();
+    // The time was still spent: only the link goes.
+    await StudyFocus.updateMany({ userId: me._id, taskId: task._id }, { $set: { taskId: null } });
     announce(me, partner);
     res.json({ success: true, data: { _id } });
   })
@@ -356,6 +370,7 @@ router.delete(
     if (!track) throw notFound();
     await StudyTask.updateMany({ userId: me._id, trackId: track._id }, { $set: { trackId: null } });
     await StudyBlock.updateMany({ userId: me._id, trackId: track._id }, { $set: { trackId: null } });
+    await StudyFocus.updateMany({ userId: me._id, trackId: track._id }, { $set: { trackId: null } });
     const goals = await Dream.updateMany({ userId: me._id, trackId: track._id }, { $set: { trackId: null } });
     if (goals.modifiedCount) {
       await invalidateCachePattern(`home:dreams:${me.relationshipId}*`);

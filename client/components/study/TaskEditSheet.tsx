@@ -11,6 +11,9 @@ import {
   type Track,
 } from "@/lib/study";
 import { Sheet } from "@/components/ui/Sheet";
+import { ROUND, startFocus, useFocusStore } from "@/lib/focus";
+import { useAuthStore } from "@/stores/useAuthStore";
+import { FOCUS_ID } from "./FocusCard";
 import { button, checkbox, field, label, primaryButton, trackLabel } from "./styles";
 
 export function TaskEditSheet({
@@ -36,6 +39,9 @@ export function TaskEditSheet({
   const update = useUpdateTask();
   const remove = useDeleteTask();
   const busy = update.isPending || remove.isPending;
+  const uid = useAuthStore((s) => s.user?._id) ?? "";
+  const focus = useFocusStore(uid);
+  const timing = Boolean(focus.timer || focus.pending);
   const failure = update.error ?? remove.error;
   // A finished task can't be moved to a later day.
   const tooLate = task.done && date > today && date !== task.date;
@@ -106,6 +112,17 @@ export function TaskEditSheet({
               onChange={(e) => setPinned(e.target.checked)} />
             Pin to the top
           </label>
+        )}
+        {task.done ? null : (
+          <button type="button" className={`${button} w-full`} disabled={timing}
+            onClick={() => {
+              startFocus(uid, { date: today, taskId: task._id, trackId: task.trackId, goal: ROUND.focus * 60 });
+              onClose();
+              // After the sheet has handed focus back to the row.
+              requestAnimationFrame(() => document.getElementById(FOCUS_ID)?.focus());
+            }}>
+            {timing ? "A focus timer is already open" : `Focus ${ROUND.focus} min on this`}
+          </button>
         )}
         {tooLate ? (
           <p role="alert" className="text-sm text-destructive">
