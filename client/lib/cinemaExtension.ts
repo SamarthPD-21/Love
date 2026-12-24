@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { Socket } from "socket.io-client";
 
 /**
@@ -20,20 +20,26 @@ export interface DetectedControls {
   quality: DetectedControlItem[];
 }
 
-/** Where the server last heard the embedded film was; `at` is on its clock. */
-export interface FilmPosition {
-  status: "playing" | "paused";
-  currentTime: number;
-  at: number;
+/** What the extension needs from the Cinema session. Times are on the server's clock. */
+interface Snapshot {
+  watchLink?: string;
+  activeServer?: string;
+  /** When the showing was last started over: a new source, film or episode. */
+  resetAt?: number;
+  /** Where the embedded film was last heard to be. */
+  film?: { status: "playing" | "paused"; currentTime: number; at: number; length?: number } | null;
 }
 
 type Command =
   | { type: "click"; category: keyof DetectedControls; index: number }
   | { type: "aspect"; mode: "contain" | "cover" | "fill" }
-  | { type: "rescan" };
+  | { type: "rescan" }
+  // Space and tab switching, for an embedded player (2.x only).
+  | { type: "toggle" }
+  | { type: "pause" };
 
 const CATEGORIES = ["servers", "languages", "episodes", "quality"] as const;
-const ACTIONS = ["play", "pause", "seek", "switch_language"];
+const ACTIONS = ["play", "pause", "seek", "switch_language", "switch_episode"];
 
 function isControls(value: unknown): value is DetectedControls {
   const controls = value as Record<string, unknown> | null;
@@ -53,8 +59,7 @@ export function useCinemaExtension(
   socket: Socket | null,
   playerFrame: RefObject<HTMLIFrameElement | null>,
   watchLink: string | undefined,
-  film: FilmPosition | null | undefined,
-  clockOffset: RefObject<number>
+  clockOffsetRef: RefObject<number>
 ) {
   const [status, setStatus] = useState<{ active: boolean; videoSync: boolean } | null>(null);
   const [legacy, setLegacy] = useState(false);
@@ -66,6 +71,22 @@ export function useCinemaExtension(
     frame?: number;
   } | null>(null);
   const linkRef = useRef(watchLink);
+  const sessionRef = useRef<Snapshot | null>(null);
+
+  const tell = useCallback(
+    (session: Snapshot, reconcile: boolean) => {
+      const { film, resetAt, activeServer } = session;
+      const offset = clockOffsetRef.current;
+      toExtension({
+        type: "film",
+        reset: resetAt ? resetAt - offset : 0,
+        server: activeServer,
+        reconcile,
+        ...(film && { status: film.status, time: film.currentTime, at: film.at - offset, length: film.length }),
+      });
+    },
+    [clockOffsetRef]
+  );
 
   useEffect(() => {
     linkRef.current = watchLink;
@@ -74,6 +95,7 @@ export function useCinemaExtension(
 
   useEffect(() => {
     let heardAt = 0;
+    let dropped = false;
 
     const fromExtension = (data: Record<string, unknown>) => {
       if (data.type === "status") {
@@ -83,11 +105,12 @@ export function useCinemaExtension(
           prev && prev.active === next.active && prev.videoSync === next.videoSync ? prev : next
         );
       } else if (data.type === "video") {
-        const { action, time, language } = data;
+        const { action, time, language, episode, length, playing } = data;
         if (typeof action !== "string" || !ACTIONS.includes(action) || !Number.isFinite(time)) return;
         if (language !== undefined && typeof language !== "string") return;
+        if (episode !== undefined && typeof episode !== "string") return;
         // Dropped while offline: queued, it would pull the partner back later.
-        if (socket?.connected) socket.emit("extension_video_control", { action, time, language });
+        if (socket?.connected) socket.emit("extension_video_control", { action, time, language, episode, length, playing });
       } else if (data.type === "controls") {
         if (isControls(data.controls) && Number.isInteger(data.frame)) {
           setFound({ controls: data.controls, frame: data.frame as number, link: linkRef.current });
@@ -129,16 +152,33 @@ export function useCinemaExtension(
       toExtension({ type: "hello", connected: online });
     };
 
-    const onVideo = (d: { action: string; time: number; language?: string }) =>
-      toExtension({ type: "video", action: d.action, time: d.time, language: d.language });
+    const onVideo = (d: { action: string; time: number; language?: string; episode?: string }) =>
+      toExtension({ type: "video", action: d.action, time: d.time, language: d.language, episode: d.episode });
+    // The partner's player moved on to something new by itself.
+    const onNewShowing = (d: { length?: number }) =>
+      toExtension({ type: "video", action: "switch_episode", episode: "auto", time: 0, length: d.length });
+    const onSession = (session: Snapshot | null) => {
+      if (!session) return;
+      sessionRef.current = session;
+      // The first word after a lost connection says where to go.
+      const back = dropped && session.watchLink === linkRef.current;
+      if (back) dropped = false;
+      tell(session, back);
+    };
+    const onDisconnect = () => {
+      dropped = true;
+      hello();
+    };
     const onCountdown = () => toExtension({ type: "countdown" });
     const onServer = (d: { server: string }) => toExtension({ type: "server", server: d.server });
     const onResolve = (d: { movieId: string; title: string; type: string }) =>
       toExtension({ type: "resolve", movieId: d.movieId, title: d.title, mediaType: d.type });
     const listeners = [
       ["connect", hello],
-      ["disconnect", hello],
+      ["disconnect", onDisconnect],
+      ["cinema_session_state", onSession],
       ["extension_video_controlled", onVideo],
+      ["extension_new_showing", onNewShowing],
       ["cinema_countdown_trigger", onCountdown],
       ["cinema_server_changed", onServer],
       ["cinema_resolve_link_request", onResolve],
@@ -155,15 +195,14 @@ export function useCinemaExtension(
       for (const [event, handler] of listeners) socket?.off(event, handler);
       toExtension({ type: "bye" });
     };
-  }, [socket, playerFrame]);
+  }, [socket, playerFrame, tell]);
 
-  // Told again when this tab takes control; the extension keeps whichever it knows is newest.
+  // Told again when this tab takes control, and after a new player has made the extension forget.
   const inControl = !!status?.active;
   useEffect(() => {
-    if (!film || !inControl) return;
-    const at = film.at - clockOffset.current;
-    toExtension({ type: "film", status: film.status, time: film.currentTime, at });
-  }, [film, inControl, watchLink, clockOffset]);
+    const session = sessionRef.current;
+    if (inControl && session && session.watchLink === watchLink) tell(session, false);
+  }, [inControl, watchLink, tell]);
 
   const active = status ? status.active : legacy;
   const current = found && found.link === watchLink ? found : null;
@@ -175,7 +214,7 @@ export function useCinemaExtension(
       return;
     }
     const frame = playerFrame.current;
-    if (!frame?.contentWindow) return;
+    if (!frame?.contentWindow || command.type === "toggle" || command.type === "pause") return;
     const type = {
       click: "LOVE_SYNC_CLICK_CONTROL",
       aspect: "LOVE_SYNC_SET_ASPECT_RATIO",
@@ -186,6 +225,8 @@ export function useCinemaExtension(
   };
 
   return {
+    /** 2.x can act on the embedded player itself. */
+    drivesPlayer: !!status?.active,
     active,
     syncing: active && (!status || (status.videoSync && connected)),
     label: !active ? "Sync Offline" : status && !status.videoSync ? "Sync Off" : status && !connected ? "Sync Offline" : "Active",

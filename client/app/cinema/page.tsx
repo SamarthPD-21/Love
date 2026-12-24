@@ -42,7 +42,7 @@ import {
 } from "lucide-react";
 import api from "@/lib/api";
 import { getSocket } from "@/lib/socket";
-import { useCinemaExtension, type FilmPosition } from "@/lib/cinemaExtension";
+import { useCinemaExtension } from "@/lib/cinemaExtension";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { cn, getRelationshipId } from "@/lib/utils";
@@ -177,7 +177,6 @@ interface CinemaSession {
   status: "playing" | "paused";
   currentTime: number;
   updatedAt?: number;
-  film?: FilmPosition | null; // embedded players
   played?: boolean; // whether this showing has been played, paused or sought yet
   participants: string[];
   showStarted?: boolean;
@@ -252,6 +251,8 @@ export default function CinemaPage() {
   const expectedRef = useRef({ play: 0, pause: 0, seek: null as { time: number; until: number } | null });
   const playBlockedRef = useRef(false);
   const newShowingRef = useRef(false); // only a showing nobody has touched starts by itself
+  // Acts on an embedded film through 2.x; false where there is none to act on.
+  const driveEmbeddedRef = useRef<(type: "toggle" | "pause") => boolean>(() => false);
 
   const couplePosition = () => {
     const { status, currentTime, at } = positionRef.current;
@@ -401,6 +402,7 @@ export default function CinemaPage() {
               else video.pause();
               break;
             }
+            if (driveEmbeddedRef.current("toggle")) break;
             const relId = user?.relationshipId ? (typeof user.relationshipId === "string" ? user.relationshipId : user.relationshipId._id) : "";
             if (session.status === 'playing') {
               if (relId && socket?.connected && session.watchLink !== 'local') socket.emit('cinema_state_change', { relationshipId: relId, status: 'paused', currentTime: couplePosition().currentTime });
@@ -440,6 +442,8 @@ export default function CinemaPage() {
     const handleVisibilityChange = () => {
       if (document.hidden && videoRef.current) {
         videoRef.current.pause(); // says nothing if already paused
+      } else if (document.hidden && driveEmbeddedRef.current("pause")) {
+        // the extension paused the embedded film, if it was playing
       } else if (document.hidden && session?.status === 'playing') {
         const relId = user?.relationshipId ? (typeof user.relationshipId === "string" ? user.relationshipId : user.relationshipId._id) : "";
         if (relId && socket?.connected && session.watchLink !== 'local') socket.emit('cinema_state_change', { relationshipId: relId, status: 'paused', currentTime: couplePosition().currentTime });
@@ -548,7 +552,16 @@ export default function CinemaPage() {
     label: syncLabel,
     controls: detectedControls,
     send: sendToExtension,
-  } = useCinemaExtension(socket, playerFrameRef, session?.watchLink, session?.film, clockOffsetRef);
+    drivesPlayer,
+  } = useCinemaExtension(socket, playerFrameRef, session?.watchLink, clockOffsetRef);
+
+  useEffect(() => {
+    driveEmbeddedRef.current = (type) => {
+      if (!drivesPlayer || !playerFrameRef.current) return false;
+      sendToExtension({ type });
+      return true;
+    };
+  });
 
   const sendControlClick = (category: "servers" | "languages" | "episodes" | "quality", index: number) => {
     sendToExtension({ type: "click", category, index });
@@ -691,6 +704,9 @@ export default function CinemaPage() {
         watchLink: targetLink,
       });
     }
+    // A new source starts over, here as on the server, before the new player loads.
+    positionRef.current = { status: "paused", currentTime: 0, at: 0 };
+    newShowingRef.current = true;
     setSession((prev) => (prev ? { ...prev, watchLink: targetLink } : prev));
     playSound("chime");
     showActionToast(`Switched source to ${sourceKey}`, "🌟");

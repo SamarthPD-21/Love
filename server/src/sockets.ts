@@ -82,10 +82,21 @@ interface CinemaSession {
   updatedAt: number;
   activeServer?: string;
   /** Where the embedded film is, for a player that loads later. Cleared when the source changes. */
-  film?: { status: "playing" | "paused"; currentTime: number; at: number } | null;
+  film?: { status: "playing" | "paused"; currentTime: number; at: number; length?: number } | null;
   /** Whether a video the app plays itself has been touched in this showing. */
   played?: boolean;
+  /** When the showing was last started over, so that positions remembered from before are dropped. */
+  resetAt?: number;
 }
+
+/** A new source, film or episode: both playback records start over. Room and readiness stay. */
+const startOver = (session: CinemaSession) => {
+  session.status = "paused";
+  session.currentTime = 0;
+  session.film = null;
+  session.played = false;
+  session.resetAt = session.updatedAt = Date.now();
+};
 
 const activeCinemaSessions = new Map<string, CinemaSession>(); // key: relationshipId
 
@@ -266,6 +277,7 @@ const announcePresence = async (userId: string): Promise<void> => {
           showStarted: false,
           readyUsers: [],
           updatedAt: Date.now(),
+          resetAt: Date.now(),
         };
 
         activeCinemaSessions.set(relationshipId, session);
@@ -385,13 +397,9 @@ const announcePresence = async (userId: string): Promise<void> => {
         session.movieTitle = payload.movieTitle;
         session.movieType = payload.movieType;
         session.watchLink = payload.watchLink;
-        session.status = "paused";
-        session.currentTime = 0;
         session.showStarted = false;
         session.readyUsers = [];
-        session.film = null;
-        session.played = false;
-        session.updatedAt = Date.now();
+        startOver(session);
         io?.to(`cinema:${relationshipId}`).emit("cinema_session_state", session);
       }
     });
@@ -403,12 +411,13 @@ const announcePresence = async (userId: string): Promise<void> => {
 
       const session = activeCinemaSessions.get(relationshipId);
       if (session) {
+        if (session.watchLink !== payload.watchLink) startOver(session);
         session.watchLink = payload.watchLink;
-        session.film = null;
-        session.updatedAt = Date.now();
         // Broadcast to ALL clients in the room (including sender) so everyone syncs
         io?.to(`cinema:${relationshipId}`).emit("cinema_session_state", session);
         io?.to(`cinema:${relationshipId}`).emit("cinema_source_changed", { sourceKey: payload.sourceKey, watchLink: payload.watchLink });
+        // And where the new one starts, for both.
+        io?.to(`cinema:${relationshipId}`).emit("cinema_session_state", session);
       }
     });
 
@@ -484,22 +493,38 @@ const announcePresence = async (userId: string): Promise<void> => {
       socket.to(`cinema:${relationshipId}`).emit("cinema_language_synced", { subtitleLang, audioLang, userId });
     });
 
-    on("extension_video_control", async (payload: { action: string; time: number; language?: string }) => {
+    on("extension_video_control", async (payload: { action: string; time: number; language?: string; episode?: string; length?: number; playing?: boolean }) => {
       try {
         console.log("Server: Received extension_video_control:", payload, "from userId:", userId);
         const { action, time } = payload;
-        if (action !== "switch_language") {
+        const length = Number.isFinite(payload.length) ? payload.length : undefined;
+        if (action === "switch_episode") {
+          if (typeof payload.episode !== "string" || payload.episode.length > 20) return;
+          const relationshipId = await myCoupleId();
+          const session = activeCinemaSessions.get(relationshipId);
+          // A player that moved on by itself ("auto") cannot be repeated by name on the other side. It goes as an
+          // event of its own, ahead of the new state, which an older extension ignores instead of seeking to 0.
+          const auto = payload.episode === "auto";
+          if (auto) socket.to(`cinema:${relationshipId}`).emit("extension_new_showing", { userId, length });
+          if (session) {
+            startOver(session);
+            if (auto) session.film = { status: payload.playing === true ? "playing" : "paused", currentTime: 0, at: Date.now(), length };
+            io?.to(`cinema:${relationshipId}`).emit("cinema_session_state", session);
+          }
+          if (auto) return;
+        } else if (action !== "switch_language") {
           if (!Number.isFinite(time)) return;
           const session = activeCinemaSessions.get(await myCoupleId());
           if (session) {
             const status = action === "seek" ? (session.film?.status ?? "paused") : action === "play" ? "playing" : "paused";
-            session.film = { status, currentTime: time, at: Date.now() };
+            session.film = { status, currentTime: time, at: Date.now(), length: length ?? session.film?.length };
           }
         }
         await tellPartner(userId, "extension_video_controlled", {
           action: payload.action,
           time: payload.time,
           language: payload.language,
+          episode: payload.episode,
         });
       } catch (err) {
         console.error("extension_video_control error:", err);
@@ -523,7 +548,9 @@ const announcePresence = async (userId: string): Promise<void> => {
           const relationshipId = getRelId(user.relationshipId);
           const session = activeCinemaSessions.get(relationshipId);
           if (session && session.movieId === payload.movieId) {
+            if (session.watchLink !== payload.watchLink) startOver(session);
             session.watchLink = payload.watchLink;
+            io?.to(`cinema:${relationshipId}`).emit("cinema_session_state", session);
             io?.to(`cinema:${relationshipId}`).emit("cinema_session_state", session);
           }
           

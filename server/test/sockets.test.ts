@@ -329,3 +329,63 @@ test("the Cinema session keeps the film's position, and ignores playback without
   session = await stored();
   assert.equal(session.film, null);
 });
+
+test("a changed source or episode starts the showing over and keeps the room", async () => {
+  const couple = await makeCouple("room-over");
+  const rel = String(couple.relationship._id);
+  const [a, b] = [await connect(couple.a._id), await connect(couple.b._id)];
+  a.emit("start_cinema", { relationshipId: rel, ...movie("show"), watchLink: "https://example.test/one" });
+  await settle();
+  await join(a, rel);
+  await join(b, rel);
+  a.emit("cinema_ready_toggle", { relationshipId: rel, ready: true });
+  b.emit("cinema_ready_toggle", { relationshipId: rel, ready: true });
+  await settle();
+  const latest = () => got(b, "cinema_session_state").at(-1);
+  const watch = async () => {
+    a.emit("cinema_state_change", { relationshipId: rel, status: "playing", currentTime: 1200 });
+    a.emit("extension_video_control", { action: "play", time: 1200 });
+    await settle();
+  };
+  const assertStartedOver = (since: number) => {
+    const session = latest();
+    assert.deepEqual([session.status, session.currentTime, session.played, session.film], ["paused", 0, false, null]);
+    assert.ok(session.resetAt >= since);
+    assert.equal(session.showStarted, true);
+    assert.equal(session.participants.length, 2);
+    assert.equal(session.readyUsers.length, 2);
+  };
+
+  await watch();
+  let since = Date.now();
+  a.emit("cinema_change_source", { relationshipId: rel, watchLink: "https://example.test/two", sourceKey: "default" });
+  await settle();
+  assertStartedOver(since);
+
+  await watch();
+  since = Date.now();
+  a.emit("extension_video_control", { action: "switch_episode", episode: "Ep 2", time: 0 });
+  await until(() => got(b, "extension_video_controlled").at(-1)?.episode === "Ep 2", "episode forwarded");
+  await settle();
+  assertStartedOver(since);
+});
+
+test("a player that moved on by itself starts over without telling an older extension to seek", async () => {
+  const couple = await makeCouple("room-auto");
+  const rel = String(couple.relationship._id);
+  const [a, b] = [await connect(couple.a._id), await connect(couple.b._id)];
+  a.emit("start_cinema", { relationshipId: rel, ...movie("series"), watchLink: "https://example.test/series" });
+  await settle();
+  await join(a, rel);
+  await join(b, rel);
+  a.emit("extension_video_control", { action: "play", time: 1400, length: 1420 });
+  await settle();
+  assert.equal(got(b, "cinema_session_state").length, 1);
+  const before = got(b, "extension_video_controlled").length;
+  a.emit("extension_video_control", { action: "switch_episode", episode: "auto", time: 0, length: 1500, playing: true });
+  await until(() => got(b, "extension_new_showing").at(-1)?.length === 1500, "new showing forwarded");
+  await settle();
+  const { film } = got(b, "cinema_session_state").at(-1);
+  assert.deepEqual([film.status, film.currentTime, film.length], ["playing", 0, 1500]);
+  assert.equal(got(b, "extension_video_controlled").length, before);
+});
