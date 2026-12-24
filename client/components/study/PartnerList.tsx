@@ -38,7 +38,7 @@ export function PartnerList({ partner }: { partner: StudyPartner | null }) {
     return (
       <section className={card}>
         <h2 className={heading}>Studying together</h2>
-        <p className="mt-1 text-[16px] text-muted-foreground">
+        <p className="mt-1 text-base text-muted-foreground">
           Once your partner joins your home, their list shows up here.
         </p>
       </section>
@@ -78,7 +78,7 @@ export function PartnerList({ partner }: { partner: StudyPartner | null }) {
             >
               <Mark aria-hidden="true" className={`mt-1 h-4 w-4 shrink-0 text-muted-foreground ${news.ids.includes(task._id) && task.done ? "pop-in" : ""}`} />
               <div className="min-w-0">
-                <p className={`break-words text-[16px] leading-6 ${task.done ? "text-muted-foreground line-through" : "text-foreground"}`}>
+                <p className={`break-words text-base leading-6 ${task.done ? "text-muted-foreground line-through" : "text-foreground"}`}>
                   <span className="sr-only">{task.done ? "Done: " : "Open: "}</span>
                   {task.title}
                 </p>

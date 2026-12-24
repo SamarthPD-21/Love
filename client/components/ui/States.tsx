@@ -18,7 +18,7 @@ export function Loading({ label }: { label: string }) {
 export function LoadError({ message, onRetry, bare }: { message: string; onRetry: () => void; bare?: boolean }) {
   return (
     <div role="alert" className={`${bare ? "" : card} flex flex-wrap items-center justify-between gap-3`}>
-      <p className="text-[16px] text-foreground">{message}</p>
+      <p className="text-base text-foreground">{message}</p>
       <button type="button" className={button} onClick={onRetry}>
         Try again
       </button>

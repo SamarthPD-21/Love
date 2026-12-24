@@ -219,7 +219,7 @@ export default function PersistentPlayer() {
               exit={{ opacity: 0, y: 50, scale: 0.95 }}
               transition={{ type: "spring", stiffness: 220, damping: 22 }}
               className={cn(
-                "fixed z-40 border border-border/60 shadow-2xl backdrop-blur-md bg-card/85 dark:bg-[#0B0615]/85 rounded-2xl p-4 flex flex-col gap-3",
+                "fixed z-40 border border-border shadow-2xl backdrop-blur-md bg-card/85 dark:bg-[#0B0615]/85 rounded-2xl p-4 flex flex-col gap-3",
                 "bottom-24 left-4 right-4 sm:left-auto sm:w-80 sm:bottom-6 sm:right-6" // Bottom right on desktop
               )}
             >
@@ -247,7 +247,7 @@ export default function PersistentPlayer() {
                     
                     {/* Small hover minimize indicator */}
                     <div className="absolute inset-0 rounded-full bg-black/25 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                      <Minimize2 className="w-3.5 h-3.5 text-white" />
+                      <Minimize2 className="w-4 h-4 text-white" />
                     </div>
                   </button>
                   
@@ -255,7 +255,7 @@ export default function PersistentPlayer() {
                     <h4 className="text-xs font-black text-foreground truncate leading-tight">
                       {currentSong.title}
                     </h4>
-                    <p className="text-[10px] text-muted-foreground truncate font-semibold">
+                    <p className="text-xs text-muted-foreground truncate font-semibold">
                       {currentSong.artist}
                     </p>
                   </div>
@@ -292,14 +292,14 @@ export default function PersistentPlayer() {
                       setShowVideo(!showVideo);
                     }}
                     className={cn(
-                      "p-1 rounded-lg transition-all cursor-pointer",
+                      "rounded-lg transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center",
                       showVideo 
                         ? "text-primary hover:bg-primary/10" 
                         : "text-muted-foreground hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5"
                     )}
                     title={showVideo ? "Hide Video Preview" : "Show Video Preview"}
                   >
-                    {showVideo ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                    {showVideo ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
                   </button>
 
                   <button
@@ -307,10 +307,10 @@ export default function PersistentPlayer() {
                       playSound("tap");
                       setIsMinimized(true);
                     }}
-                    className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5 transition-all cursor-pointer"
+                    className="rounded-lg text-muted-foreground hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5 transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                     title="Minimize"
                   >
-                    <Minimize2 className="w-3.5 h-3.5" />
+                    <Minimize2 className="w-4 h-4" />
                   </button>
 
                   <button
@@ -318,10 +318,10 @@ export default function PersistentPlayer() {
                       playSound("tap");
                       stopSong();
                     }}
-                    className="p-1 rounded-lg text-muted-foreground hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-all cursor-pointer"
+                    className="rounded-lg text-muted-foreground hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                     title="Close Player"
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <X className="w-4 h-4" />
                   </button>
                 </div>
               </div>
@@ -330,13 +330,14 @@ export default function PersistentPlayer() {
               <div className="space-y-1 relative z-10">
                 <input
                   type="range"
+                  aria-label="Position"
                   min={0}
                   max={duration || 100}
                   value={currentTime}
                   onChange={handleSliderChange}
                   className="w-full h-1.5 rounded-lg bg-border accent-primary cursor-pointer appearance-none outline-none focus:outline-none transition-all"
                 />
-                <div className="flex justify-between items-center text-[9px] text-muted-foreground font-semibold">
+                <div className="flex justify-between items-center text-xs text-muted-foreground font-semibold">
                   <span>{formatTime(currentTime)}</span>
                   <span>{formatTime(duration)}</span>
                 </div>
@@ -360,7 +361,7 @@ export default function PersistentPlayer() {
                     className="w-8 h-8 rounded-lg bg-muted hover:bg-muted-hover text-muted-foreground hover:text-foreground flex items-center justify-center active:scale-95 transition-all cursor-pointer"
                     title="Stop"
                   >
-                    <Square className="w-3.5 h-3.5 fill-muted-foreground/35" />
+                    <Square className="w-4 h-4 fill-muted-foreground/35" />
                   </button>
                 </div>
 
@@ -368,12 +369,13 @@ export default function PersistentPlayer() {
                 <div className="flex items-center gap-1.5">
                   <button
                     onClick={handleMuteToggle}
-                    className="text-muted-foreground hover:text-primary transition-all p-1 cursor-pointer"
+                    className="text-muted-foreground hover:text-primary transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                   >
-                    {muted || volume === 0 ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+                    {muted || volume === 0 ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
                   </button>
                   <input
                     type="range"
+                    aria-label="Volume"
                     min={0}
                     max={100}
                     value={muted ? 0 : volume}

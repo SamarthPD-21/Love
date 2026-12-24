@@ -5,7 +5,7 @@ import { Check } from "lucide-react";
 import { useContestPlan, type Contest, type StudyPractice } from "@/lib/study";
 import { button, card, formatMoment, heading, linkButton, meta, person, platformName } from "./styles";
 
-const SHOWN = 3;
+const SHOWN = 1;
 
 function duration(seconds: number): string {
   const minutes = Math.round(seconds / 60);
@@ -23,11 +23,11 @@ function ContestRow({ contest, me, partner }: { contest: Contest } & Pick<StudyP
     <li className="border-t border-border py-3">
       {contest.url ? (
         <a href={contest.url} target="_blank" rel="noopener noreferrer"
-          className="flex min-h-[44px] items-center break-words text-[16px] font-semibold text-foreground underline underline-offset-2">
+          className="flex min-h-[44px] items-center break-words text-base font-semibold text-foreground underline underline-offset-2">
           {contest.name}
         </a>
       ) : (
-        <p className="break-words py-2 text-[16px] font-semibold text-foreground">{contest.name}</p>
+        <p className="break-words py-2 text-base font-semibold text-foreground">{contest.name}</p>
       )}
       <p className={meta}>
         {platformName[contest.platform]} · {formatMoment(contest.startsAt)} · {duration(contest.durationS)}

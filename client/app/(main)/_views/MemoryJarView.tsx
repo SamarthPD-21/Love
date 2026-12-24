@@ -131,32 +131,24 @@ export default function MemoryJarPage() {
   return (
     <div className="flex flex-col pb-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground flex items-center gap-2">
-            <Archive className="w-8 h-8 text-primary" /> Memory Jar
-            <button
+      <div className="flex justify-end gap-2">
+        <button
               onClick={() => {
                 playSound("tap");
                 fetchNotes();
               }}
               disabled={loading}
-              className="p-1.5 rounded-xl bg-card border border-border hover:bg-muted text-muted-foreground hover:text-foreground transition-all cursor-pointer flex items-center justify-center"
+              className="h-[44px] w-[44px] rounded-xl bg-card border border-border hover:bg-muted text-muted-foreground hover:text-foreground transition-all cursor-pointer flex items-center justify-center"
               title="Refresh Jar"
             >
-              <RefreshCw className={cn("w-3.5 h-3.5", loading ? "animate-spin" : "")} />
+              <RefreshCw className={cn("w-4 h-4", loading ? "animate-spin" : "")} />
             </button>
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Drop little notes in our virtual jar. Shake it to draw a random note whenever you miss them! 🫙
-          </p>
-        </div>
         <button
           onClick={() => {
             playSound("tap");
             setIsModalOpen(true);
           }}
-          className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-semibold transition-all duration-200 cursor-pointer shadow-md hover:shadow-lg active:scale-[0.98]"
+          className="btn-primary"
         >
           <Plus className="w-4 h-4" /> Drop a Note
         </button>
@@ -170,13 +162,13 @@ export default function MemoryJarPage() {
       ) : (
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch flex-1">
         {/* Left/Middle: The Glass Jar */}
-        <div className="lg:col-span-2 flex flex-col items-center justify-center p-8 bg-card/60 border border-border/50 backdrop-blur-md rounded-3xl relative overflow-hidden min-h-[420px] shadow-xl">
+        <div className="lg:col-span-2 flex flex-col items-center justify-center p-8 bg-card border border-border rounded-2xl relative overflow-hidden min-h-[420px] shadow-sm">
           {/* Ambient Glows */}
           <div className="absolute top-0 right-0 w-48 h-48 rounded-full bg-primary/10 blur-3xl -translate-y-1/2 translate-x-1/2" />
           <div className="absolute bottom-0 left-0 w-48 h-48 rounded-full bg-secondary/10 blur-3xl translate-y-1/2 -translate-x-1/2" />
 
           {loading ? (
-            <Loader2 className="w-8 h-8 text-primary animate-spin" />
+            <Loader2 className="w-6 h-6 text-primary animate-spin" />
           ) : (
             <div className="flex flex-col items-center max-w-sm w-full text-center space-y-8">
               {/* Shake Animations on the Jar */}
@@ -217,7 +209,7 @@ export default function MemoryJarPage() {
                   {Array.from({ length: Math.min(undrawnCount, 15) }).map((_, i) => (
                     <div
                       key={i}
-                      className="w-6 h-6 bg-gradient-to-br from-primary/30 to-accent/30 dark:from-primary/45 dark:to-accent/45 rounded-full border border-primary/40 flex items-center justify-center text-[11px] shadow-sm"
+                      className="w-6 h-6 bg-gradient-to-br from-primary/30 to-accent/30 dark:from-primary/45 dark:to-accent/45 rounded-full border border-primary/40 flex items-center justify-center text-xs shadow-sm"
                     >
                       📜
                     </div>
@@ -237,7 +229,7 @@ export default function MemoryJarPage() {
               <button
                 disabled={undrawnCount === 0 || isDrawing}
                 onClick={handleDraw}
-                className="flex items-center gap-2 px-6 py-3 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-md hover:shadow-lg transition-all duration-200 active:scale-[0.98]"
+                className="btn-primary"
               >
                 <RefreshCw className={cn("w-4 h-4", isDrawing ? "animate-spin" : "")} />
                 {isDrawing ? "Drawing a note…" : "Draw a Scroll 📜"}
@@ -269,14 +261,14 @@ export default function MemoryJarPage() {
                 <div className="absolute top-0 right-0 p-3 flex gap-1 z-10">
                   <button
                     onClick={(e) => handleDelete(drawnNote._id, e)}
-                    className="p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/20 text-zinc-400 hover:text-rose-500 cursor-pointer transition-colors"
+                    className="rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/20 text-muted-foreground hover:text-rose-500 cursor-pointer transition-colors inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                     title="Delete Note"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
-                  <button
+                  <button aria-label="Close"
                     onClick={() => setDrawnNote(null)}
-                    className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 cursor-pointer transition-colors"
+                    className="rounded-lg hover:bg-black/5 dark:hover:bg-white/5 text-muted-foreground hover:text-zinc-600 dark:hover:text-zinc-200 cursor-pointer transition-colors inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -296,10 +288,10 @@ export default function MemoryJarPage() {
                     {drawnNote.userId.name.slice(0, 1)}
                   </div>
                   <div>
-                    <p className="text-[10px] font-bold text-muted-foreground">
+                    <p className="text-xs font-bold text-muted-foreground">
                       Dropped by {drawnNote.userId.name}
                     </p>
-                    <p className="text-[9px] text-muted-foreground/70 font-semibold uppercase tracking-wider">
+                    <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">
                       {format(new Date(drawnNote.createdAt), "PPP")}
                     </p>
                   </div>
@@ -308,7 +300,7 @@ export default function MemoryJarPage() {
             ) : (
               <motion.div
                 key="empty"
-                className="flex-1 flex flex-col items-center justify-center p-6 border-2 border-dashed border-border rounded-3xl bg-card/50 text-center min-h-[300px]"
+                className="flex-1 flex flex-col items-center justify-center p-6 border-2 border-dashed border-border rounded-3xl bg-card text-center min-h-[300px]"
               >
                 <Archive className="w-8 h-8 text-muted-foreground/30 mb-3" />
                 <p className="text-xs text-muted-foreground italic max-w-[200px] leading-relaxed">
@@ -325,7 +317,7 @@ export default function MemoryJarPage() {
       {notes.length > 0 && (
         <div className="mt-8 bg-card/40 border border-border/50 backdrop-blur-xs p-6 rounded-3xl shadow-md">
           <h3 className="font-bold text-foreground text-xs uppercase tracking-wider flex items-center gap-2 mb-4">
-            <Heart className="w-4 h-4 text-primary" /> Already Unfolded Chest History ({notes.length})
+            <Heart className="w-4 h-4 text-primary" /> Opened notes ({notes.length})
           </h3>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
@@ -337,14 +329,14 @@ export default function MemoryJarPage() {
                   "p-3 rounded-xl border flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-200 active:scale-95 group",
                   drawnNote?._id === note._id 
                     ? "bg-primary/10 border-primary text-primary" 
-                    : "bg-card/60 border-border hover:border-primary/40 text-muted-foreground hover:text-foreground"
+                    : "bg-card border-border hover:border-primary/40 text-muted-foreground hover:text-foreground"
                 )}
               >
                 <span className="text-xl mb-1 group-hover:scale-110 transition-transform">📜</span>
-                <span className="text-[9px] font-bold uppercase tracking-wider block">
+                <span className="text-xs font-bold uppercase tracking-wider block">
                   {format(new Date(note.createdAt), "MMM d")}
                 </span>
-                <span className="text-[8px] opacity-70 block truncate w-full max-w-[80px] mt-0.5">
+                <span className="text-xs opacity-70 block truncate w-full max-w-[80px] mt-0.5">
                   {note.userId.name}
                 </span>
               </button>
@@ -358,14 +350,14 @@ export default function MemoryJarPage() {
           <Sheet title="Drop a note in the jar" onClose={() => setIsModalOpen(false)}>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Note Content</label>
-                  <textarea
+                  <label htmlFor="memoryjarview-1" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Note Content</label>
+                  <textarea id="memoryjarview-1"
                     required
                     rows={4}
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
                     placeholder="Write a sweet reminder, cute memory, or comforting message..."
-                    className="w-full px-4 py-2.5 rounded-xl text-sm bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
                   />
                 </div>
 
@@ -373,7 +365,7 @@ export default function MemoryJarPage() {
                   <button
                     type="submit"
                     disabled={creating || !content.trim()}
-                    className="w-full py-3 rounded-xl font-semibold text-sm bg-primary text-white hover:bg-primary-hover active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-200 shadow-md hover:shadow-lg mt-2 cursor-pointer"
+                    className="btn-primary w-full mt-2"
                   >
                     {creating ? (
                       <span className="flex items-center justify-center gap-2">

@@ -47,7 +47,7 @@ export function ResetPasswordForm({ email, token }: { email: string; token: stri
     <div className="w-full max-w-md mx-auto">
       <div className="text-center mb-6">
         <Logo className="mb-4 inline-block h-16 w-16" />
-        <h1 className="text-3xl font-bold tracking-tight text-foreground font-display">Choose a new password</h1>
+        <h1 className="type-title">Choose a new password</h1>
         {linkIsValid && <p className="mt-2 text-sm text-muted-foreground">for {email}</p>}
       </div>
 
@@ -57,16 +57,16 @@ export function ResetPasswordForm({ email, token }: { email: string; token: stri
             <p className="text-sm text-muted-foreground">
               This reset link is incomplete. Open the link from your email again, or request a new one.
             </p>
-            <Link href="/forgot-password" className="inline-block w-full btn-primary">
+            <Link href="/forgot-password" className="btn-primary inline-block w-full">
               Request a New Link
             </Link>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <label htmlFor="reset-1" className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">New Password</label>
+              <label htmlFor="reset-1" className="text-xs font-bold text-foreground/70 uppercase tracking-wider">New Password</label>
               <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <input
                   id="reset-1"
                   type={showPassword ? "text" : "password"}
@@ -82,7 +82,7 @@ export function ResetPasswordForm({ email, token }: { email: string; token: stri
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-0 flex h-[44px] w-[44px] items-center justify-center top-1/2 -translate-y-1/2 text-muted-foreground/50 hover:text-foreground transition-colors"
+                  className="absolute right-0 flex h-[44px] w-[44px] items-center justify-center top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -90,9 +90,9 @@ export function ResetPasswordForm({ email, token }: { email: string; token: stri
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="reset-2" className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Confirm Password</label>
+              <label htmlFor="reset-2" className="text-xs font-bold text-foreground/70 uppercase tracking-wider">Confirm Password</label>
               <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <input
                   id="reset-2"
                   type={showPassword ? "text" : "password"}
@@ -108,12 +108,12 @@ export function ResetPasswordForm({ email, token }: { email: string; token: stri
             </div>
 
             {error && (
-              <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-xs text-rose-500 font-semibold text-center bg-rose-50 dark:bg-rose-950/20 py-1.5 px-3 rounded-lg border border-rose-100 dark:border-rose-900/30">
+              <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-xs text-primary font-semibold text-center bg-rose-50 dark:bg-rose-950/20 py-1.5 px-3 rounded-lg border border-rose-100 dark:border-rose-900/30">
                 {error}
               </motion.p>
             )}
 
-            <button type="submit" disabled={isLoading} className="w-full btn-primary mt-2">
+            <button type="submit" disabled={isLoading} className="btn-primary w-full mt-2">
               {isLoading ? (
                 <span className="flex items-center justify-center gap-2">
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -125,10 +125,10 @@ export function ResetPasswordForm({ email, token }: { email: string; token: stri
             </button>
 
             <div className="flex justify-center gap-6 pt-2">
-              <Link href="/forgot-password" className="inline-flex min-h-[44px] items-center px-2 text-[13px] font-semibold text-muted-foreground hover:text-primary transition-colors">
+              <Link href="/forgot-password" className="inline-flex min-h-[44px] items-center px-2 text-sm font-semibold text-muted-foreground hover:text-primary transition-colors">
                 Request a new link
               </Link>
-              <Link href="/login" className="inline-flex min-h-[44px] items-center px-2 text-[13px] font-semibold text-muted-foreground hover:text-primary transition-colors">
+              <Link href="/login" className="inline-flex min-h-[44px] items-center px-2 text-sm font-semibold text-muted-foreground hover:text-primary transition-colors">
                 ← Back to Sign In
               </Link>
             </div>

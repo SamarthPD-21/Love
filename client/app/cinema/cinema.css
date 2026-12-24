@@ -22,7 +22,7 @@
   --cinema-accent-rose: #E8587A;
   --cinema-accent-gold: #D4A574;
   --cinema-text: #F0EAF4;
-  --cinema-text-muted: rgba(240, 234, 244, 0.45);
+  --cinema-text-muted: rgba(240, 234, 244, 0.65);
 
   background: var(--cinema-bg);
   color: var(--cinema-text);
@@ -210,6 +210,10 @@
   background: linear-gradient(90deg, rgba(0, 0, 0, 0.5) 0%, transparent 100%);
   pointer-events: none;
   z-index: 1;
+}
+
+.cinema-curtains::before {
+  left: 0;
 }
 
 .cinema-curtains::after {
@@ -810,7 +814,7 @@
   align-items: center;
   gap: 6px;
   padding: 3px 10px;
-  font-size: 0.7rem;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -1073,7 +1077,7 @@
   /* Sticker Pack Tabs */
   .cinema-sticker-pack-tab {
     padding: 6px 10px;
-    font-size: 0.7rem;
+    font-size: 12px;
   }
 
   /* Emoji Row — Larger touch targets */
@@ -1120,7 +1124,7 @@
   }
   .cinema-tab {
     padding: 8px 10px;
-    font-size: 9px;
+    font-size: 12px;
   }
 
   /* Settings Card */
@@ -1133,7 +1137,7 @@
   .cinema-action-btn {
     padding: 12px 6px;
     min-height: 44px;
-    font-size: 9px;
+    font-size: 12px;
     border-radius: 12px;
   }
   .cinema-action-btn .action-icon {
@@ -1152,21 +1156,21 @@
   /* Trigger Buttons */
   .cinema-trigger-btn {
     padding: 10px;
-    font-size: 10px;
+    font-size: 12px;
     border-radius: 10px;
   }
 
   /* LIVE Badge */
   .cinema-live-badge {
     padding: 2px 8px;
-    font-size: 0.65rem;
+    font-size: 12px;
   }
 
   /* Action Toast */
   .cinema-action-toast {
     top: 16px;
     padding: 8px 16px;
-    font-size: 0.7rem;
+    font-size: 12px;
     border-radius: 24px;
     max-width: calc(100% - 32px);
   }
@@ -1263,7 +1267,7 @@
 }
 
 .cinema-settings-label {
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 900;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.3);
@@ -1333,7 +1337,7 @@
   color: rgba(255, 255, 255, 0.6);
   cursor: pointer;
   transition: all 0.25s var(--cinema-ease-spring);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   text-align: center;
   line-height: 1.2;
@@ -1451,7 +1455,7 @@
   gap: 6px;
   padding: 9px 12px;
   border-radius: 10px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -1516,7 +1520,7 @@
   gap: 6px;
   padding: 12px;
   border-radius: 12px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.25s var(--cinema-ease-spring);
@@ -1585,7 +1589,7 @@
 }
 
 .cinema-msg-status .tick {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   opacity: 0.5;
   transition: all 0.3s var(--cinema-ease-smooth);
@@ -1607,7 +1611,7 @@
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.04);
   border-left: 2.5px solid var(--cinema-accent-rose);
-  font-size: 0.7rem;
+  font-size: 12px;
   color: rgba(255, 255, 255, 0.5);
   line-height: 1.4;
   max-width: 100%;
@@ -1621,7 +1625,7 @@
 }
 
 .cinema-reply-quote .reply-sender {
-  font-size: 0.625rem;
+  font-size: 12px;
   font-weight: 800;
   color: var(--cinema-accent-rose);
   text-transform: uppercase;
@@ -1656,7 +1660,7 @@
 }
 
 .cinema-reply-preview .preview-sender {
-  font-size: 0.625rem;
+  font-size: 12px;
   font-weight: 800;
   color: var(--cinema-accent-rose);
   text-transform: uppercase;
@@ -1664,7 +1668,7 @@
 }
 
 .cinema-reply-preview .preview-text {
-  font-size: 0.7rem;
+  font-size: 12px;
   color: rgba(255, 255, 255, 0.45);
   white-space: nowrap;
   overflow: hidden;
@@ -1811,7 +1815,7 @@
 }
 
 .cinema-reply-preview .preview-sender {
-  font-size: 0.625rem;
+  font-size: 12px;
   font-weight: 700;
   color: var(--cinema-accent-rose);
   text-transform: uppercase;
@@ -1819,7 +1823,7 @@
 }
 
 .cinema-reply-preview .preview-text {
-  font-size: 0.7rem;
+  font-size: 12px;
   color: rgba(255, 255, 255, 0.5);
   white-space: nowrap;
   overflow: hidden;
@@ -1860,7 +1864,7 @@
 }
 
 .cinema-reply-quote .reply-sender {
-  font-size: 0.5625rem;
+  font-size: 12px;
   font-weight: 700;
   color: var(--cinema-accent-rose);
   text-transform: uppercase;
@@ -1868,7 +1872,7 @@
 }
 
 .cinema-reply-quote .reply-text {
-  font-size: 0.65rem;
+  font-size: 12px;
   color: rgba(255, 255, 255, 0.35);
   white-space: nowrap;
   overflow: hidden;
@@ -2051,3 +2055,7 @@
     box-shadow: 0 4px 28px rgba(232, 88, 122, 0.6), 0 0 0 6px rgba(232, 88, 122, 0.08);
   }
 }
+
+/* Lobby type and touch areas; the sizes only, playback is untouched. */
+.cinema-root .font-serif { font-family: var(--font-playfair-display), Georgia, serif; }
+.cinema-root button { min-height: 44px; min-width: 44px; }

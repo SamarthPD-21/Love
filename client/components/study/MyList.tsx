@@ -133,7 +133,7 @@ export function MyList({ day, name }: { day: StudyToday; name: string }) {
         {rows(open)}
         <div role="status" className="empty:hidden">
           {open.length > 0 ? null : allDone ? (
-            <p className="flex items-center gap-3 py-2 text-[16px] text-foreground">
+            <p className="flex items-center gap-3 py-2 text-base text-foreground">
               <span key={finishes} className={`relative flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 ${finishes ? "done-pop" : ""}`}>
                 <Check aria-hidden="true" className="h-4 w-4 text-primary" />
                 {finishes > 0 &&
@@ -144,12 +144,12 @@ export function MyList({ day, name }: { day: StudyToday; name: string }) {
               All done for today
             </p>
           ) : (
-            <p className="py-2 text-[16px] text-muted-foreground">Nothing planned yet. Start with one small task.</p>
+            <p className="py-2 text-base text-muted-foreground">Nothing planned yet. Start with one small task.</p>
           )}
         </div>
         {done.length > 0 ? (
           <details className="group">
-            <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 text-[14px] font-semibold text-muted-foreground [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 text-sm font-semibold text-muted-foreground [&::-webkit-details-marker]:hidden">
               <ChevronRight aria-hidden="true" className="h-4 w-4 group-open:rotate-90" />
               Done ({done.length})
             </summary>

@@ -123,25 +123,17 @@ export default function DreamsPage() {
   return (
     <div className="flex flex-col pb-8">
       {/* Header */}
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground flex items-center gap-2">
-            <Target className="w-8 h-8 text-primary" /> Our Dreams
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Bucket lists, travel maps, and shared goals for our future together 🎯
-          </p>
-        </div>
+      <div className="flex justify-end gap-2">
         <button
           onClick={() => setIsModalOpen(true)}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-semibold transition-all duration-200 cursor-pointer shadow-md hover:shadow-lg active:scale-[0.98]"
+          className="btn-primary"
         >
           <Plus className="w-4 h-4" /> Add Goal
         </button>
       </div>
 
       {/* Progress Bar Header Card */}
-      <div className="bg-card/80 border border-border/50 backdrop-blur-md rounded-3xl p-6 shadow-xl mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+      <div className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-sm mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
         <div className="flex-1">
           <div className="flex justify-between items-center mb-2">
             <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
@@ -166,9 +158,9 @@ export default function DreamsPage() {
               key={cat}
               onClick={() => setActiveFilter(cat)}
               className={cn(
-                "px-3.5 py-1.5 rounded-xl text-xs font-semibold capitalize border transition-all cursor-pointer",
+                "px-3.5 py-1.5 rounded-xl text-xs font-semibold capitalize border transition-all cursor-pointer min-h-[44px]",
                 activeFilter === cat
-                  ? "bg-primary border-primary text-white"
+                  ? "bg-primary border-primary text-primary-foreground"
                   : "bg-card border-border text-muted-foreground hover:bg-muted"
               )}
             >
@@ -182,12 +174,12 @@ export default function DreamsPage() {
       {load.isRefetchError && <div className="mb-4"><StaleNote onRetry={() => fetchDreams()} /></div>}
       {loading ? (
         <div className="flex-1 flex items-center justify-center">
-          <Loader2 className="w-8 h-8 text-primary animate-spin" />
+          <Loader2 className="w-6 h-6 text-primary animate-spin" />
         </div>
       ) : load.isLoadingError ? (
         <LoadError message="Couldn't load your dreams." onRetry={() => { setLoading(true); fetchDreams(); }} />
       ) : filteredDreams.length === 0 ? (
-        <div className="flex-1 flex flex-col items-center justify-center p-8 bg-card/50 border border-border/50 rounded-3xl backdrop-blur-sm text-center">
+        <div className="flex-1 flex flex-col items-center justify-center p-8 bg-card border border-border rounded-2xl text-center">
           <Target className="w-12 h-12 text-muted-foreground/30 mb-3" />
           <h3 className="text-lg font-bold text-foreground">No dreams found</h3>
           <p className="text-sm text-muted-foreground mt-1 max-w-xs mx-auto">
@@ -212,12 +204,12 @@ export default function DreamsPage() {
               >
                 <div>
                   <div className="flex items-start justify-between gap-4 mb-2">
-                    <span className="text-[9px] font-bold text-primary uppercase tracking-wider bg-primary/10 py-1 px-2.5 rounded-full">
+                    <span className="text-xs font-bold text-foreground uppercase tracking-wider bg-primary/10 py-1 px-2.5 rounded-full">
                       {dream.category}
                     </span>
-                    <button
+                    <button aria-label="Delete"
                       onClick={(e) => handleDelete(dream._id, e)}
-                      className="p-1 rounded-lg text-zinc-400 hover:text-rose-500 transition-colors cursor-pointer"
+                      className="rounded-lg text-muted-foreground hover:text-rose-500 transition-colors cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -227,7 +219,7 @@ export default function DreamsPage() {
                     {dream.isCompleted ? (
                       <CheckSquare className="w-5 h-5 text-emerald-500 shrink-0" />
                     ) : (
-                      <Square className="w-5 h-5 text-zinc-400 shrink-0" />
+                      <Square className="w-5 h-5 text-muted-foreground shrink-0" />
                     )}
                     <h3 className={cn(
                       "font-bold text-foreground text-base leading-snug",
@@ -240,7 +232,7 @@ export default function DreamsPage() {
                   {dream.description && (
                     <p className={cn(
                       "text-xs text-muted-foreground mt-2 pl-8 leading-relaxed",
-                      dream.isCompleted ? "line-through opacity-60" : ""
+                      dream.isCompleted ? "line-through" : ""
                     )}>
                       {dream.description}
                     </p>
@@ -248,8 +240,8 @@ export default function DreamsPage() {
                 </div>
 
                 {dream.targetDate && (
-                  <div className="mt-4 pl-8 flex items-center gap-1.5 text-[9px] text-muted-foreground font-semibold uppercase tracking-wider">
-                    <Calendar className="w-3.5 h-3.5 text-primary" />
+                  <div className="mt-4 pl-8 flex items-center gap-1.5 text-xs text-muted-foreground font-semibold uppercase tracking-wider">
+                    <Calendar className="w-4 h-4 text-primary" />
                     <span>Target: {format(new Date(dream.targetDate), "PP")}</span>
                   </div>
                 )}
@@ -264,34 +256,34 @@ export default function DreamsPage() {
           <Sheet title="Add Future Goal" onClose={() => setIsModalOpen(false)}>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Goal Title</label>
-                  <input
+                  <label htmlFor="dreamsview-1" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Goal Title</label>
+                  <input id="dreamsview-1"
                     type="text"
                     required
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. Travel to Switzerland, Buy an apartment"
-                    className="w-full px-4 py-2.5 rounded-xl text-sm bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Description (Optional)</label>
-                  <textarea
+                  <label htmlFor="dreamsview-2" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Description (Optional)</label>
+                  <textarea id="dreamsview-2"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="How are we going to make this dream happen?"
-                    className="w-full px-4 py-2.5 rounded-xl text-sm bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Category</label>
-                    <select
+                    <label htmlFor="dreamsview-3" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Category</label>
+                    <select id="dreamsview-3"
                       value={category}
                       onChange={(e) => setCategory(e.target.value as "travel" | "fun" | "house" | "career" | "general")}
-                      className="w-full px-3 py-2.5 rounded-xl text-sm bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200 cursor-pointer"
+                      className="w-full px-3 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200 cursor-pointer"
                     >
                       <option value="general">General</option>
                       <option value="travel">Travel</option>
@@ -302,18 +294,18 @@ export default function DreamsPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Target Date</label>
-                    <input
+                    <label htmlFor="dreamsview-4" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Target Date</label>
+                    <input id="dreamsview-4"
                       type="date"
                       value={targetDate}
                       onChange={(e) => setTargetDate(e.target.value)}
-                      className="w-full px-3 py-2.5 rounded-xl text-sm bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                      className="w-full px-3 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
                     />
                   </div>
                 </div>
 
                 {error && (
-                  <p className="text-xs text-rose-500 font-semibold bg-rose-50 dark:bg-rose-950/20 py-1.5 px-3 rounded-lg border border-rose-100 dark:border-rose-900/30">
+                  <p className="text-xs text-primary font-semibold bg-rose-50 dark:bg-rose-950/20 py-1.5 px-3 rounded-lg border border-rose-100 dark:border-rose-900/30">
                     {error}
                   </p>
                 )}
@@ -322,7 +314,7 @@ export default function DreamsPage() {
                   <button
                     type="submit"
                     disabled={submitting || !title}
-                    className="w-full py-3 rounded-xl font-semibold text-sm bg-primary text-white hover:bg-primary-hover active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-200 shadow-md hover:shadow-lg mt-2 cursor-pointer"
+                    className="btn-primary w-full mt-2"
                   >
                     {submitting ? (
                       <span className="flex items-center justify-center gap-2">

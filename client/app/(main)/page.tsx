@@ -219,8 +219,8 @@ export default function HomePage() {
             <motion.div
               className={cn("pt-4 border-t flex flex-col gap-1.5", borderDividerColor, messagePending && "invisible")}
             >
-              <div className={cn("flex items-center gap-1.5 text-[12px] font-black uppercase tracking-widest", messageLabelColor)}>
-                <MessageCircleHeart className="w-3.5 h-3.5 text-primary fill-primary" />
+              <div className={cn("flex items-center gap-1.5 text-xs font-black uppercase tracking-widest", messageLabelColor)}>
+                <MessageCircleHeart className="w-4 h-4 text-primary fill-primary" />
                 <span>{dailyMessageResponse?.message && !dailyMessageResponse.isFallback ? "Today's Message" : "A general note"}</span>
               </div>
               <p className={cn("min-h-[2lh] font-display text-lg sm:text-xl leading-relaxed italic pl-3 border-l border-primary/30", messageColor)}>
@@ -240,14 +240,14 @@ export default function HomePage() {
             className="mb-8"
           >
             <div className="flex items-center gap-2 mb-3">
-              <Activity className="w-3.5 h-3.5 text-primary" />
-              <span className="text-[12px] font-black uppercase tracking-widest text-muted-foreground">
+              <Activity className="w-4 h-4 text-primary" />
+              <span className="text-xs font-black uppercase tracking-widest text-muted-foreground">
                 Recent Activity
               </span>
             </div>
             <div className="flex h-[52px] gap-2 overflow-x-auto pb-2 scrollbar-none">
               {recentNotifs.length === 0 && (
-                <p className="self-center text-[13px] text-muted-foreground" role="status">
+                <p className="self-center text-sm text-muted-foreground" role="status">
                   {notifsPending ? <span className="sr-only">Loading activity</span> : "Nothing new yet."}
                 </p>
               )}
@@ -260,7 +260,7 @@ export default function HomePage() {
                   }}
                   className={cn(
                     "flex-shrink-0 flex min-h-[44px] items-center gap-2 px-3 py-2 rounded-xl border",
-                    "bg-card/60 dark:bg-card/60 border-border/50 shadow-sm",
+                    "bg-card dark:bg-card border-border shadow-sm",
                     "hover:border-primary/30 transition-all cursor-pointer group",
                     !notif.isRead && "border-primary/20 bg-primary/[0.03]"
                   )}
@@ -271,7 +271,7 @@ export default function HomePage() {
                   <span className="text-xs font-medium text-foreground whitespace-nowrap truncate max-w-[180px]">
                     {notif.title}
                   </span>
-                  <span className="text-[12px] text-muted-foreground whitespace-nowrap">
+                  <span className="text-xs text-muted-foreground whitespace-nowrap">
                     {formatDistanceToNow(new Date(notif.createdAt), { addSuffix: false })}
                   </span>
                 </Link>
@@ -294,7 +294,7 @@ export default function HomePage() {
               href={action.href}
               onClick={() => playSound("tap")}
               className={cn(
-                "flex flex-col items-center justify-center p-4 rounded-2xl bg-card/60 dark:bg-card/60 border border-border/50 hover:bg-card hover:shadow-md transition-all duration-300 text-center group cursor-pointer active:scale-95 shadow-sm",
+                "flex flex-col items-center justify-center p-4 rounded-2xl bg-card dark:bg-card border border-border hover:bg-card hover:shadow-sm transition-all duration-300 text-center group cursor-pointer active:scale-95 shadow-sm",
                 action.colorClass
               )}
             >
@@ -359,7 +359,7 @@ export default function HomePage() {
                     </div>
                   )}
                 </div>
-                <span className="absolute -bottom-1 -right-1 bg-primary text-primary-foreground text-[8px] font-black px-1.5 py-0.5 rounded-full border border-background uppercase tracking-widest leading-none scale-90 shadow-sm">Me</span>
+                <span className="absolute -bottom-1 -right-1 bg-primary text-primary-foreground text-xs font-black px-1.5 py-0.5 rounded-full border border-background uppercase tracking-widest leading-none scale-90 shadow-sm">Me</span>
               </div>
 
               {/* Connector */}
@@ -384,7 +384,7 @@ export default function HomePage() {
                       </div>
                     )}
                   </div>
-                  <span className="absolute -bottom-1 -right-1 bg-secondary text-secondary-foreground text-[8px] font-black px-1.5 py-0.5 rounded-full border border-background uppercase tracking-widest leading-none scale-90 shadow-sm">Love</span>
+                  <span className="absolute -bottom-1 -right-1 bg-secondary text-secondary-foreground text-xs font-black px-1.5 py-0.5 rounded-full border border-background uppercase tracking-widest leading-none scale-90 shadow-sm">Love</span>
                 </div>
               ) : (
                 <Link
@@ -413,7 +413,7 @@ export default function HomePage() {
                 <Link
                   href="/dreams"
                   onClick={() => playSound("tap")}
-                  className="-my-3 flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-end text-[13px] font-bold text-primary hover:underline"
+                  className="-my-3 flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-end text-sm font-bold text-primary hover:underline"
                 >
                   All <ArrowRight className="w-2.5 h-2.5 ml-0.5" />
                 </Link>
@@ -436,11 +436,11 @@ export default function HomePage() {
               )
             ) : (
               <div className="flex flex-col justify-center min-h-14">
-                <p className="text-[13px] text-muted-foreground italic">No countdowns set.</p>
+                <p className="text-sm text-muted-foreground italic">No countdowns set.</p>
                 <Link
                   href="/dreams"
                   onClick={() => playSound("tap")}
-                  className="inline-flex min-h-[44px] items-center self-start text-[13px] font-bold text-primary hover:underline"
+                  className="inline-flex min-h-[44px] items-center self-start text-sm font-bold text-primary hover:underline"
                 >
                   Create one now ⏰
                 </Link>
@@ -458,7 +458,7 @@ export default function HomePage() {
               <Link
                 href="/profile"
                 onClick={() => playSound("tap")}
-                className="-my-3 flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-end text-[13px] font-bold text-primary hover:underline"
+                className="-my-3 flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-end text-sm font-bold text-primary hover:underline"
               >
                 Profile <ArrowRight className="w-2.5 h-2.5 ml-0.5" />
               </Link>
@@ -476,11 +476,11 @@ export default function HomePage() {
                   <p className="text-3xl font-black text-foreground tabular-nums">{location.distance.toFixed(1)}</p>
                   <span className="text-xs font-bold text-muted-foreground">km apart</span>
                 </div>
-                <p className="text-[13px] text-primary font-bold mt-1">Just a heartbeat away ❤️</p>
+                <p className="text-sm text-primary font-bold mt-1">Just a heartbeat away ❤️</p>
               </div>
             ) : (
               <div className="flex flex-col justify-center min-h-14">
-                <p className="text-[13px] text-muted-foreground italic">
+                <p className="text-sm text-muted-foreground italic">
                   {!location.data.sharing
                     ? "Your location sharing is off."
                     : location.data.noPartner
@@ -495,7 +495,7 @@ export default function HomePage() {
                   <Link
                     href="/profile#location"
                     onClick={() => playSound("tap")}
-                    className="inline-flex min-h-[44px] items-center self-start text-[13px] font-bold text-primary hover:underline"
+                    className="inline-flex min-h-[44px] items-center self-start text-sm font-bold text-primary hover:underline"
                   >
                     Turn it on in Profile 📍
                   </Link>
@@ -525,7 +525,7 @@ export default function HomePage() {
                   className={cn("[grid-area:1/1] flex w-full flex-col items-center justify-center rounded-xl py-4 cursor-pointer", revealSurprise && "gift-out pointer-events-none")}
                 >
                   <span className="text-4xl filter drop-shadow-md" aria-hidden="true">🎁</span>
-                  <span className="mt-3 text-[13px] font-bold text-muted-foreground group-hover:text-primary">Tap to open</span>
+                  <span className="mt-3 text-sm font-bold text-muted-foreground group-hover:text-primary">Tap to open</span>
                 </button>
               )}
               <div className={cn("[grid-area:1/1] relative space-y-2 py-1 text-center", !revealSurprise && "invisible", justOpened && "rise-in")}>
@@ -536,12 +536,12 @@ export default function HomePage() {
                   <h4 className="text-xs font-black text-foreground truncate">
                     {surpriseResponse?.title || "Daily Surprise"}
                   </h4>
-                  <p className="text-[13px] text-muted-foreground line-clamp-2 italic">
+                  <p className="text-sm text-muted-foreground line-clamp-2 italic">
                     {surpriseResponse?.detail || "Click to see what was prepared!"}
                   </p>
                   <Link
                     href={surpriseResponse?.link || "/"}
-                    className="inline-flex min-h-[44px] items-center text-[13px] font-bold text-primary hover:underline bg-primary/10 px-4 rounded-full"
+                    className="inline-flex min-h-[44px] items-center text-sm font-bold text-primary hover:underline bg-primary/10 px-4 rounded-full"
                     onClick={(e) => {
                       e.stopPropagation();
                       playSound("tap");
@@ -575,7 +575,7 @@ export default function HomePage() {
                   <div className="relative">
                     <Sparkles className="w-8 h-8 text-primary/40 mx-auto mb-2 group-hover:rotate-12 transition-transform" />
                     <p className="font-extrabold text-foreground text-sm truncate">{memoryOfTheDay.title}</p>
-                    <p className="text-[13px] text-muted-foreground mt-1">
+                    <p className="text-sm text-muted-foreground mt-1">
                       {memoryOfTheDay.date
                         ? format(new Date(memoryOfTheDay.date), "MMM yyyy")
                         : "A saved memory"}
@@ -594,11 +594,11 @@ export default function HomePage() {
                   <div className="relative">
                     <Sparkles className="w-8 h-8 text-primary/40 mx-auto mb-2" />
                     <p className="font-extrabold text-foreground text-sm">No memories yet</p>
-                    <p className="text-[13px] text-muted-foreground mt-1">Save your first moment in the scrapbook.</p>
+                    <p className="text-sm text-muted-foreground mt-1">Save your first moment in the scrapbook.</p>
                     <Link
                       href="/scrapbook"
                       onClick={() => playSound("tap")}
-                      className="inline-flex min-h-[44px] items-center mt-3 text-[13px] font-bold text-primary hover:underline bg-primary/10 px-4 rounded-full"
+                      className="inline-flex min-h-[44px] items-center mt-3 text-sm font-bold text-primary hover:underline bg-primary/10 px-4 rounded-full"
                     >
                       Open scrapbook →
                     </Link>
@@ -631,10 +631,10 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={loadWeather}
-                className="min-h-14 self-start text-[13px] font-bold text-primary hover:underline cursor-pointer text-left"
+                className="min-h-14 self-start text-sm font-bold text-primary hover:underline cursor-pointer text-left"
               >
                 Show my weather
-                <span className="block text-[13px] font-normal text-muted-foreground">
+                <span className="block text-sm font-normal text-muted-foreground">
                   Uses your location on this device only for the forecast.
                 </span>
               </button>
@@ -666,7 +666,7 @@ function TimeBlock({ value, label }: { value: number; label: string }) {
       <span className="text-2xl sm:text-3xl font-black text-primary tabular-nums tracking-tight">
         {String(value).padStart(2, "0")}
       </span>
-      <span className="text-[9px] uppercase tracking-widest text-muted-foreground font-black mt-1 leading-none">
+      <span className="text-xs uppercase tracking-widest text-muted-foreground font-black mt-1 leading-none">
         {label}
       </span>
     </div>

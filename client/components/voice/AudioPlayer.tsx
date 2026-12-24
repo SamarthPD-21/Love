@@ -80,7 +80,7 @@ export function AudioPlayer({
   };
 
   return (
-    <div className={cn("bg-card border border-border p-4 rounded-2xl flex items-center gap-4 w-full shadow-sm hover:shadow-md transition-shadow", className)}>
+    <div className={cn("bg-card border border-border p-4 rounded-2xl flex items-center gap-4 w-full shadow-sm hover:shadow-sm transition-shadow", className)}>
       <audio
         ref={audioRef}
         src={url}
@@ -104,22 +104,22 @@ export function AudioPlayer({
           {title ? (
             <div className="truncate">
               <span className="font-semibold text-xs text-foreground block truncate">{title}</span>
-              {sender && <span className="text-[10px] text-muted-foreground block truncate">by {sender}</span>}
+              {sender && <span className="text-xs text-muted-foreground block truncate">by {sender}</span>}
             </div>
           ) : (
             <span className="text-xs text-muted-foreground">Voice Note</span>
           )}
           
           <div className="flex items-center gap-1.5 flex-shrink-0">
-            <span className="text-[10px] text-muted-foreground tabular-nums">
+            <span className="text-xs text-muted-foreground tabular-nums">
               {formatTime(currentTime)} / {formatTime(playerDuration)}
             </span>
             <button
               onClick={handleRestart}
-              className="p-1 rounded text-muted-foreground hover:text-foreground transition-colors"
+              className="rounded text-muted-foreground hover:text-foreground transition-colors inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
               title="Restart"
             >
-              <RotateCcw className="w-3 h-3" />
+              <RotateCcw className="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -128,6 +128,7 @@ export function AudioPlayer({
         <input
           ref={progressRef}
           type="range"
+          aria-label="Position"
           min="0"
           max={playerDuration || 100}
           value={currentTime}
@@ -140,12 +141,13 @@ export function AudioPlayer({
       <div className="hidden sm:flex items-center gap-2">
         <button
           onClick={() => setIsMuted(!isMuted)}
-          className="p-1 rounded text-muted-foreground hover:text-foreground transition-colors"
+          className="rounded text-muted-foreground hover:text-foreground transition-colors inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
         >
           {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
         </button>
         <input
           type="range"
+          aria-label="Volume"
           min="0"
           max="1"
           step="0.01"

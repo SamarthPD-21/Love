@@ -55,7 +55,7 @@ export function CarryPrompt({ tasks, today }: { tasks: Task[]; today: string }) 
         {waiting.map((task) => (
           <li key={task._id} className="flex flex-wrap items-center gap-x-2 border-t border-border py-2">
             <div className="min-w-[160px] flex-1">
-              <p className="break-words text-[16px] text-foreground">{task.title}</p>
+              <p className="break-words text-base text-foreground">{task.title}</p>
               <p className={meta}>{formatDay(task.date)}</p>
             </div>
             <div className="ml-auto flex gap-1">

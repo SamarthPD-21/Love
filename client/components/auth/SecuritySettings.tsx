@@ -11,9 +11,9 @@ import { format } from "date-fns";
 const inputClass =
   "w-full px-4 py-2.5 rounded-xl text-sm bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200";
 const primaryButtonClass =
-  "w-full py-2.5 rounded-xl font-semibold text-xs bg-primary hover:bg-primary-hover text-primary-foreground disabled:opacity-60 transition-all cursor-pointer shadow-md hover:shadow-lg active:scale-[0.98]";
+  "btn-primary w-full";
 const errorClass =
-  "text-xs text-rose-500 font-semibold bg-rose-50 dark:bg-rose-950/20 py-1.5 px-3 rounded-lg border border-rose-100 dark:border-rose-900/30";
+  "text-xs text-primary font-semibold bg-rose-50 dark:bg-rose-950/20 py-1.5 px-3 rounded-lg border border-rose-100 dark:border-rose-900/30";
 
 export function SecuritySettings({
   hasPartner,
@@ -96,7 +96,7 @@ export function SecuritySettings({
   return (
     <>
       {/* Change password */}
-      <div className="bg-card/80 border border-border/50 backdrop-blur-md rounded-3xl p-6 shadow-xl space-y-4">
+      <div className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
         <h3 className="font-bold text-foreground text-sm uppercase tracking-wider flex items-center gap-2">
           <KeyRound className="w-4 h-4 text-primary" /> Change Password
         </h3>
@@ -148,7 +148,7 @@ export function SecuritySettings({
             type="button"
             onClick={handleForgotCurrent}
             disabled={sendingLink || !email}
-            className="w-full py-2 text-xs font-semibold text-muted-foreground hover:text-primary disabled:opacity-60 transition-colors cursor-pointer"
+            className="w-full py-2 text-xs font-semibold text-muted-foreground hover:text-primary disabled:opacity-60 transition-colors cursor-pointer min-h-[44px]"
           >
             {sendingLink ? "Sending..." : "Forgot your current password? Email me a link"}
           </button>
@@ -162,11 +162,11 @@ export function SecuritySettings({
 
       {/* Partner password recovery */}
       {hasPartner && (
-        <div className="bg-card/80 border border-border/50 backdrop-blur-md rounded-3xl p-6 shadow-xl space-y-4">
+        <div className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
           <h3 className="font-bold text-foreground text-sm uppercase tracking-wider flex items-center gap-2">
             <LifeBuoy className="w-4 h-4 text-primary" /> Help {partnerName || "Partner"} Sign In
           </h3>
-          <p className="text-[11px] text-muted-foreground leading-relaxed">
+          <p className="text-xs text-muted-foreground leading-relaxed">
             If {partnerName || "your partner"} forgot their password, generate a one-time code and send it to them.
             They can use it under <span className="font-semibold">Forgot password?</span> on the sign-in page.
           </p>
@@ -180,14 +180,14 @@ export function SecuritySettings({
                 <button
                   onClick={handleCopy}
                   className={cn(
-                    "p-2 rounded-xl transition-all cursor-pointer",
+                    "rounded-xl transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center",
                     copied ? "bg-emerald-50 text-emerald-500" : "bg-card border border-border"
                   )}
                 >
-                  {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                 </button>
               </div>
-              <p className="text-[10px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 For {resetCode.partnerEmail} · expires at {format(new Date(resetCode.expiresAt), "h:mm a")} · works once
               </p>
             </div>

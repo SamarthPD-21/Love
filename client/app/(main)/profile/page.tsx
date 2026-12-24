@@ -183,7 +183,7 @@ export default function ProfilePage() {
         {/* Title Banner */}
         <div className="mb-10 text-center sm:text-left relative py-6">
           <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-accent/5 to-transparent blur-3xl rounded-3xl" />
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground font-display flex items-center justify-center sm:justify-start gap-2 relative">
+          <h1 className="type-title flex items-center justify-center sm:justify-start gap-2 relative">
             Profile Space <Heart className="w-6 h-6 text-primary fill-primary" />
           </h1>
           <p className="mt-2 text-muted-foreground text-sm max-w-xl">
@@ -212,9 +212,9 @@ export default function ProfilePage() {
                       playSound("tap");
                       setIsEditing(true);
                     }}
-                    className="-my-3 flex min-h-[44px] min-w-[44px] items-center justify-end gap-1 text-[13px] text-primary hover:underline font-bold"
+                    className="-my-3 flex min-h-[44px] min-w-[44px] items-center justify-end gap-1 text-sm text-primary hover:underline font-bold"
                   >
-                    <Edit3 className="w-3.5 h-3.5" /> Edit
+                    <Edit3 className="w-4 h-4" /> Edit
                   </button>
                 )}
               </div>
@@ -231,8 +231,8 @@ export default function ProfilePage() {
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Display Name</label>
-                    <input
+                    <label htmlFor="profile-page-1" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Display Name</label>
+                    <input id="profile-page-1"
                       type="text"
                       value={editName}
                       onChange={(e) => setEditName(e.target.value)}
@@ -246,7 +246,7 @@ export default function ProfilePage() {
                     <button
                       type="submit"
                       disabled={updateProfileMutation.isPending}
-                      className="flex-1 py-2 bg-primary text-primary-foreground font-bold rounded-xl flex items-center justify-center gap-2 hover:bg-primary/95 transition-all shadow-sm cursor-pointer disabled:opacity-50"
+                      className="btn-primary flex-1"
                     >
                       {updateProfileMutation.isPending ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -263,7 +263,7 @@ export default function ProfilePage() {
                         setEditName(profileData.name || "");
                         setEditAvatar(profileData.avatar ? [profileData.avatar] : []);
                       }}
-                      className="px-4 py-2 border border-border hover:bg-muted/50 font-bold rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                      className="px-4 py-2 border border-border hover:bg-muted/50 font-bold rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer min-h-[44px]"
                     >
                       <X className="w-4 h-4" /> Cancel
                     </button>
@@ -278,7 +278,7 @@ export default function ProfilePage() {
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={profileData.avatar} alt={profileData.name} className="w-full h-full object-cover" />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center font-black text-primary text-2xl">
+                        <div className="w-full h-full flex items-center justify-center font-black text-foreground text-2xl">
                           {profileData.name?.slice(0, 2).toUpperCase()}
                         </div>
                       )}
@@ -290,13 +290,13 @@ export default function ProfilePage() {
                     <div>
                       <h3 className="text-xl font-extrabold text-foreground">{profileData.name}</h3>
                       <p className="text-xs text-muted-foreground mt-0.5 flex items-center justify-center sm:justify-start gap-1">
-                        <Mail className="w-3.5 h-3.5 shrink-0" /> {profileData.email}
+                        <Mail className="w-4 h-4 shrink-0" /> {profileData.email}
                       </p>
                     </div>
 
                     <div className="pt-2 border-t border-border/40 space-y-2">
                       <div className="flex items-center justify-center sm:justify-start gap-1.5 text-xs text-muted-foreground">
-                        <Calendar className="w-3.5 h-3.5" />
+                        <Calendar className="w-4 h-4" />
                         <span>Joined Space: {format(new Date(profileData.createdAt), "MMMM d, yyyy")}</span>
                       </div>
                       
@@ -316,11 +316,11 @@ export default function ProfilePage() {
             <div>
               <div className="flex items-center justify-between border-b border-border/40 pb-4 mb-6">
                 <div className="flex items-center gap-2">
-                  <Heart className="w-4 h-4 text-secondary fill-secondary" />
+                  <Heart className="w-4 h-4 text-foreground fill-secondary" />
                   <span className="font-bold uppercase tracking-widest text-xs">My Partner</span>
                 </div>
                 {partner && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-500/10 text-emerald-400 text-[10px] font-extrabold rounded-full border border-emerald-500/20">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 text-xs font-extrabold rounded-full border border-emerald-500/20">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> Connected
                   </span>
                 )}
@@ -335,7 +335,7 @@ export default function ProfilePage() {
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={partner.avatar} alt={partner.name} className="w-full h-full object-cover" />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center font-black text-secondary text-2xl">
+                        <div className="w-full h-full flex items-center justify-center font-black text-foreground text-2xl">
                           {partner.name.slice(0, 2).toUpperCase()}
                         </div>
                       )}
@@ -347,13 +347,13 @@ export default function ProfilePage() {
                     <div>
                       <h3 className="text-xl font-extrabold text-foreground">{partner.name}</h3>
                       <p className="text-xs text-muted-foreground mt-0.5 flex items-center justify-center sm:justify-start gap-1">
-                        <Mail className="w-3.5 h-3.5 shrink-0" /> {partner.email}
+                        <Mail className="w-4 h-4 shrink-0" /> {partner.email}
                       </p>
                     </div>
 
                     <div className="pt-2 border-t border-border/40 space-y-2">
                       <div className="flex items-center justify-center sm:justify-start gap-1.5 text-xs text-muted-foreground">
-                        <Calendar className="w-3.5 h-3.5" />
+                        <Calendar className="w-4 h-4" />
                         <span>Joined Space: {format(new Date(partner.createdAt), "MMMM d, yyyy")}</span>
                       </div>
                       
@@ -400,7 +400,7 @@ export default function ProfilePage() {
             <span className="font-black uppercase tracking-widest text-xs text-muted-foreground">Virtual Hug Station</span>
           </div>
 
-          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground font-display">
+          <h2 className="type-section">
             Hugs Exchanged
           </h2>
           <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
@@ -429,15 +429,15 @@ export default function ProfilePage() {
                 <span className="text-3xl font-black text-primary tabular-nums">
                   {hugsData?.myHugs || 0}
                 </span>
-                <span className="text-[9px] uppercase tracking-widest text-muted-foreground font-black mt-1.5 block">
+                <span className="text-xs uppercase tracking-widest text-muted-foreground font-black mt-1.5 block">
                   Sent By Me
                 </span>
               </div>
               <div className="p-3 bg-muted/50 rounded-2xl border border-border/40 shadow-inner">
-                <span className="text-3xl font-black text-secondary tabular-nums">
+                <span className="text-3xl font-black text-foreground tabular-nums">
                   {hugsData?.partnerHugs || 0}
                 </span>
-                <span className="text-[9px] uppercase tracking-widest text-muted-foreground font-black mt-1.5 block">
+                <span className="text-xs uppercase tracking-widest text-muted-foreground font-black mt-1.5 block">
                   Sent By Partner
                 </span>
               </div>
@@ -475,15 +475,16 @@ export default function ProfilePage() {
             <form onSubmit={handleSaveAnniversary} className="flex flex-col sm:flex-row gap-3 w-full md:w-auto shrink-0">
               <input
                 type="date"
+                aria-label="Anniversary date"
                 value={anniversaryDate}
                 onChange={(e) => setAnniversaryDate(e.target.value)}
-                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-muted/50 border border-border/80 focus:border-primary focus:outline-none transition-all font-semibold text-sm cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-muted/50 border border-border/80 focus:border-primary focus:outline-none transition-all font-semibold cursor-pointer"
                 required
               />
               <button
                 type="submit"
                 disabled={isSavingAnniversary}
-                className="w-full sm:w-auto min-h-[44px] px-5 py-2 bg-primary text-primary-foreground font-bold text-sm rounded-xl flex items-center justify-center gap-2 hover:bg-primary/95 transition-all shadow-sm cursor-pointer disabled:opacity-50"
+                className="btn-primary w-full sm:w-auto"
               >
                 {isSavingAnniversary ? (
                   <Loader2 className="w-4 h-4 animate-spin" />

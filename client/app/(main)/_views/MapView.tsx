@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { Map as MapIcon, Plus, Trash2, MapPin, Loader2, Search } from "lucide-react";
+import { Plus, Trash2, MapPin, Loader2, Search } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
@@ -189,9 +189,9 @@ export default function MapPage() {
       marker.bindPopup(`
         <div class="p-3 space-y-1 rounded-xl select-text">
           <h4 class="font-bold text-xs text-foreground leading-tight m-0">${pin.title}</h4>
-          <span class="text-[9px] uppercase tracking-wider font-extrabold text-primary">${pin.category} ${formattedDate ? `• ${formattedDate}` : ""}</span>
-          ${pin.description ? `<p class="text-[10px] text-muted-foreground m-0 mt-1 italic">&ldquo;${pin.description}&rdquo;</p>` : ""}
-          <p class="text-[8px] text-muted-foreground/60 m-0 mt-1">Coords: ${pin.lat.toFixed(4)}, ${pin.lng.toFixed(4)}</p>
+          <span class="text-xs uppercase tracking-wider font-extrabold text-primary">${pin.category} ${formattedDate ? `• ${formattedDate}` : ""}</span>
+          ${pin.description ? `<p class="text-xs text-muted-foreground m-0 mt-1 italic">&ldquo;${pin.description}&rdquo;</p>` : ""}
+          <p class="text-xs text-muted-foreground m-0 mt-1">Coords: ${pin.lat.toFixed(4)}, ${pin.lng.toFixed(4)}</p>
         </div>
       `);
 
@@ -304,15 +304,7 @@ export default function MapPage() {
       />
 
       {/* Header */}
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground flex items-center gap-2 font-display">
-            <MapIcon className="w-8 h-8 text-primary" /> Travel Pinboard
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Pins of special spots we visited or plan to travel to. Click the map to drop a marker! 🗺️
-          </p>
-        </div>
+      <div className="flex justify-end gap-2">
         <button
           onClick={() => {
             playSound("tap");
@@ -321,7 +313,7 @@ export default function MapPage() {
             setGoogleMapsUrl("");
             setIsModalOpen(true);
           }}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-semibold transition-all duration-200 cursor-pointer shadow-md hover:shadow-lg active:scale-[0.98]"
+          className="btn-primary"
         >
           <Plus className="w-4 h-4" /> Drop a Pin
         </button>
@@ -331,14 +323,14 @@ export default function MapPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch flex-1">
         
         {/* Left/Middle: The Map Container */}
-        <div className="lg:col-span-2 flex flex-col items-stretch p-3 bg-card border-2 border-border/80 rounded-3xl relative min-h-[420px] shadow-lg select-none">
+        <div className="lg:col-span-2 flex flex-col items-stretch p-3 bg-card border-2 border-border rounded-2xl relative min-h-[420px] shadow-sm select-none">
           <div 
             id="map-container"
             className="flex-1 w-full rounded-2xl overflow-hidden z-0 border border-border bg-muted/20 relative"
           >
             {!leafletLoaded && (
               <div className="absolute inset-0 flex flex-col items-center justify-center text-muted-foreground gap-3">
-                <Loader2 className="w-8 h-8 text-primary animate-spin" />
+                <Loader2 className="w-6 h-6 text-primary animate-spin" />
                 <p className="text-xs font-semibold">Aligning satellites...</p>
               </div>
             )}
@@ -353,9 +345,9 @@ export default function MapPage() {
                 key={mode}
                 onClick={() => setActiveFilter(mode)}
                 className={cn(
-                  "px-3 py-1.5 rounded-xl text-xs font-bold capitalize transition-colors cursor-pointer",
+                  "px-3 py-1.5 rounded-xl text-xs font-bold capitalize transition-colors cursor-pointer min-h-[44px]",
                   activeFilter === mode
-                    ? "bg-primary text-white"
+                    ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -368,7 +360,7 @@ export default function MapPage() {
           {load.isLoadingError ? (
             <LoadError message="Couldn't load your map pins." onRetry={() => fetchPins()} />
           ) : filteredPins.length === 0 ? (
-            <div className="flex-1 flex flex-col items-center justify-center p-6 border border-dashed border-border rounded-3xl bg-card/50 text-center">
+            <div className="flex-1 flex flex-col items-center justify-center p-6 border border-dashed border-border rounded-3xl bg-card text-center">
               <MapPin className="w-8 h-8 text-muted-foreground/30 mb-2" />
               <p className="text-xs text-muted-foreground italic">No pins recorded yet.</p>
             </div>
@@ -385,26 +377,26 @@ export default function MapPage() {
                       <h4 className="text-xs font-extrabold text-foreground leading-tight group-hover:text-primary transition-colors">
                         {pin.title}
                       </h4>
-                      <p className="text-[9px] text-muted-foreground mt-0.5 capitalize">
+                      <p className="text-xs text-muted-foreground mt-0.5 capitalize">
                         {pin.category} {pin.date ? `• ${format(new Date(pin.date), "PP")}` : ""}
                       </p>
                     </div>
 
-                    <button
+                    <button aria-label="Delete"
                       onClick={(e) => handleDelete(pin._id, e)}
-                      className="p-1 rounded-lg text-zinc-400 hover:text-rose-500 transition-colors cursor-pointer"
+                      className="rounded-lg text-muted-foreground hover:text-rose-500 transition-colors cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
 
                   {pin.description && (
-                    <p className="text-[10px] text-muted-foreground mt-2 leading-relaxed italic border-t border-border/20 pt-1.5">
+                    <p className="text-xs text-muted-foreground mt-2 leading-relaxed italic border-t border-border/20 pt-1.5">
                       &ldquo;{pin.description}&rdquo;
                     </p>
                   )}
                   
-                  <div className="flex justify-between items-center mt-2.5 text-[8px] text-muted-foreground/60">
+                  <div className="flex justify-between items-center mt-2.5 text-xs text-muted-foreground">
                     <span>by {pin.userId.name}</span>
                     <span className="font-mono">{pin.lat.toFixed(4)}, {pin.lng.toFixed(4)}</span>
                   </div>
@@ -422,51 +414,51 @@ export default function MapPage() {
                 
                 {/* Google Maps Link Linker */}
                 <div className="space-y-1.5 p-3 rounded-2xl bg-muted/40 border border-border/30">
-                  <label className="text-xs font-extrabold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                    <Search className="w-3.5 h-3.5" /> Pin via Google Maps Link
+                  <label htmlFor="mapview-1" className="text-xs font-extrabold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                    <Search className="w-4 h-4" /> Pin via Google Maps Link
                   </label>
-                  <input
+                  <input id="mapview-1"
                     type="text"
                     value={googleMapsUrl}
                     onChange={(e) => handleGoogleMapsUrlChange(e.target.value)}
                     placeholder="Paste a Google Maps place link or coordinates..."
-                    className="w-full px-4 py-2.5 rounded-xl text-xs bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
                   />
-                  <p className="text-[9px] text-muted-foreground mt-1">
+                  <p className="text-xs text-muted-foreground mt-1">
                     💡 Pre-fills location name and coordinates automatically from URLs.
                   </p>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Spot Name</label>
-                  <input
+                  <label htmlFor="mapview-2" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Spot Name</label>
+                  <input id="mapview-2"
                     type="text"
                     required
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. Eiffel Tower, Our First Date Cafe"
-                    className="w-full px-4 py-2.5 rounded-xl text-sm bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Description (Optional)</label>
-                  <textarea
+                  <label htmlFor="mapview-3" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Description (Optional)</label>
+                  <textarea id="mapview-3"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Describe what we did or what we plan to do here..."
-                    className="w-full px-4 py-2.5 rounded-xl text-sm bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary resize-none"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary resize-none"
                     rows={2}
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Category</label>
-                    <select
+                    <label htmlFor="mapview-4" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Category</label>
+                    <select id="mapview-4"
                       value={category}
                       onChange={(e) => setCategory(e.target.value as "visited" | "planned")}
-                      className="w-full px-3 py-2.5 rounded-xl text-sm bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
+                      className="w-full px-3 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
                     >
                       <option value="visited">Visited Spot 🏖️</option>
                       <option value="planned">Planned Spot ✈️</option>
@@ -474,12 +466,12 @@ export default function MapPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Date (Optional)</label>
-                    <input
+                    <label htmlFor="mapview-5" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Date (Optional)</label>
+                    <input id="mapview-5"
                       type="date"
                       value={date}
                       onChange={(e) => setDate(e.target.value)}
-                      className="w-full px-3 py-2.5 rounded-xl text-sm bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                      className="w-full px-3 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                     />
                   </div>
                 </div>
@@ -487,8 +479,8 @@ export default function MapPage() {
                 {/* Coordinate pickers */}
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Latitude</label>
-                    <input
+                    <label htmlFor="mapview-6" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Latitude</label>
+                    <input id="mapview-6"
                       type="number"
                       required
                       step="any"
@@ -496,13 +488,13 @@ export default function MapPage() {
                       max={90}
                       value={lat}
                       onChange={(e) => setLat(parseFloat(e.target.value) || 0)}
-                      className="w-full px-3 py-2.5 rounded-xl text-sm bg-background border border-border text-foreground focus:outline-none"
+                      className="w-full px-3 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Longitude</label>
-                    <input
+                    <label htmlFor="mapview-7" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Longitude</label>
+                    <input id="mapview-7"
                       type="number"
                       required
                       step="any"
@@ -510,13 +502,13 @@ export default function MapPage() {
                       max={180}
                       value={lng}
                       onChange={(e) => setLng(parseFloat(e.target.value) || 0)}
-                      className="w-full px-3 py-2.5 rounded-xl text-sm bg-background border border-border text-foreground focus:outline-none"
+                      className="w-full px-3 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none"
                     />
                   </div>
                 </div>
 
                 {error && (
-                  <p className="text-xs text-rose-500 font-semibold bg-rose-50 dark:bg-rose-950/20 py-1.5 px-3 rounded-lg border border-rose-100 dark:border-rose-900/30">
+                  <p className="text-xs text-primary font-semibold bg-rose-50 dark:bg-rose-950/20 py-1.5 px-3 rounded-lg border border-rose-100 dark:border-rose-900/30">
                     {error}
                   </p>
                 )}
@@ -525,7 +517,7 @@ export default function MapPage() {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full py-3 rounded-xl font-semibold text-sm bg-primary text-white hover:bg-primary-hover active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-200 shadow-md hover:shadow-lg mt-2 cursor-pointer"
+                    className="btn-primary w-full mt-2"
                   >
                     {submitting ? (
                       <span className="flex items-center justify-center gap-2">

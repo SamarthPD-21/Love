@@ -12,19 +12,19 @@ import api from "@/lib/api";
 import type { OpenWhenLetter } from "@/types";
 
 const categories = [
-  { name: "Miss Me", emoji: "❤️", desc: "Open when you want to feel close.", color: "bg-rose-50 border-rose-200 text-rose-600 dark:bg-rose-950/20 dark:border-rose-900" },
-  { name: "Sad", emoji: "🌧", desc: "Open when you need a gentle hug.", color: "bg-blue-50 border-blue-200 text-blue-600 dark:bg-blue-950/20 dark:border-blue-900" },
-  { name: "Can't Sleep", emoji: "😴", desc: "Open when your thoughts won't quiet.", color: "bg-indigo-50 border-indigo-200 text-indigo-600 dark:bg-indigo-950/20 dark:border-indigo-900" },
-  { name: "Crying", emoji: "😭", desc: "Open when the tears start falling.", color: "bg-sky-50 border-sky-200 text-sky-600 dark:bg-sky-950/20 dark:border-sky-900" },
-  { name: "Overwhelmed", emoji: "😞", desc: "Open when everything feels too heavy.", color: "bg-purple-50 border-purple-200 text-purple-600 dark:bg-purple-950/20 dark:border-purple-900" },
-  { name: "Need Motivation", emoji: "💪", desc: "Open when you need some strength.", color: "bg-amber-50 border-amber-200 text-amber-600 dark:bg-amber-950/20 dark:border-amber-900" },
-  { name: "Happy", emoji: "🎉", desc: "Open when you want to celebrate.", color: "bg-emerald-50 border-emerald-200 text-emerald-600 dark:bg-emerald-950/20 dark:border-emerald-900" },
-  { name: "Need Reassurance", emoji: "🥹", desc: "Open when you doubt yourself.", color: "bg-violet-50 border-violet-200 text-violet-600 dark:bg-violet-950/20 dark:border-violet-900" },
-  { name: "Angry", emoji: "😡", desc: "Open when you need to let it out.", color: "bg-orange-50 border-orange-200 text-orange-600 dark:bg-orange-950/20 dark:border-orange-900" },
-  { name: "Lonely", emoji: "🤍", desc: "Open when the space feels too empty.", color: "bg-slate-50 border-slate-200 text-slate-600 dark:bg-slate-950/20 dark:border-slate-900" },
-  { name: "Burnt Out", emoji: "🌸", desc: "Open when your energy is gone.", color: "bg-fuchsia-50 border-fuchsia-200 text-fuchsia-600 dark:bg-fuchsia-950/20 dark:border-fuchsia-900" },
-  { name: "Need Hope", emoji: "✨", desc: "Open when you need a little magic.", color: "bg-yellow-50 border-yellow-200 text-yellow-600 dark:bg-yellow-950/20 dark:border-yellow-900" },
-  { name: "Just Because", emoji: "💖", desc: "Open for no reason at all.", color: "bg-pink-50 border-pink-200 text-pink-600 dark:bg-pink-950/20 dark:border-pink-900" },
+  { name: "Miss Me", emoji: "❤️", desc: "Open when you want to feel close.", color: "bg-rose-50 border-rose-200 text-rose-800 dark:text-rose-300 dark:bg-rose-950/20 dark:border-rose-900" },
+  { name: "Sad", emoji: "🌧", desc: "Open when you need a gentle hug.", color: "bg-blue-50 border-blue-200 text-blue-800 dark:text-blue-300 dark:bg-blue-950/20 dark:border-blue-900" },
+  { name: "Can't Sleep", emoji: "😴", desc: "Open when your thoughts won't quiet.", color: "bg-indigo-50 border-indigo-200 text-indigo-800 dark:text-indigo-300 dark:bg-indigo-950/20 dark:border-indigo-900" },
+  { name: "Crying", emoji: "😭", desc: "Open when the tears start falling.", color: "bg-sky-50 border-sky-200 text-sky-800 dark:text-sky-300 dark:bg-sky-950/20 dark:border-sky-900" },
+  { name: "Overwhelmed", emoji: "😞", desc: "Open when everything feels too heavy.", color: "bg-purple-50 border-purple-200 text-purple-800 dark:text-purple-300 dark:bg-purple-950/20 dark:border-purple-900" },
+  { name: "Need Motivation", emoji: "💪", desc: "Open when you need some strength.", color: "bg-amber-50 border-amber-200 text-amber-800 dark:text-amber-300 dark:bg-amber-950/20 dark:border-amber-900" },
+  { name: "Happy", emoji: "🎉", desc: "Open when you want to celebrate.", color: "bg-emerald-50 border-emerald-200 text-emerald-800 dark:text-emerald-300 dark:bg-emerald-950/20 dark:border-emerald-900" },
+  { name: "Need Reassurance", emoji: "🥹", desc: "Open when you doubt yourself.", color: "bg-violet-50 border-violet-200 text-violet-800 dark:text-violet-300 dark:bg-violet-950/20 dark:border-violet-900" },
+  { name: "Angry", emoji: "😡", desc: "Open when you need to let it out.", color: "bg-orange-50 border-orange-200 text-orange-800 dark:text-orange-300 dark:bg-orange-950/20 dark:border-orange-900" },
+  { name: "Lonely", emoji: "🤍", desc: "Open when the space feels too empty.", color: "bg-slate-50 border-slate-200 text-slate-800 dark:text-slate-300 dark:bg-slate-950/20 dark:border-slate-900" },
+  { name: "Burnt Out", emoji: "🌸", desc: "Open when your energy is gone.", color: "bg-fuchsia-50 border-fuchsia-200 text-fuchsia-800 dark:text-fuchsia-300 dark:bg-fuchsia-950/20 dark:border-fuchsia-900" },
+  { name: "Need Hope", emoji: "✨", desc: "Open when you need a little magic.", color: "bg-yellow-50 border-yellow-200 text-yellow-800 dark:text-yellow-300 dark:bg-yellow-950/20 dark:border-yellow-900" },
+  { name: "Just Because", emoji: "💖", desc: "Open for no reason at all.", color: "bg-pink-50 border-pink-200 text-pink-800 dark:text-pink-300 dark:bg-pink-950/20 dark:border-pink-900" },
 ];
 
 const bgOptions = [
@@ -95,19 +95,11 @@ export default function OpenWhenPage() {
     <>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight text-foreground flex items-center gap-2">
-              💌 Open When...
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Letters to be opened only when she feels a certain way. Prescriptions for her heart.
-            </p>
-          </div>
+        <div className="flex justify-end gap-2">
 
           <button
             onClick={() => setShowModal(true)}
-            className="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-primary text-primary-foreground font-semibold rounded-xl hover:bg-primary-hover shadow-sm hover:shadow-md transition-all text-sm w-full sm:w-auto"
+            className="btn-primary w-full sm:w-auto"
           >
             <Plus className="w-4 h-4" />
             <span>Compose Letter</span>
@@ -118,7 +110,7 @@ export default function OpenWhenPage() {
         {isRefetchError && <StaleNote onRetry={() => refetch()} />}
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
-            <Loader2 className="w-8 h-8 text-primary animate-spin" />
+            <Loader2 className="w-6 h-6 text-primary animate-spin" />
             <p className="text-sm font-medium">Sorting medicine cabinets...</p>
           </div>
         ) : isLoadingError ? (
@@ -137,18 +129,18 @@ export default function OpenWhenPage() {
                     <div className="flex items-center justify-between">
                       <span className="text-3xl">{cat.emoji}</span>
                       {count > 0 && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-card shadow-xs border border-border/20">
+                        <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-card shadow-xs border border-border/20">
                           {count} {count === 1 ? "Letter" : "Letters"}
                         </span>
                       )}
                     </div>
                     <div>
                       <h3 className="font-bold text-foreground text-base">Open When: {cat.name}</h3>
-                      <p className="text-[11px] opacity-80 mt-1">{cat.desc}</p>
+                      <p className="text-sm mt-1">{cat.desc}</p>
                     </div>
                   </div>
-                  <div className="text-[10px] font-semibold flex items-center gap-1 mt-2 opacity-80">
-                    <span>Open Cabinet</span>
+                  <div className="text-xs font-semibold flex items-center gap-1 mt-2">
+                    <span>Read notes</span>
                     <span>→</span>
                   </div>
                 </Link>
@@ -164,11 +156,11 @@ export default function OpenWhenPage() {
                 {/* Select Category */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-muted-foreground">Category (Trigger)</label>
-                    <select
+                    <label htmlFor="openwhenview-1" className="text-xs font-semibold text-muted-foreground">Category (Trigger)</label>
+                    <select id="openwhenview-1"
                       value={category}
                       onChange={(e) => setCategory(e.target.value)}
-                      className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring text-sm appearance-none"
+                      className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring appearance-none"
                     >
                       {categories.map((c) => (
                         <option key={c.name} value={c.name}>
@@ -180,11 +172,11 @@ export default function OpenWhenPage() {
 
                   {/* Custom Background Color */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-muted-foreground">Paper Styling</label>
-                    <select
+                    <label htmlFor="openwhenview-2" className="text-xs font-semibold text-muted-foreground">Paper Styling</label>
+                    <select id="openwhenview-2"
                       value={customBg}
                       onChange={(e) => setCustomBg(e.target.value)}
-                      className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring text-sm appearance-none"
+                      className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring appearance-none"
                     >
                       {bgOptions.map((b) => (
                         <option key={b.value} value={b.value}>
@@ -197,21 +189,21 @@ export default function OpenWhenPage() {
 
                 {/* Letter Title */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-muted-foreground">Letter Title</label>
-                  <input
+                  <label htmlFor="openwhenview-3" className="text-xs font-semibold text-muted-foreground">Letter Title</label>
+                  <input id="openwhenview-3"
                     type="text"
                     placeholder="e.g. Read when you're having a long day"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     required
-                    className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring text-sm"
+                    className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring"
                   />
                 </div>
 
                 {/* Letter Body */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-muted-foreground">The Content</label>
-                  <textarea
+                  <label htmlFor="openwhenview-4" className="text-xs font-semibold text-muted-foreground">The Content</label>
+                  <textarea id="openwhenview-4"
                     placeholder="Write down words of comfort, reassurances, or funny stories... 🤍"
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
@@ -229,13 +221,13 @@ export default function OpenWhenPage() {
 
                 {/* Song Link */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-muted-foreground">Song Link (Optional)</label>
-                  <input
+                  <label htmlFor="openwhenview-5" className="text-xs font-semibold text-muted-foreground">Song Link (Optional)</label>
+                  <input id="openwhenview-5"
                     type="text"
                     placeholder="Spotify track url or YouTube video"
                     value={songLink}
                     onChange={(e) => setSongLink(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring text-sm"
+                    className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring"
                   />
                 </div>
 
@@ -244,18 +236,18 @@ export default function OpenWhenPage() {
                   <button
                     type="button"
                     onClick={() => setShowModal(false)}
-                    className="px-4 py-2 text-xs font-semibold border border-border rounded-xl hover:bg-muted"
+                    className="px-4 py-2 text-xs font-semibold border border-border rounded-xl hover:bg-muted min-h-[44px]"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmitting || !title.trim() || !content.trim()}
-                    className="px-4 py-2 text-xs font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary-hover disabled:opacity-50 flex items-center gap-1.5"
+                    className="btn-primary"
                   >
                     {isSubmitting ? (
                       <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <Loader2 className="w-4 h-4 animate-spin" />
                         Sealing...
                       </>
                     ) : (

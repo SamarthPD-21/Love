@@ -103,12 +103,12 @@ export default function NewLetterPage() {
         <div className="flex items-center gap-3">
           <button
             onClick={() => router.back()}
-            className="p-2 rounded-xl bg-card border border-border text-muted-foreground hover:text-foreground transition-all"
+            className="rounded-xl bg-card border border-border text-muted-foreground hover:text-foreground transition-all inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">Write a Future Letter</h1>
+            <h1 className="type-section">Write a Future Letter</h1>
             <p className="text-xs text-muted-foreground">Seal your thoughts to be opened in the future.</p>
           </div>
         </div>
@@ -117,12 +117,12 @@ export default function NewLetterPage() {
         <form onSubmit={handleSubmit(onSubmit)} className="glass rounded-2xl p-6 sm:p-8 space-y-6">
           {/* Title */}
           <div className="space-y-1.5">
-            <label className="text-sm font-semibold text-foreground">Letter Title</label>
-            <input
+            <label htmlFor="letters-new-page-1" className="text-sm font-semibold text-foreground">Letter Title</label>
+            <input id="letters-new-page-1"
               type="text"
               placeholder="e.g. Open on your graduation, Read when you miss me"
               {...register("title")}
-              className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring text-sm"
+              className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring"
             />
             {errors.title && (
               <p className="text-xs text-destructive">{errors.title.message}</p>
@@ -132,13 +132,13 @@ export default function NewLetterPage() {
           {/* Unlock Mechanism */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+              <label htmlFor="letters-new-page-2" className="text-sm font-semibold text-foreground flex items-center gap-1.5">
                 <Gift className="w-4 h-4 text-muted-foreground" />
                 Unlock Method
               </label>
-              <select
+              <select id="letters-new-page-2"
                 {...register("unlockType")}
-                className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring text-sm appearance-none"
+                className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring appearance-none"
               >
                 <option value="manual">Manual unlock (Open when wanted)</option>
                 <option value="date">Unlocks on a specific date 📅</option>
@@ -149,14 +149,14 @@ export default function NewLetterPage() {
             {/* Conditionally show fields */}
             {unlockType === "date" && (
               <div className="space-y-1.5">
-                <label className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                <label htmlFor="letters-new-page-3" className="text-sm font-semibold text-foreground flex items-center gap-1.5">
                   <Calendar className="w-4 h-4 text-muted-foreground" />
                   Unlock Date
                 </label>
-                <input
+                <input id="letters-new-page-3"
                   type="date"
                   {...register("unlockDate")}
-                  className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring text-sm"
+                  className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring"
                 />
                 {errors.unlockDate && (
                   <p className="text-xs text-destructive">{errors.unlockDate.message}</p>
@@ -166,12 +166,12 @@ export default function NewLetterPage() {
 
             {unlockType === "event" && (
               <div className="space-y-1.5">
-                <label className="text-sm font-semibold text-foreground">Unlock Event</label>
-                <input
+                <label htmlFor="letters-new-page-4" className="text-sm font-semibold text-foreground">Unlock Event</label>
+                <input id="letters-new-page-4"
                   type="text"
                   placeholder="e.g. After exams, Birthday morning"
                   {...register("unlockEvent")}
-                  className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring text-sm"
+                  className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring"
                 />
                 {errors.unlockEvent && (
                   <p className="text-xs text-destructive">{errors.unlockEvent.message}</p>
@@ -182,12 +182,12 @@ export default function NewLetterPage() {
 
           {/* Letter Body (Content) */}
           <div className="space-y-1.5">
-            <label className="text-sm font-semibold text-foreground">The Content</label>
-            <textarea
+            <label htmlFor="letters-new-page-5" className="text-sm font-semibold text-foreground">The Content</label>
+            <textarea id="letters-new-page-5"
               placeholder="Start writing your thoughts here... Take your time. 🤍"
               {...register("content")}
               rows={8}
-              className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring text-sm resize-none handwritten text-lg"
+              className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring resize-none handwritten text-lg"
             />
             {errors.content && (
               <p className="text-xs text-destructive">{errors.content.message}</p>
@@ -206,29 +206,29 @@ export default function NewLetterPage() {
 
             {/* Song link */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
-                <Music className="w-3.5 h-3.5" />
+              <label htmlFor="letters-new-page-6" className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
+                <Music className="w-4 h-4" />
                 Song Link (Spotify / YouTube)
               </label>
-              <input
+              <input id="letters-new-page-6"
                 type="text"
                 placeholder="https://open.spotify.com/track/..."
                 {...register("songLink")}
-                className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring text-sm"
+                className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring"
               />
             </div>
 
             {/* Voice note */}
             <div className="space-y-2">
               <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
-                <Mic className="w-3.5 h-3.5" />
+                <Mic className="w-4 h-4" />
                 Voice Note
               </label>
 
               {voiceUrl ? (
                 <div className="flex items-center gap-2">
                   <AudioPlayer url={voiceUrl} duration={voiceDuration} className="flex-1" />
-                  <button
+                  <button aria-label="Delete"
                     type="button"
                     onClick={() => {
                       setVoiceUrl("");
@@ -275,7 +275,7 @@ export default function NewLetterPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex-1 py-3 rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover active:scale-[0.98] text-sm font-semibold transition-all shadow-md flex items-center justify-center gap-1.5"
+              className="btn-primary flex-1"
             >
               {isSubmitting ? (
                 <>

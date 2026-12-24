@@ -16,15 +16,17 @@ interface SegmentedControlProps {
   activeId: string;
   onChange: (id: string) => void;
   className?: string;
+  /** No tap sound. */
+  quiet?: boolean;
 }
 
-export function SegmentedControl({ items, activeId, onChange, className }: SegmentedControlProps) {
+export function SegmentedControl({ items, activeId, onChange, className, quiet }: SegmentedControlProps) {
   const { playSound } = useSoundEffects();
 
   return (
     <div
       className={cn(
-        "flex p-1 space-x-1 bg-muted/60 dark:bg-muted/40 rounded-full border border-border/50 max-w-fit mx-auto backdrop-blur-md shadow-inner",
+        "flex w-full gap-1 rounded-full border border-border bg-muted p-1 sm:mx-auto sm:w-fit",
         className
       )}
     >
@@ -39,29 +41,26 @@ export function SegmentedControl({ items, activeId, onChange, className }: Segme
             aria-pressed={isActive}
             onClick={() => {
               if (!isActive) {
-                playSound("tap");
+                if (!quiet) playSound("tap");
                 onChange(item.id);
               }
             }}
             className={cn(
-              "relative flex min-h-[44px] items-center justify-center whitespace-nowrap px-3 sm:px-4 py-2 text-sm font-medium transition-colors rounded-full z-10",
+              "relative flex min-h-[44px] flex-1 sm:flex-none items-center justify-center whitespace-nowrap px-2 sm:px-4 py-2 text-sm font-medium transition-colors rounded-full z-10",
               isActive
                 ? "text-foreground"
                 : "text-muted-foreground hover:text-foreground/80 hover:bg-muted/40"
             )}
-            style={{
-              WebkitTapHighlightColor: "transparent",
-            }}
           >
             {isActive && (
               <motion.div
                 layoutId="active-segment"
-                className="absolute inset-0 bg-card rounded-full shadow-sm border border-border/80"
+                className="absolute inset-0 bg-card rounded-full shadow-sm border border-border"
                 transition={spring.control}
               />
             )}
             <span className="relative z-20 flex items-center gap-2">
-              {Icon && <Icon className={cn("w-4 h-4", isActive ? "text-primary" : "text-muted-foreground")} />}
+              {Icon && <Icon className={cn("hidden w-4 h-4 sm:block", isActive ? "text-primary" : "text-muted-foreground")} />}
               {item.label}
             </span>
           </button>

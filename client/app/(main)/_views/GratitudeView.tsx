@@ -92,19 +92,9 @@ export default function GratitudePage() {
 
   return (
     <div className="flex flex-col pb-8">
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-foreground flex items-center gap-2">
-          <Flower2 className="w-8 h-8 text-primary" /> Gratitude Board
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          A cozy, private board where we share the little things we appreciate about each other 🌼
-        </p>
-      </div>
-
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         {/* Composer (Left Panel) */}
-        <div className="bg-card/80 border border-border/50 backdrop-blur-md rounded-3xl p-6 shadow-xl">
+        <div className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-sm">
           <h3 className="font-bold text-foreground text-sm uppercase tracking-wider mb-4">
             Express Thanks
           </h3>
@@ -115,13 +105,14 @@ export default function GratitudePage() {
               rows={4}
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              placeholder="What are you grateful for today? e.g. Grateful that you listend to me complain about work..."
-              className="w-full px-4 py-2.5 rounded-xl text-sm bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+              aria-label="What are you grateful for today?"
+              placeholder="What are you grateful for today? e.g. Grateful that you listened to me complain about work..."
+              className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
             />
             <button
               type="submit"
               disabled={submitting || !content.trim()}
-              className="w-full py-2.5 rounded-xl font-semibold text-xs bg-primary hover:bg-primary-hover text-white disabled:opacity-60 transition-all cursor-pointer shadow-md hover:shadow-lg active:scale-[0.98]"
+              className="btn-primary w-full"
             >
               {submitting ? (
                 <span className="flex items-center justify-center gap-2">
@@ -143,12 +134,12 @@ export default function GratitudePage() {
           {load.isRefetchError && <div className="mb-4"><StaleNote onRetry={() => fetchItems()} /></div>}
           {loading ? (
             <div className="flex justify-center py-12">
-              <Loader2 className="w-8 h-8 text-primary animate-spin" />
+              <Loader2 className="w-6 h-6 text-primary animate-spin" />
             </div>
           ) : load.isLoadingError ? (
             <LoadError message="Couldn't load the gratitude board." onRetry={() => { setLoading(true); fetchItems(); }} />
           ) : items.length === 0 ? (
-            <div className="p-8 rounded-3xl border border-border/50 bg-card/50 text-center">
+            <div className="p-8 rounded-3xl border border-border bg-card text-center">
               <Flower2 className="w-10 h-10 text-muted-foreground/30 mx-auto mb-2" />
               <p className="text-xs text-muted-foreground italic">No posts on the gratitude board yet.</p>
             </div>
@@ -169,15 +160,15 @@ export default function GratitudePage() {
                       <div>
                         <div className="flex items-center justify-between gap-4 mb-3">
                           <div className="flex items-center gap-2">
-                            <div className="w-7 h-7 rounded-full bg-primary/20 flex items-center justify-center font-bold text-[10px] text-primary uppercase">
+                            <div className="w-7 h-7 rounded-full bg-primary/20 flex items-center justify-center font-bold text-xs text-foreground uppercase">
                               {item.userId.name.slice(0, 1)}
                             </div>
-                            <span className="text-[10px] font-bold text-muted-foreground">
+                            <span className="text-xs font-bold text-muted-foreground">
                               {item.userId.name}
                             </span>
                           </div>
 
-                          <span className="text-[9px] text-muted-foreground uppercase tracking-wider">
+                          <span className="text-xs text-muted-foreground uppercase tracking-wider">
                             {format(new Date(item.createdAt), "MMM d")}
                           </span>
                         </div>
@@ -192,21 +183,21 @@ export default function GratitudePage() {
                         <button
                           onClick={() => handleLike(item._id)}
                           className={cn(
-                            "flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider py-1 px-2.5 rounded-lg transition-all cursor-pointer",
+                            "flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider py-1 px-2.5 rounded-lg transition-all cursor-pointer min-h-[44px]",
                             hasLiked
-                              ? "bg-rose-50 dark:bg-rose-950/20 text-rose-500 border border-rose-100 dark:border-rose-900/30"
-                              : "text-zinc-400 hover:text-rose-500"
+                              ? "bg-rose-50 dark:bg-rose-950/20 text-primary border border-rose-100 dark:border-rose-900/30"
+                              : "text-muted-foreground hover:text-rose-500"
                           )}
                         >
-                          <Heart className={cn("w-3.5 h-3.5", hasLiked ? "fill-rose-500 text-rose-500" : "")} />
+                          <Heart className={cn("w-4 h-4", hasLiked ? "fill-rose-500 text-rose-500" : "")} />
                           <span>{item.likes.length || ""} Like</span>
                         </button>
 
                         {/* Delete Button */}
                         {user?._id === item.userId._id && (
-                          <button
+                          <button aria-label="Delete"
                             onClick={() => handleDelete(item._id)}
-                            className="p-1 text-zinc-400 hover:text-rose-500 transition-colors cursor-pointer"
+                            className="text-muted-foreground hover:text-rose-500 transition-colors cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>

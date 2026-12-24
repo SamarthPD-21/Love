@@ -1,21 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { Plus, Search, Heart, Loader2 } from "lucide-react";
 import { AlbumTabs } from "@/components/memories/AlbumTabs";
 import { MemoryCard } from "@/components/memories/MemoryCard";
-import { MasonryGrid } from "@/components/ui/MasonryGrid";
 import { LoadError, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
 import type { Memory } from "@/types";
 
+// What was filtered when a memory was opened, so coming back shows the same grid.
+let kept = { album: null as string | null, search: "", favorites: false };
+
 export default function MemoriesPage() {
   const queryClient = useQueryClient();
-  const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [showOnlyFavorites, setShowOnlyFavorites] = useState(false);
+  const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(kept.album);
+  const [searchQuery, setSearchQuery] = useState(kept.search);
+  const [showOnlyFavorites, setShowOnlyFavorites] = useState(kept.favorites);
+
+  useEffect(() => {
+    kept = { album: selectedAlbumId, search: searchQuery, favorites: showOnlyFavorites };
+  }, [selectedAlbumId, searchQuery, showOnlyFavorites]);
 
   // Fetch Albums
   const { data: albumsResponse, refetch: refetchAlbums } = useQuery({
@@ -62,53 +68,33 @@ export default function MemoriesPage() {
 
   return (
     <>
-      <div className="space-y-6">
-        {/* Header section */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight text-foreground flex items-center gap-2">
-              📸 Memories
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Your stories, self-made scrapbooks, and little moments.
-            </p>
-          </div>
-          
-          <Link
-            href="/scrapbook/new-memory"
-            className="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-primary text-primary-foreground font-semibold rounded-xl hover:bg-primary-hover shadow-sm hover:shadow-md transition-all text-sm w-full sm:w-auto"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Memory</span>
-          </Link>
-        </div>
-
-        {/* Filters and Search */}
-        <div className="flex flex-col md:flex-row gap-3">
-          {/* Search bar */}
-          <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+      <div className="space-y-3">
+        {/* One row: search, favourites, add */}
+        <div className="flex gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Search aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <input
               type="text"
-              placeholder="Search memories by title, story or tags..."
+              aria-label="Search memories by title, story or tags"
+              placeholder="Search memories"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 bg-card border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-ring text-sm"
+              className="w-full pl-10! pr-3!"
             />
           </div>
-
-          {/* Favorites filter toggle */}
           <button
+            type="button"
+            aria-label="Favourites only"
+            aria-pressed={showOnlyFavorites}
             onClick={() => setShowOnlyFavorites(!showOnlyFavorites)}
-            className={`flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all whitespace-nowrap ${
-              showOnlyFavorites
-                ? "bg-rose-50 border-rose-200 text-rose-500 dark:bg-rose-950/20 dark:border-rose-900"
-                : "bg-card border-border text-muted-foreground hover:text-foreground"
-            }`}
+            className={`btn-secondary w-[44px] shrink-0 px-0! ${showOnlyFavorites ? "text-primary! border-primary!" : ""}`}
           >
-            <Heart className={`w-4 h-4 ${showOnlyFavorites ? "fill-rose-500 text-rose-500" : ""}`} />
-            <span>Favorites</span>
+            <Heart aria-hidden="true" className={`w-5 h-5 ${showOnlyFavorites ? "fill-current" : ""}`} />
           </button>
+          <Link href="/scrapbook/new-memory" className="btn-primary shrink-0">
+            <Plus aria-hidden="true" className="w-4 h-4" />
+            <span>Add<span className="sr-only sm:not-sr-only"> memory</span></span>
+          </Link>
         </div>
 
         {/* Album horizontal tabs */}
@@ -123,7 +109,7 @@ export default function MemoriesPage() {
         {isRefetchError && <StaleNote onRetry={() => refetch()} />}
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
-            <Loader2 className="w-8 h-8 text-primary animate-spin" />
+            <Loader2 className="w-6 h-6 text-primary animate-spin" />
             <p className="text-sm font-medium">Opening scrapbooks...</p>
           </div>
         ) : isLoadingError ? (
@@ -132,7 +118,7 @@ export default function MemoriesPage() {
           <div className="flex flex-col items-center justify-center py-20 text-center glass rounded-2xl border border-border/40 p-8 space-y-3">
             <span className="text-5xl">📷</span>
             <h3 className="text-lg font-bold text-foreground">No memories found</h3>
-            <p className="text-xs text-muted-foreground max-w-sm handwritten text-base">
+            <p className="text-base text-muted-foreground max-w-sm">
               {searchQuery || selectedAlbumId || showOnlyFavorites
                 ? "Try adjusting your filters or search terms."
                 : "A scrapbook starts with a single snapshot. Capture a memory to begin."}
@@ -140,14 +126,14 @@ export default function MemoriesPage() {
             {!searchQuery && !selectedAlbumId && !showOnlyFavorites && (
               <Link
                 href="/scrapbook/new-memory"
-                className="inline-flex px-4 py-2 bg-primary text-primary-foreground font-semibold text-xs rounded-xl hover:bg-primary-hover shadow-sm"
+                className="btn-primary"
               >
                 Add Your First Memory
               </Link>
             )}
           </div>
         ) : (
-          <MasonryGrid>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
             {memories.map((memory: Memory) => (
               <MemoryCard
                 key={memory._id}
@@ -155,7 +141,7 @@ export default function MemoriesPage() {
                 onFavoriteToggle={handleFavoriteToggle}
               />
             ))}
-          </MasonryGrid>
+          </div>
         )}
       </div>
     </>

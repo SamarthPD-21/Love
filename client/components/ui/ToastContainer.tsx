@@ -82,7 +82,7 @@ function ToastCard({ toast, onClose }: { toast: Toast; onClose: () => void }) {
       exit={{ opacity: 0, transition: { duration: 0.14, ease: ease.in } }}
       transition={{ duration: duration.normal, ease: ease.out }}
       className={cn(
-        "pointer-events-auto flex items-start gap-3 p-4 rounded-xl shadow-lg border border-border/40 bg-card",
+        "pointer-events-auto flex items-start gap-3 p-4 rounded-xl shadow-lg border border-border bg-card",
         borderClass,
         containerClass
       )}
@@ -106,7 +106,7 @@ function ToastCard({ toast, onClose }: { toast: Toast; onClose: () => void }) {
         className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/55 transition-colors cursor-pointer shrink-0"
         aria-label="Dismiss Notification"
       >
-        <X className="w-3.5 h-3.5" />
+        <X className="w-4 h-4" />
       </button>
     </motion.div>
   );

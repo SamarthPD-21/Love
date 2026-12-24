@@ -49,19 +49,11 @@ export default function LettersPage() {
     <>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight text-foreground flex items-center gap-2">
-              📜 Future Letters
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Letters written to be unlocked on special dates, milestones, or manually.
-            </p>
-          </div>
+        <div className="flex justify-end gap-2">
 
           <Link
             href="/letters/new"
-            className="flex items-center justify-center gap-1.5 px-4 py-2.5 btn-primary text-sm w-full sm:w-auto"
+            className="btn-primary w-full sm:w-auto"
           >
             <Plus className="w-4 h-4" />
             <span>Write Letter</span>
@@ -89,7 +81,7 @@ export default function LettersPage() {
         {isRefetchError && <StaleNote onRetry={() => refetch()} />}
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
-            <Loader2 className="w-8 h-8 text-primary animate-spin" />
+            <Loader2 className="w-6 h-6 text-primary animate-spin" />
             <p className="text-sm font-medium">Shuffling letters...</p>
           </div>
         ) : isLoadingError ? (
@@ -106,7 +98,7 @@ export default function LettersPage() {
             {filter === "all" && (
               <Link
                 href="/letters/new"
-                className="inline-flex px-4 py-2 btn-primary text-xs"
+                className="btn-primary"
               >
                 Write Your First Letter
               </Link>

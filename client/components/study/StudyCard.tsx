@@ -40,7 +40,7 @@ export function StudyCard() {
           <ChevronRight aria-hidden="true" className="h-4 w-4" />
         </span>
       </span>
-      <span className="mt-1 block truncate text-[16px] text-foreground">
+      <span className="mt-1 block truncate text-base text-foreground">
         {next ? `Next: ${next.title}` : tasks.length === 0 ? "Plan your first task." : "All done for today."}
       </span>
       <span className={`mt-2 flex flex-wrap gap-x-4 ${meta}`}>

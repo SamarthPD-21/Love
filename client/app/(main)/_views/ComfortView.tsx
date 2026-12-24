@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { HandHeart, Heart, Sparkles, Smile, Loader2 } from "lucide-react";
+import { Heart, Sparkles, Smile, Loader2 } from "lucide-react";
 import { LoadError } from "@/components/ui/States";
 import api from "@/lib/api";
 import { HugBurst } from "@/components/animations/HugBurst";
@@ -102,16 +102,6 @@ export default function ComfortPage() {
 
   return (
     <div className="flex flex-col pb-8">
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-foreground flex items-center gap-2">
-          <HandHeart className="w-8 h-8 text-primary" /> Comfort Corner
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          A quiet, peaceful room to visit when you miss them, feel tired, or need a virtual hug 🫂
-        </p>
-      </div>
-
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch flex-1">
         {/* Left/Middle Column: Reassurance card & Hug Button */}
         <div className="lg:col-span-2 bg-white/80 dark:bg-zinc-900/80 border border-zinc-200/50 dark:border-zinc-800/50 backdrop-blur-md rounded-3xl p-6 sm:p-10 text-center relative overflow-hidden flex flex-col items-center justify-center space-y-8 min-h-[400px] shadow-xl">
@@ -157,11 +147,11 @@ export default function ComfortPage() {
             ) : (
               <div className="grid grid-cols-2 gap-4 pt-4 border-t border-zinc-100 dark:border-zinc-800/80">
                 <div className="p-3 bg-primary/5 dark:bg-primary/10 rounded-2xl border border-primary/15">
-                  <p className="text-[12px] font-bold text-primary uppercase tracking-wider">My Hugs Sent</p>
+                  <p className="text-xs font-bold text-primary uppercase tracking-wider">My Hugs Sent</p>
                   <p className="text-2xl font-black text-foreground mt-1">{myHugs}</p>
                 </div>
                 <div className="p-3 bg-secondary/5 dark:bg-secondary/10 rounded-2xl border border-secondary/15">
-                  <p className="text-[12px] font-bold text-secondary-foreground uppercase tracking-wider">Partner Hugs Sent</p>
+                  <p className="text-xs font-bold text-secondary-foreground uppercase tracking-wider">Partner Hugs Sent</p>
                   <p className="text-2xl font-black text-foreground mt-1">{partnerHugs}</p>
                 </div>
               </div>
@@ -172,8 +162,8 @@ export default function ComfortPage() {
         {/* Right Column: Cozy Reassurance Quote Drawer */}
         <div className="card-cozy p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden bg-primary/5 dark:bg-primary/10 border-2 border-primary/10 shadow-lg">
           <div className="space-y-4">
-            <span className="text-[12px] font-bold text-primary uppercase tracking-wider flex items-center gap-1">
-              <Sparkles className="w-3.5 h-3.5" /> Reassurance Notes
+            <span className="text-xs font-bold text-primary uppercase tracking-wider flex items-center gap-1">
+              <Sparkles className="w-4 h-4" /> Reassurance Notes
             </span>
 
             <div className="min-h-[160px] flex items-center justify-center">

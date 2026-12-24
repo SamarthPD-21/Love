@@ -104,18 +104,10 @@ export default function JournalPage() {
   return (
     <div className="flex flex-col pb-8">
       {/* Header */}
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground flex items-center gap-2">
-            <BookOpen className="w-8 h-8 text-primary" /> Our Journal
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Write down thoughts, memories, logs, or quick notes for each other to read 📝
-          </p>
-        </div>
+      <div className="flex justify-end gap-2">
         <button
           onClick={() => setIsModalOpen(true)}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-semibold transition-all duration-200 cursor-pointer shadow-md hover:shadow-lg active:scale-[0.98]"
+          className="btn-primary"
         >
           <Plus className="w-4 h-4" /> New Entry
         </button>
@@ -125,12 +117,12 @@ export default function JournalPage() {
       {load.isRefetchError && <div className="mb-4"><StaleNote onRetry={() => fetchEntries()} /></div>}
       {loading ? (
         <div className="flex-1 flex items-center justify-center">
-          <Loader2 className="w-8 h-8 text-primary animate-spin" />
+          <Loader2 className="w-6 h-6 text-primary animate-spin" />
         </div>
       ) : load.isLoadingError ? (
         <LoadError message="Couldn't load your journal." onRetry={() => { setLoading(true); fetchEntries(); }} />
       ) : entries.length === 0 ? (
-        <div className="flex-1 flex flex-col items-center justify-center p-8 bg-card/50 border border-border/50 rounded-3xl backdrop-blur-sm text-center">
+        <div className="flex-1 flex flex-col items-center justify-center p-8 bg-card border border-border rounded-2xl text-center">
           <BookOpen className="w-12 h-12 text-muted-foreground/30 mb-3" />
           <h3 className="text-lg font-bold text-foreground">No journal logs</h3>
           <p className="text-sm text-muted-foreground mt-1 max-w-xs mx-auto">
@@ -154,7 +146,7 @@ export default function JournalPage() {
               </div>
 
               <div>
-                <span className="text-[9px] font-bold text-primary uppercase tracking-wider bg-primary/10 py-1 px-2.5 rounded-full mb-3 inline-block">
+                <span className="text-xs font-bold text-primary uppercase tracking-wider bg-primary/10 py-1 px-2.5 rounded-full mb-3 inline-block">
                   {format(new Date(entry.createdAt), "PP")}
                 </span>
 
@@ -169,17 +161,17 @@ export default function JournalPage() {
 
               <div className="border-t border-border/60 pt-4 flex items-center justify-between mt-6">
                 <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-full bg-primary/20 flex items-center justify-center font-bold text-[10px] text-primary uppercase">
+                  <div className="w-7 h-7 rounded-full bg-primary/20 flex items-center justify-center font-bold text-xs text-primary uppercase">
                     {entry.userId.name.slice(0, 1)}
                   </div>
-                  <span className="text-[10px] font-bold text-muted-foreground">
+                  <span className="text-xs font-bold text-muted-foreground">
                     Written by {entry.userId.name}
                   </span>
                 </div>
 
-                <button
+                <button aria-label="Delete"
                   onClick={(e) => handleDelete(entry._id, e)}
-                  className="p-1 text-zinc-400 hover:text-rose-500 transition-colors cursor-pointer"
+                  className="text-muted-foreground hover:text-rose-500 transition-colors cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -194,14 +186,14 @@ export default function JournalPage() {
           <Sheet title="New Journal Entry" onClose={() => setIsModalOpen(false)}>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Entry Title</label>
-                  <input
+                  <label htmlFor="journalview-1" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Entry Title</label>
+                  <input id="journalview-1"
                     type="text"
                     required
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. A Cozy Evening, Missing You Extra Today"
-                    className="w-full px-4 py-2.5 rounded-xl text-sm bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
                   />
                 </div>
 
@@ -214,9 +206,9 @@ export default function JournalPage() {
                         type="button"
                         onClick={() => setMood(m)}
                         className={cn(
-                          "px-3 py-2 rounded-xl border text-xs font-semibold capitalize flex items-center gap-1.5 cursor-pointer transition-all",
+                          "px-3 py-2 rounded-xl border text-xs font-semibold capitalize flex items-center gap-1.5 cursor-pointer transition-all min-h-[44px]",
                           mood === m
-                            ? "bg-primary border-primary text-white"
+                            ? "bg-primary border-primary text-primary-foreground"
                             : "bg-muted/50 border-border/50 text-muted-foreground hover:bg-muted"
                         )}
                       >
@@ -228,19 +220,19 @@ export default function JournalPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Your Story</label>
-                  <textarea
+                  <label htmlFor="journalview-2" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Your Story</label>
+                  <textarea id="journalview-2"
                     required
                     rows={8}
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
                     placeholder="Write your thoughts..."
-                    className="w-full px-4 py-2.5 rounded-xl text-sm bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
                   />
                 </div>
 
                 {error && (
-                  <p className="text-xs text-rose-500 font-semibold bg-rose-50 dark:bg-rose-950/20 py-1.5 px-3 rounded-lg border border-rose-100 dark:border-rose-900/30">
+                  <p className="text-xs text-primary font-semibold bg-rose-50 dark:bg-rose-950/20 py-1.5 px-3 rounded-lg border border-rose-100 dark:border-rose-900/30">
                     {error}
                   </p>
                 )}
@@ -249,14 +241,14 @@ export default function JournalPage() {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full py-3 rounded-xl font-semibold text-sm bg-primary text-white hover:bg-primary-hover active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-200 shadow-md hover:shadow-lg mt-2 cursor-pointer"
+                    className="btn-primary w-full mt-2"
                   >
                     {submitting ? (
                       <span className="flex items-center justify-center gap-2">
                         <Loader2 className="w-4 h-4 animate-spin" /> Saving...
                       </span>
                     ) : (
-                      "Publish Entry"
+                      "Save entry"
                     )}
                   </button>
                 </div>

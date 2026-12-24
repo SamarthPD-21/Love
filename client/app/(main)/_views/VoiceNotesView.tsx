@@ -101,19 +101,11 @@ export default function VoiceNotesPage() {
     <>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight text-foreground flex items-center gap-2">
-              🎤 Voice Notes
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Record spoken messages, laughs, sleep whispers, or reminders that you love her.
-            </p>
-          </div>
+        <div className="flex justify-end gap-2">
 
           <button
             onClick={() => setShowRecorder(!showRecorder)}
-            className="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-primary text-primary-foreground font-semibold rounded-xl hover:bg-primary-hover shadow-sm hover:shadow-md transition-all text-sm w-full sm:w-auto"
+            className="btn-primary w-full sm:w-auto"
           >
             <Mic className="w-4 h-4" />
             <span>{showRecorder ? "Hide Recorder" : "Record Note"}</span>
@@ -126,22 +118,22 @@ export default function VoiceNotesPage() {
             <h3 className="text-sm font-bold text-foreground">Record New Voice Note</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-muted-foreground">Title (Optional)</label>
-                <input
+                <label htmlFor="voicenotesview-1" className="text-xs font-semibold text-muted-foreground">Title (Optional)</label>
+                <input id="voicenotesview-1"
                   type="text"
                   placeholder="e.g. Good Morning Love, Listen before sleep"
                   value={noteTitle}
                   onChange={(e) => setNoteTitle(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring text-xs"
+                  className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-muted-foreground">Category</label>
-                <select
+                <label htmlFor="voicenotesview-2" className="text-xs font-semibold text-muted-foreground">Category</label>
+                <select id="voicenotesview-2"
                   value={noteCategory}
                   onChange={(e) => setNoteCategory(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring text-xs appearance-none"
+                  className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring appearance-none"
                 >
                   {voiceCategories.map((c) => (
                     <option key={c.value} value={c.value}>
@@ -155,7 +147,7 @@ export default function VoiceNotesPage() {
             <AudioRecorder onUploadComplete={handleUploadComplete} className="bg-background/40" />
             {isSubmitting && (
               <div className="text-center text-xs text-muted-foreground flex items-center justify-center gap-1.5">
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
+                <Loader2 className="w-4 h-4 animate-spin text-primary" />
                 Saving voice note metadata...
               </div>
             )}
@@ -167,7 +159,7 @@ export default function VoiceNotesPage() {
           <button
             onClick={() => setSelectedCategory(null)}
             className={cn(
-              "px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all border",
+              "px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all border min-h-[44px]",
               selectedCategory === null
                 ? "bg-primary border-primary text-primary-foreground shadow-sm"
                 : "bg-card border-border text-muted-foreground hover:text-foreground"
@@ -180,7 +172,7 @@ export default function VoiceNotesPage() {
               key={cat.value}
               onClick={() => setSelectedCategory(cat.value)}
               className={cn(
-                "px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all border",
+                "px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all border min-h-[44px]",
                 selectedCategory === cat.value
                   ? "bg-primary border-primary text-primary-foreground shadow-sm"
                   : "bg-card border-border text-muted-foreground hover:text-foreground"
@@ -195,7 +187,7 @@ export default function VoiceNotesPage() {
         {isRefetchError && <StaleNote onRetry={() => refetch()} />}
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
-            <Loader2 className="w-8 h-8 text-primary animate-spin" />
+            <Loader2 className="w-6 h-6 text-primary animate-spin" />
             <p className="text-sm font-medium">Tuning audio frequencies...</p>
           </div>
         ) : isLoadingError ? (
@@ -225,20 +217,20 @@ export default function VoiceNotesPage() {
                       className="flex-1"
                     />
                     <div className="flex items-center justify-between sm:justify-end gap-3 px-3 sm:px-0">
-                      <span className="text-[10px] text-muted-foreground flex items-center gap-1">
-                        <Calendar className="w-3.5 h-3.5" />
+                      <span className="text-xs text-muted-foreground flex items-center gap-1">
+                        <Calendar className="w-4 h-4" />
                         {formattedDate}
                       </span>
-                      <button
+                      <button aria-label="Delete"
                         onClick={() => handleDelete(note._id)}
-                        className="p-2 bg-muted hover:bg-destructive/10 hover:text-destructive text-muted-foreground rounded-xl transition-all sm:opacity-0 sm:group-hover:opacity-100"
+                        className="bg-muted hover:bg-destructive/10 hover:text-destructive text-muted-foreground rounded-xl transition-all sm:opacity-0 sm:group-hover:opacity-100 inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
                   {(note.letterId || note.openWhenLetterId) && (
-                    <div className="px-3 py-1 text-[10px] text-muted-foreground flex items-center gap-1.5 bg-muted/20 border border-dashed border-border/40 rounded-lg max-w-fit ml-1">
+                    <div className="px-3 py-1 text-xs text-muted-foreground flex items-center gap-1.5 bg-muted/20 border border-dashed border-border/40 rounded-lg max-w-fit ml-1">
                       <span>📎</span>
                       {note.letterId ? (
                         <Link href={`/letters/${note.letterId._id}`} className="text-primary hover:underline font-bold">

@@ -101,25 +101,25 @@ export function TaskEditSheet({
           </div>
         </div>
         {task.done ? null : (
-          <label className="flex min-h-[44px] items-center gap-3 text-[16px]">
+          <label className="flex min-h-[44px] items-center gap-3 text-base">
             <input type="checkbox" className={checkbox} checked={pinned}
               onChange={(e) => setPinned(e.target.checked)} />
             Pin to the top
           </label>
         )}
         {tooLate ? (
-          <p role="alert" className="text-[14px] text-destructive">
+          <p role="alert" className="text-sm text-destructive">
             A finished task can&apos;t move to a later day. Mark it as not done first.
           </p>
         ) : null}
         {tooEarly ? (
-          <p role="alert" className="text-[14px] text-destructive">Pick today or a later day.</p>
+          <p role="alert" className="text-sm text-destructive">Pick today or a later day.</p>
         ) : null}
-        {failure ? <p role="alert" className="text-[14px] text-destructive">{errorText(failure)}</p> : null}
+        {failure ? <p role="alert" className="text-sm text-destructive">{errorText(failure)}</p> : null}
         <div className="flex flex-wrap items-center justify-between gap-3">
           {confirming ? (
             <div role="group" aria-label="Confirm delete" className="flex flex-wrap items-center gap-2">
-              <span className="text-[14px]">Delete this task?</span>
+              <span className="text-sm">Delete this task?</span>
               <button type="button" className={`${button} text-destructive!`} disabled={busy}
                 onClick={() => remove.mutate(task._id, { onSuccess: onClose })}>
                 Yes, delete

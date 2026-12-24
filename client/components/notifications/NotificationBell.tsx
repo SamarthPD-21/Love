@@ -166,7 +166,7 @@ export function NotificationPanel({ open, onClose, variant = "mobile-header", tr
           animate={{ opacity: 1, y: 0, transition: { duration: 0.16, ease: ease.out } }}
           exit={{ opacity: 0, y: -6, transition: { duration: 0.1, ease: ease.in } }}
           className={cn(
-            "max-h-[65vh] bg-card border border-border rounded-2xl shadow-xl z-[100] flex flex-col overflow-hidden",
+            "max-h-[65vh] bg-card border border-border rounded-2xl shadow-sm z-[100] flex flex-col overflow-hidden",
             variant === "mobile-header"
               ? "absolute top-full right-0 mt-2 w-[340px] sm:w-[400px]"
               : "absolute top-full left-0 right-0 mt-2",
@@ -180,7 +180,7 @@ export function NotificationPanel({ open, onClose, variant = "mobile-header", tr
                 Notifications
               </h3>
               {count > 0 && (
-                <span className="text-[10px] font-black text-primary bg-primary/10 px-1.5 py-0.5 rounded-full">
+                <span className="text-xs font-black text-primary bg-primary/10 px-1.5 py-0.5 rounded-full">
                   {count} new
                 </span>
               )}
@@ -189,7 +189,7 @@ export function NotificationPanel({ open, onClose, variant = "mobile-header", tr
               <button
                 onClick={handleMarkAllRead}
                 disabled={markAllRead.isPending}
-                className="min-h-[44px] px-2 text-[13px] font-bold text-primary hover:underline cursor-pointer disabled:opacity-50"
+                className="min-h-[44px] px-2 text-sm font-bold text-primary hover:underline cursor-pointer disabled:opacity-50"
               >
                 Mark all read
               </button>
@@ -202,7 +202,7 @@ export function NotificationPanel({ open, onClose, variant = "mobile-header", tr
               <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
                 <span className="text-4xl mb-3">🔕</span>
                 <p className="text-sm font-semibold text-foreground">All caught up!</p>
-                <p className="text-[10px] text-muted-foreground mt-1">
+                <p className="text-xs text-muted-foreground mt-1">
                   When your partner does something sweet, it&apos;ll show up here.
                 </p>
               </div>
@@ -288,7 +288,7 @@ export function NotificationBell({ className }: { className?: string }) {
                 className={cn(
                   "absolute -top-1.5 -right-1.5 flex items-center justify-center",
                   "min-w-[18px] h-[18px] px-1 rounded-full",
-                  "bg-primary text-primary-foreground text-[10px] font-black leading-none",
+                  "bg-primary text-primary-foreground text-xs font-black leading-none",
                   "border-2 border-background shadow-sm"
                 )}
               >
@@ -366,7 +366,7 @@ export function NotificationActivityCard() {
         </span>
 
         {/* Right: unread count */}
-        <span className="text-[10px] text-muted-foreground uppercase font-black tracking-wider shrink-0">
+        <span className="text-xs text-muted-foreground uppercase font-black tracking-wider shrink-0">
           {count > 0 ? (
             <span className="flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full bg-primary" />
@@ -453,7 +453,7 @@ function NotificationItem({
             {notif.title}
           </p>
         </div>
-        <p className="text-[10px] text-muted-foreground mt-0.5 ml-6">
+        <p className="text-xs text-muted-foreground mt-0.5 ml-6">
           {timeAgo}
         </p>
       </div>

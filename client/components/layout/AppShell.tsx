@@ -102,7 +102,7 @@ export function AppShell({ children }: AppShellProps) {
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <span className="text-xs font-bold text-primary uppercase">
+                  <span className="text-xs font-bold text-foreground uppercase">
                     {partner.name.slice(0, 2)}
                   </span>
                 )}
@@ -118,10 +118,10 @@ export function AppShell({ children }: AppShellProps) {
                 />
               </div>
               <div className="min-w-0">
-                <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold block leading-none group-hover:text-primary transition-colors">
+                <span className="text-xs text-muted-foreground uppercase tracking-wider font-bold block leading-none group-hover:text-primary transition-colors">
                   Partner
                 </span>
-                <span className="text-sm font-extrabold text-zinc-900 dark:text-zinc-50 leading-none mt-0.5 group-hover:text-primary transition-colors block">
+                <span className="text-sm font-extrabold text-foreground leading-none mt-0.5 group-hover:text-primary transition-colors block">
                   {partner.name}
                 </span>
               </div>
@@ -130,7 +130,7 @@ export function AppShell({ children }: AppShellProps) {
             <span />
           ) : (
             <div className="flex lg:hidden items-center gap-1.5 text-xs font-bold text-muted-foreground">
-              <Heart className="w-3.5 h-3.5 text-primary fill-primary/20" />
+              <Heart className="w-4 h-4 text-primary fill-primary/20" />
               <span>Our Space</span>
             </div>
           )}
@@ -144,7 +144,7 @@ export function AppShell({ children }: AppShellProps) {
           </div>
         </header>
 
-        <div className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 lg:py-6">
           {/* The shell stays; only the page inside it arrives. */}
           <div key={pathname} className="page-enter">
             {children}

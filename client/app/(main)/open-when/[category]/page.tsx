@@ -16,19 +16,19 @@ import type { OpenWhenLetter } from "@/types";
 
 // Re-map categories to get their emoji/details
 const categories = [
-  { name: "Miss Me", emoji: "❤️", desc: "Open when you want to feel close.", color: "bg-rose-50 border-rose-200 text-rose-600 dark:bg-rose-950/20 dark:border-rose-900" },
-  { name: "Sad", emoji: "🌧", desc: "Open when you need a gentle hug.", color: "bg-blue-50 border-blue-200 text-blue-600 dark:bg-blue-950/20 dark:border-blue-900" },
-  { name: "Can't Sleep", emoji: "😴", desc: "Open when your thoughts won't quiet.", color: "bg-indigo-50 border-indigo-200 text-indigo-600 dark:bg-indigo-950/20 dark:border-indigo-900" },
-  { name: "Crying", emoji: "😭", desc: "Open when the tears start falling.", color: "bg-sky-50 border-sky-200 text-sky-600 dark:bg-sky-950/20 dark:border-sky-900" },
-  { name: "Overwhelmed", emoji: "😞", desc: "Open when everything feels too heavy.", color: "bg-purple-50 border-purple-200 text-purple-600 dark:bg-purple-950/20 dark:border-purple-900" },
-  { name: "Need Motivation", emoji: "💪", desc: "Open when you need some strength.", color: "bg-amber-50 border-amber-200 text-amber-600 dark:bg-amber-950/20 dark:border-amber-900" },
-  { name: "Happy", emoji: "🎉", desc: "Open when you want to celebrate.", color: "bg-emerald-50 border-emerald-200 text-emerald-600 dark:bg-emerald-950/20 dark:border-emerald-900" },
-  { name: "Need Reassurance", emoji: "🥹", desc: "Open when you doubt yourself.", color: "bg-violet-50 border-violet-200 text-violet-600 dark:bg-violet-950/20 dark:border-violet-900" },
-  { name: "Angry", emoji: "😡", desc: "Open when you need to let it out.", color: "bg-orange-50 border-orange-200 text-orange-600 dark:bg-orange-950/20 dark:border-orange-900" },
-  { name: "Lonely", emoji: "🤍", desc: "Open when the space feels too empty.", color: "bg-slate-50 border-slate-200 text-slate-600 dark:bg-slate-950/20 dark:border-slate-900" },
-  { name: "Burnt Out", emoji: "🌸", desc: "Open when your energy is gone.", color: "bg-fuchsia-50 border-fuchsia-200 text-fuchsia-600 dark:bg-fuchsia-950/20 dark:border-fuchsia-900" },
-  { name: "Need Hope", emoji: "✨", desc: "Open when you need a little magic.", color: "bg-yellow-50 border-yellow-200 text-yellow-600 dark:bg-yellow-950/20 dark:border-yellow-900" },
-  { name: "Just Because", emoji: "💖", desc: "Open for no reason at all.", color: "bg-pink-50 border-pink-200 text-pink-600 dark:bg-pink-950/20 dark:border-pink-900" },
+  { name: "Miss Me", emoji: "❤️", desc: "Open when you want to feel close.", color: "bg-rose-50 border-rose-200 text-rose-800 dark:text-rose-300 dark:bg-rose-950/20 dark:border-rose-900" },
+  { name: "Sad", emoji: "🌧", desc: "Open when you need a gentle hug.", color: "bg-blue-50 border-blue-200 text-blue-800 dark:text-blue-300 dark:bg-blue-950/20 dark:border-blue-900" },
+  { name: "Can't Sleep", emoji: "😴", desc: "Open when your thoughts won't quiet.", color: "bg-indigo-50 border-indigo-200 text-indigo-800 dark:text-indigo-300 dark:bg-indigo-950/20 dark:border-indigo-900" },
+  { name: "Crying", emoji: "😭", desc: "Open when the tears start falling.", color: "bg-sky-50 border-sky-200 text-sky-800 dark:text-sky-300 dark:bg-sky-950/20 dark:border-sky-900" },
+  { name: "Overwhelmed", emoji: "😞", desc: "Open when everything feels too heavy.", color: "bg-purple-50 border-purple-200 text-purple-800 dark:text-purple-300 dark:bg-purple-950/20 dark:border-purple-900" },
+  { name: "Need Motivation", emoji: "💪", desc: "Open when you need some strength.", color: "bg-amber-50 border-amber-200 text-amber-800 dark:text-amber-300 dark:bg-amber-950/20 dark:border-amber-900" },
+  { name: "Happy", emoji: "🎉", desc: "Open when you want to celebrate.", color: "bg-emerald-50 border-emerald-200 text-emerald-800 dark:text-emerald-300 dark:bg-emerald-950/20 dark:border-emerald-900" },
+  { name: "Need Reassurance", emoji: "🥹", desc: "Open when you doubt yourself.", color: "bg-violet-50 border-violet-200 text-violet-800 dark:text-violet-300 dark:bg-violet-950/20 dark:border-violet-900" },
+  { name: "Angry", emoji: "😡", desc: "Open when you need to let it out.", color: "bg-orange-50 border-orange-200 text-orange-800 dark:text-orange-300 dark:bg-orange-950/20 dark:border-orange-900" },
+  { name: "Lonely", emoji: "🤍", desc: "Open when the space feels too empty.", color: "bg-slate-50 border-slate-200 text-slate-800 dark:text-slate-300 dark:bg-slate-950/20 dark:border-slate-900" },
+  { name: "Burnt Out", emoji: "🌸", desc: "Open when your energy is gone.", color: "bg-fuchsia-50 border-fuchsia-200 text-fuchsia-800 dark:text-fuchsia-300 dark:bg-fuchsia-950/20 dark:border-fuchsia-900" },
+  { name: "Need Hope", emoji: "✨", desc: "Open when you need a little magic.", color: "bg-yellow-50 border-yellow-200 text-yellow-800 dark:text-yellow-300 dark:bg-yellow-950/20 dark:border-yellow-900" },
+  { name: "Just Because", emoji: "💖", desc: "Open for no reason at all.", color: "bg-pink-50 border-pink-200 text-pink-800 dark:text-pink-300 dark:bg-pink-950/20 dark:border-pink-900" },
 ];
 
 const paperStyles: Record<string, string> = {
@@ -103,12 +103,12 @@ export default function CategoryCabinetPage() {
         <div className="flex items-center gap-3">
           <button
             onClick={() => router.push("/letters?tab=open-when")}
-            className="p-2 rounded-xl bg-card border border-border text-muted-foreground hover:text-foreground transition-all cursor-pointer"
+            className="rounded-xl bg-card border border-border text-muted-foreground hover:text-foreground transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+            <h1 className="type-section flex items-center gap-2">
               <span>{matchedCategory.emoji}</span>
               <span>Open When: {matchedCategory.name}</span>
             </h1>
@@ -120,7 +120,7 @@ export default function CategoryCabinetPage() {
         {isRefetchError && <StaleNote onRetry={() => refetch()} />}
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
-            <Loader2 className="w-8 h-8 text-primary animate-spin" />
+            <Loader2 className="w-6 h-6 text-primary animate-spin" />
             <p className="text-sm font-medium">Opening cabinet drawer...</p>
           </div>
         ) : isLoadingError ? (
@@ -157,10 +157,10 @@ export default function CategoryCabinetPage() {
                       </span>
                       <button
                         onClick={(e) => handleDelete(letter._id, e)}
-                        className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 sm:opacity-0 sm:group-hover:opacity-100 transition-all"
+                        className="rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 sm:opacity-0 sm:group-hover:opacity-100 transition-all inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                         aria-label="Delete letter"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
 
@@ -173,13 +173,13 @@ export default function CategoryCabinetPage() {
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-between pt-3 border-t border-black/5 dark:border-white/5 text-[11px] font-bold opacity-80">
+                  <div className="flex items-center justify-between pt-3 border-t border-black/5 dark:border-white/5 text-xs font-bold opacity-80">
                     <div className="flex items-center gap-1.5">
-                      <User className="w-3 h-3" />
+                      <User className="w-4 h-4" />
                       <span>by {letter.userId?.name}</span>
                     </div>
                     <span className="flex items-center gap-1">
-                      Open <MailOpen className="w-3 h-3" />
+                      Open <MailOpen className="w-4 h-4" />
                     </span>
                   </div>
                 </motion.div>
@@ -202,7 +202,7 @@ export default function CategoryCabinetPage() {
                 {/* Close Button */}
                 <button
                   onClick={() => setSelectedLetter(null)}
-                  className="absolute top-4 right-4 p-2 rounded-full bg-white/10 dark:bg-black/10 hover:bg-white/20 hover:scale-105 active:scale-95 transition-all text-foreground cursor-pointer"
+                  className="absolute top-4 right-4 rounded-full bg-white/10 dark:bg-black/10 hover:bg-white/20 hover:scale-105 active:scale-95 transition-all text-foreground cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                   aria-label="Close Letter"
                 >
                   <X className="w-4 h-4" />
@@ -233,7 +233,7 @@ export default function CategoryCabinetPage() {
                       <span>Written by {selectedLetter.userId?.name}</span>
                       <span>•</span>
                       <span className="flex items-center gap-1">
-                        <Calendar className="w-3.5 h-3.5" />
+                        <Calendar className="w-4 h-4" />
                         {format(new Date(selectedLetter.createdAt), "MMMM d, yyyy")}
                       </span>
                     </div>
@@ -263,7 +263,7 @@ export default function CategoryCabinetPage() {
                   {selectedLetter.voiceNote && (
                     <div className="space-y-2 pt-4 border-t border-black/5 dark:border-white/5">
                       <span className="text-xs font-black uppercase tracking-wider opacity-60 flex items-center gap-1">
-                        <Mic className="w-3 h-3" /> Voice Note Attachment
+                        <Mic className="w-4 h-4" /> Voice Note Attachment
                       </span>
                       <AudioPlayer url={selectedLetter.voiceNote} className="bg-white/10 dark:bg-black/15 border-none" />
                     </div>
@@ -273,7 +273,7 @@ export default function CategoryCabinetPage() {
                   {selectedLetter.songLink && (
                     <div className="space-y-2 pt-4 border-t border-black/5 dark:border-white/5">
                       <span className="text-xs font-black uppercase tracking-wider opacity-60 flex items-center gap-1">
-                        <Music className="w-3 h-3" /> Soundtrack for this mood
+                        <Music className="w-4 h-4" /> Soundtrack for this mood
                       </span>
                       <a
                         href={selectedLetter.songLink}
@@ -281,7 +281,7 @@ export default function CategoryCabinetPage() {
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 dark:bg-black/15 hover:bg-white/20 transition-all text-xs font-extrabold"
                       >
-                        <Music className="w-3.5 h-3.5 text-primary" />
+                        <Music className="w-4 h-4 text-primary" />
                         <span>Listen on Streaming Platform</span>
                       </a>
                     </div>
@@ -292,7 +292,7 @@ export default function CategoryCabinetPage() {
                 <div className="pt-6 border-t border-black/5 dark:border-white/5 flex justify-end">
                   <button
                     onClick={() => setSelectedLetter(null)}
-                    className="px-6 py-2 rounded-xl bg-black/10 hover:bg-black/20 text-xs font-bold transition-all cursor-pointer text-foreground"
+                    className="px-6 py-2 rounded-xl bg-black/10 hover:bg-black/20 text-xs font-bold transition-all cursor-pointer text-foreground min-h-[44px]"
                   >
                     Close Letter
                   </button>

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Gamepad2, Award, Trophy, RotateCcw, Volume2, VolumeX } from "lucide-react";
+import { Award, Trophy, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export default function GamesPage() {
@@ -69,20 +69,12 @@ export default function GamesPage() {
   return (
     <div className="flex flex-col pb-8">
       {/* Header */}
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground flex items-center gap-2">
-            <Gamepad2 className="w-8 h-8 text-primary" /> Cozy Games
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Play simple, lighthearted games together with custom sounds and animations 🌸
-          </p>
-        </div>
+      <div className="flex justify-end gap-2">
 
         {/* Sound toggle button */}
         <button
           onClick={() => setSoundEnabled(!soundEnabled)}
-          className="p-2.5 rounded-xl border border-border bg-card text-muted-foreground hover:text-primary transition-all cursor-pointer shadow-sm hover:shadow"
+          className="rounded-xl border border-border bg-card text-muted-foreground hover:text-primary transition-all cursor-pointer shadow-sm hover:shadow inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
           title={soundEnabled ? "Mute sounds" : "Unmute sounds"}
         >
           {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
@@ -218,7 +210,7 @@ function TicTacToe({ onBack, playSound }: TicTacToeProps) {
   };
 
   return (
-    <div className="bg-card/80 border border-border/50 backdrop-blur-md rounded-3xl p-6 sm:p-8 w-full text-center space-y-6 shadow-xl">
+    <div className="bg-card border border-border rounded-2xl p-4 sm:p-5 w-full text-center space-y-6 shadow-sm">
       <div className="flex justify-between items-center pb-2 border-b border-border">
         <button
           onClick={onBack}
@@ -241,7 +233,7 @@ function TicTacToe({ onBack, playSound }: TicTacToeProps) {
             <span>Winner: {winner}! 🎉</span>
           </motion.div>
         ) : isDraw ? (
-          <p className="text-sm font-bold text-zinc-500">It&apos;s a lovely draw! 🤍</p>
+          <p className="text-sm font-bold text-muted-foreground">It&apos;s a lovely draw! 🤍</p>
         ) : (
           <p className="text-sm font-semibold text-muted-foreground">
             Turn: <span className="text-base font-bold">{isHeartTurn ? "❤️" : "🌸"}</span>
@@ -276,7 +268,7 @@ function TicTacToe({ onBack, playSound }: TicTacToeProps) {
 
       <button
         onClick={handleReset}
-        className="flex items-center gap-1.5 px-4 py-2.5 mx-auto rounded-xl bg-background hover:bg-muted text-xs font-bold text-muted-foreground border border-border transition-all cursor-pointer shadow-sm active:scale-[0.98]"
+        className="flex items-center gap-1.5 px-4 py-2.5 mx-auto rounded-xl bg-background hover:bg-muted text-xs font-bold text-muted-foreground border border-border transition-all cursor-pointer shadow-sm active:scale-[0.98] min-h-[44px]"
       >
         <RotateCcw className="w-4.5 h-4.5" />
         Reset Board
@@ -366,7 +358,7 @@ function MemoryMatch({ onBack, playSound }: MemoryMatchProps) {
   };
 
   return (
-    <div className="bg-card/80 border border-border/50 backdrop-blur-md rounded-3xl p-6 sm:p-8 w-full text-center space-y-6 shadow-xl">
+    <div className="bg-card border border-border rounded-2xl p-4 sm:p-5 w-full text-center space-y-6 shadow-sm">
       <div className="flex justify-between items-center pb-2 border-b border-border">
         <button
           onClick={onBack}
@@ -378,7 +370,7 @@ function MemoryMatch({ onBack, playSound }: MemoryMatchProps) {
       </div>
 
       <div className="h-10 flex items-center justify-between px-2">
-        <span className="text-xs font-bold text-zinc-650 dark:text-zinc-350">Moves: {moves}</span>
+        <span className="text-xs font-bold text-muted-foreground">Moves: {moves}</span>
         {win ? (
           <motion.span
             initial={{ scale: 0.8, opacity: 0 }}
@@ -417,7 +409,7 @@ function MemoryMatch({ onBack, playSound }: MemoryMatchProps) {
                     {card.emoji}
                   </motion.span>
                 ) : (
-                  <span className="text-zinc-400 dark:text-zinc-600 inline-block">❓</span>
+                  <span className="text-muted-foreground inline-block">❓</span>
                 )}
               </AnimatePresence>
             </motion.div>
@@ -427,7 +419,7 @@ function MemoryMatch({ onBack, playSound }: MemoryMatchProps) {
 
       <button
         onClick={() => { playSound("click"); initGame(); }}
-        className="flex items-center gap-1.5 px-4 py-2.5 mx-auto rounded-xl bg-background hover:bg-muted text-xs font-bold text-muted-foreground border border-border transition-all cursor-pointer shadow-sm active:scale-[0.98]"
+        className="flex items-center gap-1.5 px-4 py-2.5 mx-auto rounded-xl bg-background hover:bg-muted text-xs font-bold text-muted-foreground border border-border transition-all cursor-pointer shadow-sm active:scale-[0.98] min-h-[44px]"
       >
         <RotateCcw className="w-4.5 h-4.5" />
         Restart Game

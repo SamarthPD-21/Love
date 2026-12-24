@@ -85,7 +85,7 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] text-muted-foreground gap-3">
-        <Loader2 className="w-8 h-8 text-primary animate-spin" />
+        <Loader2 className="w-6 h-6 text-primary animate-spin" />
         <p className="text-sm font-medium">Opening letter...</p>
       </div>
     );
@@ -103,7 +103,7 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
         <h2 className="text-lg font-bold">Letter not found</h2>
         <button
           onClick={() => router.push("/letters")}
-          className="px-4 py-2 bg-primary text-primary-foreground font-semibold text-xs rounded-xl"
+          className="btn-primary"
         >
           Back to Letters
         </button>
@@ -125,7 +125,7 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
           <div className="flex items-center gap-3">
             <button
               onClick={() => router.back()}
-              className="p-2 rounded-xl bg-card border border-border text-muted-foreground hover:text-foreground transition-all cursor-pointer"
+              className="rounded-xl bg-card border border-border text-muted-foreground hover:text-foreground transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
@@ -134,12 +134,12 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
             </h1>
           </div>
 
-          <button
+          <button aria-label="Delete"
             onClick={() => {
               playSound("tap");
               setShowDeleteConfirm(true);
             }}
-            className="p-2 rounded-xl border border-border bg-card text-muted-foreground hover:text-destructive hover:border-destructive/30 transition-all cursor-pointer"
+            className="rounded-xl border border-border bg-card text-muted-foreground hover:text-destructive hover:border-destructive/30 transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
           >
             <Trash2 className="w-4 h-4" />
           </button>
@@ -187,10 +187,10 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
               <motion.div
                 animate={opening ? { opacity: 0, scale: 0.8 } : { opacity: 1, scale: 1 }}
                 transition={{ duration: 0.1 }}
-                className="absolute z-35 bg-card/90 backdrop-blur-xs border border-border shadow-md px-4 py-2.5 rounded-full flex items-center gap-2"
+                className="absolute z-35 bg-card backdrop-blur-xs border border-border shadow-sm px-4 py-2.5 rounded-full flex items-center gap-2"
               >
                 <span className="text-lg">🔒</span>
-                <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
+                <span className="text-xs font-black uppercase tracking-wider text-muted-foreground">
                   Sealed Letter
                 </span>
               </motion.div>
@@ -207,7 +207,7 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
               )}
               {letter.unlockType === "date" && letter.unlockDate && (
                 <div className="p-4 bg-rose-50/50 dark:bg-rose-950/10 border border-rose-100 dark:border-rose-950/30 rounded-2xl">
-                  <p className="text-xs text-rose-500 font-semibold flex items-center justify-center gap-1.5">
+                  <p className="text-xs text-primary font-semibold flex items-center justify-center gap-1.5">
                     <Calendar className="w-4 h-4" />
                     Locked until {format(new Date(letter.unlockDate), "MMMM d, yyyy")}
                   </p>
@@ -216,7 +216,7 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
 
               {letter.unlockType === "event" && letter.unlockEvent && (
                 <div className="p-4 bg-rose-50/50 dark:bg-rose-950/10 border border-rose-100 dark:border-rose-950/30 rounded-2xl">
-                  <p className="text-xs text-rose-500 font-semibold flex items-center justify-center gap-1.5">
+                  <p className="text-xs text-primary font-semibold flex items-center justify-center gap-1.5">
                     <Gift className="w-4 h-4" />
                     Unlock condition: {letter.unlockEvent}
                   </p>
@@ -255,7 +255,7 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
                     disabled={unlockMutation.isPending}
                     className="px-6 py-3 bg-gradient-to-r from-primary to-accent text-primary-foreground font-extrabold text-xs rounded-xl shadow-md hover:shadow-lg transition-all inline-flex items-center gap-1.5 cursor-pointer hover:scale-[1.02]"
                   >
-                    <Sparkles className="w-3.5 h-3.5" />
+                    <Sparkles className="w-4 h-4" />
                     {unlockMutation.isPending ? "Opening…" : "Open letter"}
                   </button>
                 </div>
@@ -276,8 +276,8 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
 
               {/* Letter Header */}
               <div className="relative pl-6 sm:pl-10 space-y-2 mb-6 border-b border-zinc-200/50 dark:border-zinc-700/50 pb-4">
-                <span className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold flex items-center gap-1">
-                  <MailOpen className="w-3.5 h-3.5" />
+                <span className="text-xs text-muted-foreground uppercase tracking-widest font-semibold flex items-center gap-1">
+                  <MailOpen className="w-4 h-4" />
                   Sealed {format(new Date(letter.createdAt), "MMMM d, yyyy")}
                 </span>
                 <h2 className="text-xl sm:text-2xl font-black tracking-tight leading-snug">{letter.title}</h2>
@@ -295,7 +295,7 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
               <div className="relative pl-6 sm:pl-10 mt-8 pt-4 border-t border-zinc-200/50 dark:border-zinc-700/50 text-right">
                 {letter.userId?.name && (
                   <>
-                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-extrabold">Written with love by</p>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider font-extrabold">Written with love by</p>
                     <p className="font-black text-sm text-foreground">{letter.userId.name}</p>
                   </>
                 )}
@@ -312,8 +312,8 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
                 {/* Attached photos */}
                 {letter.photos && letter.photos.length > 0 && (
                   <div className="space-y-2">
-                    <span className="text-[10px] font-black text-muted-foreground uppercase flex items-center gap-1">
-                      <ImageIcon className="w-3.5 h-3.5" />
+                    <span className="text-xs font-black text-muted-foreground uppercase flex items-center gap-1">
+                      <ImageIcon className="w-4 h-4" />
                       Photos
                     </span>
                     <div className="grid grid-cols-2 gap-4">
@@ -337,8 +337,8 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
                 {/* Attached voice note */}
                 {letter.voiceNote && (
                   <div className="space-y-2">
-                    <span className="text-[10px] font-black text-muted-foreground uppercase flex items-center gap-1">
-                      <Mic className="w-3.5 h-3.5" />
+                    <span className="text-xs font-black text-muted-foreground uppercase flex items-center gap-1">
+                      <Mic className="w-4 h-4" />
                       Voice Note
                     </span>
                     <AudioPlayer url={letter.voiceNote} sender={letter.userId?.name} />
@@ -348,8 +348,8 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
                 {/* Attached Song link */}
                 {letter.songLink && (
                   <div className="space-y-2">
-                    <span className="text-[10px] font-black text-muted-foreground uppercase flex items-center gap-1">
-                      <Music className="w-3.5 h-3.5" />
+                    <span className="text-xs font-black text-muted-foreground uppercase flex items-center gap-1">
+                      <Music className="w-4 h-4" />
                       Soundtrack
                     </span>
                     <a
@@ -360,7 +360,7 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
                     >
                       <Music className="w-4 h-4 text-primary fill-primary" />
                       <span className="truncate flex-1 font-bold">{letter.songLink}</span>
-                      <span className="text-[10px] text-primary uppercase font-black tracking-wider">
+                      <span className="text-xs text-primary uppercase font-black tracking-wider">
                         Listen
                       </span>
                     </a>
@@ -383,7 +383,7 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
                     playSound("tap");
                     setShowDeleteConfirm(false);
                   }}
-                  className="px-4 py-2 text-xs font-semibold border border-border rounded-xl hover:bg-muted cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold border border-border rounded-xl hover:bg-muted cursor-pointer min-h-[44px]"
                 >
                   Cancel
                 </button>
@@ -394,10 +394,10 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
                     deleteMutation.mutate();
                   }}
                   disabled={deleteMutation.isPending}
-                  className="px-4 py-2 text-xs font-semibold bg-destructive text-destructive-foreground rounded-xl hover:bg-destructive/90 flex items-center gap-1 cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold bg-destructive text-destructive-foreground rounded-xl hover:bg-destructive/90 flex items-center gap-1 cursor-pointer min-h-[44px]"
                 >
                   {deleteMutation.isPending ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
                     "Delete"
                   )}

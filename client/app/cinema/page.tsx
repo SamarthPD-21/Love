@@ -1252,10 +1252,10 @@ export default function CinemaPage() {
   const playerIframe = useMemo(() => {
     if (!session || !session.watchLink) {
       return (
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-zinc-500 p-8 bg-zinc-950/90 z-20">
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-zinc-400 p-8 bg-zinc-950/90 z-20">
               <Film className="w-16 h-16 mb-4 text-zinc-800 animate-pulse" />
               <p className="text-base font-bold text-zinc-400">No stream link found for this movie</p>
-              <p className="text-xs text-zinc-600 mt-2 max-w-sm">Configure a direct watch link or sync playback with the browser extension.</p>
+              <p className="text-xs text-zinc-400 mt-2 max-w-sm">Configure a direct watch link or sync playback with the browser extension.</p>
             </div>
       );
     }
@@ -1330,14 +1330,14 @@ export default function CinemaPage() {
             </h3>
             <p className="text-xs text-zinc-400 max-w-sm mb-6 leading-relaxed">
               Your partner loaded <span className="text-[#E8587A] font-extrabold">{session.movieTitle}</span>.
-              To watch together in 100% sync and original quality, select or drop your copy of this file below!
+              To watch together, choose or drop your copy of this file below.
             </p>
             <label className="px-6 py-3 rounded-2xl bg-gradient-to-r from-[#E8587A] to-[#D4A574] text-white text-xs font-bold shadow-lg hover:brightness-110 active:scale-95 transition-all cursor-pointer flex items-center gap-2">
               <span>Select Video File</span>
               <input
                 type="file"
                 accept="video/*"
-                className="hidden"
+                className="sr-only"
                 onChange={(e) => {
                   if (e.target.files && e.target.files[0]) {
                     setLocalFile(e.target.files[0]);
@@ -1415,10 +1415,10 @@ export default function CinemaPage() {
         <h2 className="text-2xl font-extrabold tracking-wider text-[#F0EAF4] cinema-spotlight mb-2 animate-pulse font-serif">
           Entering Cinema Hall...
         </h2>
-        <p className="text-xs text-zinc-500 font-bold tracking-widest uppercase">
+        <p className="text-xs text-zinc-400 font-bold tracking-widest uppercase">
           Initializing Private Theater
         </p>
-        <div className="cinema-star-field" />
+        <div key="stars" className="cinema-star-field" />
       </div>
     );
   }
@@ -1430,7 +1430,7 @@ export default function CinemaPage() {
   return (
     <div className="relative w-full h-screen overflow-hidden cinema-page cinema-root flex select-none bg-[#05050f]">
       {/* Star Field Background */}
-      <div className="cinema-star-field" />
+      <div key="stars" className="cinema-star-field" />
       {/* Premium Toast Notification for Source Error */}
       <AnimatePresence>
         {sourceError && (
@@ -1450,7 +1450,7 @@ export default function CinemaPage() {
             </div>
             <button 
               onClick={() => setSourceError(null)}
-              className="text-zinc-500 hover:text-zinc-300 transition-colors p-1"
+              className="text-zinc-400 hover:text-zinc-300 transition-colors p-1"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -1507,13 +1507,13 @@ export default function CinemaPage() {
       >
         {/* LOBBY PHASE */}
         {!session.movieId && (
-          <div className="w-full h-full flex flex-col p-4 sm:p-6 md:p-10 overflow-y-auto cinema-scrollbar relative z-10">
+          <div className="cinema-lobby w-full h-full flex flex-col p-4 sm:p-6 md:p-10 overflow-y-auto cinema-scrollbar relative z-10">
             {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 border-b border-white/5 pb-6 mb-8">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-3 mb-4">
               <div>
                 <button
                   onClick={() => router.push("/")}
-                  className="flex items-center gap-2 text-xs font-bold text-zinc-500 hover:text-white transition-colors mb-3 cursor-pointer"
+                  className="flex items-center gap-2 text-xs font-bold text-zinc-400 hover:text-white transition-colors mb-3 cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Exit Cinema Hall</span>
@@ -1521,7 +1521,7 @@ export default function CinemaPage() {
                 <h1 className="text-xl sm:text-3xl font-extrabold text-white tracking-wide font-serif cinema-spotlight">
                   Cinema Lobby
                 </h1>
-                <p className="text-xs text-zinc-500 mt-1">
+                <p className="text-xs text-zinc-400 mt-1">
                   Select a movie from your shared list to watch together
                 </p>
               </div>
@@ -1546,7 +1546,11 @@ export default function CinemaPage() {
             </div>
 
             {/* Direct Source Options: Google Drive & Local Files */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <details className="mb-4">
+            <summary className="flex min-h-[44px] w-fit cursor-pointer list-none items-center gap-2 rounded-xl border border-white/10 px-4 text-sm font-semibold text-white">
+              <Link2 aria-hidden="true" className="h-4 w-4 text-[#E8587A]" /> Add a source
+            </summary>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-3">
               {/* Google Drive Link co-watching section */}
               <div className="p-6 rounded-3xl cinema-glass-panel border border-white/5 shadow-2xl relative flex flex-col justify-between gap-4">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-[#E8587A]/5 blur-3xl pointer-events-none" />
@@ -1558,7 +1562,7 @@ export default function CinemaPage() {
                     <h3 className="text-sm font-extrabold text-white font-serif tracking-wide">
                       Watch via Google Drive Link
                     </h3>
-                    <p className="text-[10px] text-zinc-400">
+                    <p className="text-xs text-zinc-400">
                       Paste any shared Google Drive video link to watch it in real-time sync with your partner
                     </p>
                   </div>
@@ -1569,7 +1573,7 @@ export default function CinemaPage() {
                     placeholder="Enter Title (optional)"
                     value={gdriveTitle}
                     onChange={(e) => setGdriveTitle(e.target.value)}
-                    className="px-4 py-3 rounded-2xl text-xs bg-zinc-900/80 border border-white/10 text-white placeholder-zinc-500 focus:outline-none focus:border-[#E8587A]/30 transition-all sm:w-1/3"
+                    className="px-4 py-3 rounded-2xl text-xs bg-zinc-900/80 border border-white/10 text-white placeholder-zinc-400 focus:outline-none focus:border-[#E8587A]/30 transition-all sm:w-1/3"
                   />
                   <div className="flex-1 flex gap-2">
                     <input
@@ -1577,7 +1581,7 @@ export default function CinemaPage() {
                       placeholder="https://drive.google.com/file/d/FILE_ID/view"
                       value={gdriveLink}
                       onChange={(e) => setGdriveLink(e.target.value)}
-                      className="flex-1 px-4 py-3 rounded-2xl text-xs bg-zinc-900/80 border border-white/10 text-white placeholder-zinc-500 focus:outline-none focus:border-[#E8587A]/30 transition-all"
+                      className="flex-1 px-4 py-3 rounded-2xl text-xs bg-zinc-900/80 border border-white/10 text-white placeholder-zinc-400 focus:outline-none focus:border-[#E8587A]/30 transition-all"
                     />
                     <button
                       onClick={() => handleLoadGDriveLink(gdriveLink, gdriveTitle)}
@@ -1599,20 +1603,20 @@ export default function CinemaPage() {
                   </div>
                   <div>
                     <h3 className="text-sm font-extrabold text-white font-serif tracking-wide">
-                      Watch a Local File (Zero Buffering)
+                      Watch a Local File
                     </h3>
-                    <p className="text-[10px] text-zinc-400">
-                      Play a video file (MP4/MKV) from your PC. Partner loads their copy of the file for 100% sync!
+                    <p className="text-xs text-zinc-400">
+                      Play a video file (MP4/MKV) from your PC. Your partner picks their own copy of the file.
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-4 w-full">
-                  <label className="px-6 py-3 rounded-2xl bg-gradient-to-r from-[#D4A574] to-[#E8587A] text-white text-xs font-bold shadow-lg hover:brightness-110 active:scale-95 transition-all cursor-pointer flex items-center gap-2 flex-shrink-0">
+                  <label className="px-6 py-3 rounded-2xl bg-gradient-to-r from-[#D4A574] to-[#E8587A] text-white text-xs font-bold shadow-lg hover:brightness-110 active:scale-95 transition-all cursor-pointer flex min-h-[44px] items-center gap-2 flex-shrink-0 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-white">
                     <span>Choose Video File</span>
                     <input
                       type="file"
                       accept="video/*"
-                      className="hidden"
+                      className="sr-only"
                       onChange={(e) => {
                         if (e.target.files && e.target.files[0]) {
                           const file = e.target.files[0];
@@ -1633,16 +1637,17 @@ export default function CinemaPage() {
                   </label>
                   {localFile ? (
                     <span className="text-xs text-zinc-400 truncate max-w-[200px]" title={localFile.name}>
-                      "Selected": {localFile.name}
+                      Selected: {localFile.name}
                     </span>
                   ) : (
-                    <span className="text-[10px] text-zinc-500 italic">
-                      "No file chosen"
+                    <span className="text-xs text-zinc-400 italic">
+                      No file chosen
                     </span>
                   )}
                 </div>
               </div>
             </div>
+            </details>
 
             {/* Filters and Search */}
             <div className="flex flex-col gap-3 mb-8">
@@ -1654,7 +1659,7 @@ export default function CinemaPage() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search movies, anime & TV shows..."
-                    className="w-full pl-11 pr-4 py-3.5 rounded-2xl text-sm bg-zinc-900/80 border border-white/10 text-white placeholder-zinc-500 focus:outline-none focus:border-[#E8587A]/30 transition-all"
+                    className="w-full pl-11 pr-4 py-3.5 rounded-2xl text-sm bg-zinc-900/80 border border-white/10 text-white placeholder-zinc-400 focus:outline-none focus:border-[#E8587A]/30 transition-all"
                   />
                 </div>
 
@@ -1664,22 +1669,22 @@ export default function CinemaPage() {
                     className={cn(
                       "px-6 py-2.5 rounded-xl text-xs font-extrabold cursor-pointer transition-all",
                       activeFilter === "watchlist"
-                        ? "bg-[#E8587A] text-white shadow-lg shadow-[#E8587A]/15"
-                        : "text-zinc-500 hover:text-zinc-350"
+                        ? "bg-[#E8587A] text-[#0F0A1A]"
+                        : "text-zinc-400 hover:text-zinc-350"
                     )}
                   >
-                    "Watchlist"
+                    Watchlist
                   </button>
                   <button
                     onClick={() => setActiveFilter("watched")}
                     className={cn(
                       "px-6 py-2.5 rounded-xl text-xs font-extrabold cursor-pointer transition-all",
                       activeFilter === "watched"
-                        ? "bg-[#E8587A] text-white shadow-lg shadow-[#E8587A]/15"
-                        : "text-zinc-500 hover:text-zinc-355"
+                        ? "bg-[#E8587A] text-[#0F0A1A]"
+                        : "text-zinc-400 hover:text-zinc-355"
                     )}
                   >
-                    "Watched History"
+                    Watched
                   </button>
                 </div>
               </div>
@@ -1711,7 +1716,7 @@ export default function CinemaPage() {
             {loadingMovies ? (
               <div className="flex-1 flex flex-col items-center justify-center py-20">
                 <Loader2 className="w-8 h-8 text-[#E8587A] animate-spin mb-4" />
-                <span className="text-xs text-zinc-600 font-bold uppercase tracking-widest">Scanning Lobby database...</span>
+                <span className="text-xs text-zinc-400 font-bold uppercase tracking-widest">Loading your watchlist…</span>
               </div>
             ) : lobbyLoad.isLoadingError ? (
               <LoadError message="Couldn't load your movies." onRetry={() => fetchLobbyMovies()} />
@@ -1727,7 +1732,7 @@ export default function CinemaPage() {
                   return (
                     <div className="flex-1 flex flex-col items-center justify-center text-center p-12 border border-dashed border-white/5 rounded-3xl bg-white/[0.005]">
                       <Film className="w-12 h-12 text-zinc-800 mb-3 animate-pulse" />
-                      <p className="text-base font-bold text-zinc-400">No lobby titles match "{searchQuery}"</p>
+                      <p className="text-base font-bold text-zinc-400">{searchQuery ? `No titles match "${searchQuery}"` : activeFilter === "watched" ? "Nothing watched yet." : "Your watchlist is empty."}</p>
                       {searchQuery.trim() && (
                         <button
                           onClick={() => handleSearchMiruroDirect(searchQuery)}
@@ -1758,15 +1763,15 @@ export default function CinemaPage() {
                               loading="lazy"
                             />
                           ) : (
-                            <div className="w-full h-full bg-gradient-to-br from-zinc-800 to-zinc-950 flex flex-col items-center justify-center text-zinc-650 p-2 text-center">
+                            <div className="w-full h-full bg-gradient-to-br from-zinc-800 to-zinc-950 flex flex-col items-center justify-center text-zinc-400 p-2 text-center">
                               <Film className="w-6 h-6 mb-1 text-zinc-700 animate-pulse" />
-                              <span className="text-[8px] font-black uppercase tracking-wider text-zinc-500">No Cover</span>
+                              <span className="text-xs font-black uppercase tracking-wider text-zinc-400">No Cover</span>
                             </div>
                           )}
                           
                           {/* Rating Overlay on Poster */}
                           {movie.rating && (
-                            <div className="absolute top-1.5 left-1.5 flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-black/75 backdrop-blur-xs text-[#D4A574] text-[9px] font-black">
+                            <div className="absolute top-1.5 left-1.5 flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-black/75 backdrop-blur-xs text-[#D4A574] text-xs font-black">
                               <Star className="w-2.5 h-2.5 fill-[#D4A574] stroke-none" />
                               <span>{movie.rating}</span>
                             </div>
@@ -1777,10 +1782,10 @@ export default function CinemaPage() {
                         <div className="flex-1 flex flex-col justify-between py-0.5">
                           <div>
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-[8px] font-black uppercase tracking-widest text-[#D4A574] bg-[#D4A574]/10 px-2 py-0.5 rounded">
+                              <span className="text-xs font-black uppercase tracking-widest text-[#D4A574] bg-[#D4A574]/10 px-2 py-0.5 rounded">
                                 {movie.type}
                               </span>
-                              <span className="text-[9px] font-semibold text-zinc-500">
+                              <span className="text-xs font-semibold text-zinc-400">
                                 {movie.watchLink ? "Available" : "Sync Only"}
                               </span>
                             </div>
@@ -1790,7 +1795,7 @@ export default function CinemaPage() {
                           </div>
 
                           <div className="flex items-center justify-between gap-2 mt-2 pt-2 border-t border-white/5">
-                            <span className="text-[9px] font-bold text-zinc-500 flex items-center gap-1">
+                            <span className="text-xs font-bold text-zinc-400 flex items-center gap-1">
                               {movie.watchLink ? (
                                 <>
                                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_6px_#10b981]" />
@@ -1799,11 +1804,11 @@ export default function CinemaPage() {
                               ) : (
                                 <>
                                   <span className="w-1.5 h-1.5 rounded-full bg-zinc-600" />
-                                  <span className="text-zinc-500">Remote Only</span>
+                                  <span className="text-zinc-400">Remote Only</span>
                                 </>
                               )}
                             </span>
-                            <button className="px-3 py-1.5 rounded-lg bg-white/[0.03] hover:bg-[#E8587A] text-white text-[10px] font-bold transition-all cursor-pointer hover:shadow-lg hover:shadow-[#E8587A]/25 active:scale-95">
+                            <button className="px-3 py-1.5 rounded-lg bg-white/[0.03] hover:bg-[#E8587A] text-white text-xs font-bold transition-all cursor-pointer hover:shadow-lg hover:shadow-[#E8587A]/25 active:scale-95">
                               Load 🎬
                             </button>
                           </div>
@@ -1824,10 +1829,10 @@ export default function CinemaPage() {
             <div className="w-full flex justify-between items-center border-b border-white/5 pb-4">
               <button
                 onClick={handleChangeMovie}
-                className="flex items-center gap-2 text-xs font-bold text-zinc-500 hover:text-white transition-colors cursor-pointer"
+                className="flex items-center gap-2 text-xs font-bold text-zinc-400 hover:text-white transition-colors cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
-                <span>"Choose Different Movie"</span>
+                <span>Choose Different Movie</span>
               </button>
 
               <div className="flex items-center gap-3 px-4 py-2 rounded-2xl bg-white/[0.02] border border-white/5 text-zinc-400">
@@ -1849,13 +1854,13 @@ export default function CinemaPage() {
             {/* Central Movie Title Board */}
             <div className="my-auto text-center flex flex-col items-center max-w-xl px-4">
               <Film className="w-16 h-16 text-[#D4A574] animate-pulse mb-6" />
-              <span className="text-[10px] font-black tracking-widest text-[#E8587A] uppercase bg-[#E8587A]/10 px-3 py-1 rounded-full">
+              <span className="text-xs font-black tracking-widest text-[#E8587A] uppercase bg-[#E8587A]/10 px-3 py-1 rounded-full">
                 Theater Setup
               </span>
               <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-wide mt-4 mb-3 font-serif cinema-spotlight leading-tight">
                 {session.movieTitle}
               </h2>
-              <p className="text-xs sm:text-sm text-zinc-500 leading-relaxed max-w-md">
+              <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed max-w-md">
                 {!isPartnerPresent
                   ? "Waiting for your partner to enter. Get cozy, prepare the drinks, and set the snacks! 🍿"
                   : "Both watching seats are filled! Confirm readiness to open the screen curtains. 🎬"}
@@ -1866,7 +1871,7 @@ export default function CinemaPage() {
                 {/* Self Status */}
                 <div className="flex flex-col items-center gap-3">
                   <div className={cn("cinema-ready-orb", isSelfReady && "ready")}>
-                    <Users className="w-6 h-6 text-zinc-500" />
+                    <Users className="w-6 h-6 text-zinc-400" />
                   </div>
                   <span className="text-xs font-extrabold text-zinc-400">
                     You
@@ -1881,7 +1886,7 @@ export default function CinemaPage() {
                       (readyCount >= 2 || (readyCount === 1 && !isSelfReady)) && "ready"
                     )}
                   >
-                    <Users className="w-6 h-6 text-zinc-500" />
+                    <Users className="w-6 h-6 text-zinc-400" />
                   </div>
                   <span className="text-xs font-extrabold text-zinc-400">
                     Partner
@@ -1963,7 +1968,7 @@ export default function CinemaPage() {
                 </button>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-[8px] font-black uppercase tracking-wider text-[#D4A574] bg-[#D4A574]/15 px-1.5 py-0.5 rounded">
+                    <span className="text-xs font-black uppercase tracking-wider text-[#D4A574] bg-[#D4A574]/15 px-1.5 py-0.5 rounded">
                       {session.movieType}
                     </span>
                     <h2 className="text-xs sm:text-sm font-extrabold text-white font-serif tracking-wide truncate max-w-[140px] sm:max-w-[200px] md:max-w-md">
@@ -1982,7 +1987,7 @@ export default function CinemaPage() {
                     <Users className="w-3.5 h-3.5" />
                   </div>
                 ) : (
-                  <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 border border-white/5 text-xs text-zinc-500">
+                  <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 border border-white/5 text-xs text-zinc-400">
                     <Users className="w-3.5 h-3.5" />
                     <span>Solo Viewing</span>
                   </div>
@@ -1991,7 +1996,7 @@ export default function CinemaPage() {
                 {/* Extension status indicator */}
                 <div
                   className={cn(
-                    "flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[9px] font-bold border tracking-wide uppercase",
+                    "flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold border tracking-wide uppercase",
                     isExtensionActive
                       ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-450"
                       : "bg-rose-500/10 border-rose-500/20 text-rose-450 animate-pulse"
@@ -2014,7 +2019,7 @@ export default function CinemaPage() {
                 >
                   <MessageSquare className="w-4 h-4" />
                   {!chatOpen && unreadChatCount > 0 && (
-                    <span className="absolute -top-1.5 -right-1.5 bg-[#E8587A] text-white text-[9px] font-black w-5 h-5 rounded-full flex items-center justify-center border border-black shadow">
+                    <span className="absolute -top-1.5 -right-1.5 bg-[#E8587A] text-white text-xs font-black w-5 h-5 rounded-full flex items-center justify-center border border-black shadow">
                       {unreadChatCount}
                     </span>
                   )}
@@ -2032,20 +2037,20 @@ export default function CinemaPage() {
                   <div className="text-xl">🌟</div>
                   <div className="flex flex-col">
                     <span className="text-xs font-extrabold text-white font-serif">Cineby Streaming Mode</span>
-                    <span className="text-[10px] text-zinc-400">If browser blocks embedded frame, open in new tab or switch provider</span>
+                    <span className="text-xs text-zinc-400">If browser blocks embedded frame, open in new tab or switch provider</span>
                   </div>
                   <div className="flex items-center gap-2 sm:ml-2 flex-shrink-0 w-full sm:w-auto">
                     <a
                       href={session.watchLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-3 py-1.5 rounded-xl bg-[#E8587A] text-white text-[10px] font-extrabold flex items-center gap-1 hover:brightness-110 active:scale-95 transition-all"
+                      className="px-3 py-1.5 rounded-xl bg-[#E8587A] text-white text-xs font-extrabold flex items-center gap-1 hover:brightness-110 active:scale-95 transition-all"
                     >
                       Open Cineby ↗
                     </a>
                     <button
                       onClick={() => handleSourceChange("default")}
-                      className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[10px] font-extrabold transition-all active:scale-95"
+                      className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-extrabold transition-all active:scale-95"
                     >
                       Switch to 1HD 🎬
                     </button>
@@ -2060,14 +2065,14 @@ export default function CinemaPage() {
                     <Info className="w-4 h-4 text-[#D4A574]" />
                     <span>Playback Sync Extension Inactive</span>
                   </div>
-                  <p className="text-[11px] text-zinc-500">
-                    To auto-sync playing, pausing, and searching, enable the **Love Cinema Sync** extension.
+                  <p className="text-xs text-zinc-400">
+                    To auto-sync playing, pausing, and searching, enable the Love Cinema Sync extension.
                   </p>
                   <a
                     href="https://github.com/SamarthPD-21/Love-Cinema-Sync"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-1.5 bg-[#E8587A] hover:bg-[#A82E5E] text-white font-bold py-2 rounded-xl shadow-md w-full text-[10px] mt-1 transition-colors"
+                    className="inline-flex items-center justify-center gap-1.5 bg-[#E8587A] hover:bg-[#A82E5E] text-white font-bold py-2 rounded-xl shadow-md w-full text-xs mt-1 transition-colors"
                   >
                     <span>Get Extension</span>
                     <ExternalLink className="w-3 h-3" />
@@ -2105,7 +2110,7 @@ export default function CinemaPage() {
                 <MessageSquare className="w-5 h-5" />
               )}
               {!chatOpen && unreadChatCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-white text-[#E8587A] text-[9px] font-black w-5 h-5 rounded-full flex items-center justify-center shadow">
+                <span className="absolute -top-1 -right-1 bg-white text-[#E8587A] text-xs font-black w-5 h-5 rounded-full flex items-center justify-center shadow">
                   {unreadChatCount}
                 </span>
               )}
@@ -2189,7 +2194,7 @@ export default function CinemaPage() {
               >
                 <MessageSquare className="w-4 h-4" />
                 {(!chatOpen || sidebarTab !== "chat") && unreadChatCount > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 bg-[#E8587A] text-white text-[9px] font-black w-5 h-5 rounded-full flex items-center justify-center border border-black shadow">
+                  <span className="absolute -top-1.5 -right-1.5 bg-[#E8587A] text-white text-xs font-black w-5 h-5 rounded-full flex items-center justify-center border border-black shadow">
                     {unreadChatCount}
                   </span>
                 )}
@@ -2217,7 +2222,7 @@ export default function CinemaPage() {
                 {sidebarTab === "chat" ? "Theater Chat" : "Settings"}
               </h3>
               {isPartnerPresent && (
-                <span className="text-[9px] text-emerald-400 font-bold flex items-center gap-1">
+                <span className="text-xs text-emerald-400 font-bold flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                   Partner online
                 </span>
@@ -2238,9 +2243,9 @@ export default function CinemaPage() {
                 {chatSoundEnabled ? <Bell className="w-3.5 h-3.5" /> : <BellOff className="w-3.5 h-3.5" />}
               </button>
             )}
-            <button
+            <button aria-label="Close panel"
               onClick={() => { setChatOpen(false); setStickerPickerOpen(false); }}
-              className="w-7 h-7 rounded-lg hover:bg-white/5 flex items-center justify-center text-zinc-500 hover:text-white transition-colors cursor-pointer"
+              className="w-7 h-7 rounded-lg hover:bg-white/5 flex items-center justify-center text-zinc-400 hover:text-white transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -2281,7 +2286,7 @@ export default function CinemaPage() {
                     <Heart className="w-7 h-7 text-[#E8587A] animate-pulse" />
                   </div>
                   <p className="text-sm font-extrabold text-zinc-300 font-serif">Whisper something sweet...</p>
-                  <p className="text-[10px] text-zinc-600 mt-2 max-w-[200px] leading-relaxed">
+                  <p className="text-xs text-zinc-400 mt-2 max-w-[200px] leading-relaxed">
                     Your movie date chat — share reactions, send stickers, and whisper sweet nothings 💕
                   </p>
                 </div>
@@ -2318,8 +2323,8 @@ export default function CinemaPage() {
                     </div>
 
                     <div className="flex items-center gap-1.5 px-1">
-                      <span className="text-[9px] font-bold text-zinc-500">{msg.senderName}</span>
-                      <span className="text-[8px] text-zinc-700 flex items-center gap-0.5">
+                      <span className="text-xs font-bold text-zinc-400">{msg.senderName}</span>
+                      <span className="text-xs text-zinc-400 flex items-center gap-0.5">
                         <Clock className="w-2.5 h-2.5" />
                         {getRelativeTime(msg.createdAt)}
                       </span>
@@ -2382,8 +2387,8 @@ export default function CinemaPage() {
                   <div className="cinema-typing-indicator">
                     <span /><span /><span />
                   </div>
-                  <span className="text-[9px] text-zinc-500 font-medium italic">
-                    "typing..."
+                  <span className="text-xs text-zinc-400 font-medium italic">
+                    typing...
                   </span>
                 </motion.div>
               )}
@@ -2407,10 +2412,10 @@ export default function CinemaPage() {
                         key={key}
                         onClick={() => setActiveStickerPack(key)}
                         className={cn(
-                          "cinema-sticker-pack-tab px-3 py-1.5 rounded-lg text-[10px] font-bold whitespace-nowrap cursor-pointer transition-all",
+                          "cinema-sticker-pack-tab px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer transition-all",
                           activeStickerPack === key
                             ? "bg-[#E8587A]/15 text-[#E8587A] border border-[#E8587A]/25"
-                            : "text-zinc-500 hover:text-zinc-350 hover:bg-white/5 border border-transparent"
+                            : "text-zinc-400 hover:text-zinc-350 hover:bg-white/5 border border-transparent"
                         )}
                       >
                         <span className="mr-1">{pack.icon}</span>
@@ -2446,19 +2451,19 @@ export default function CinemaPage() {
             {/* Interactive Date Triggers & Quick Emojis inside Chat */}
             <div className="flex flex-col border-t border-white/5 bg-black/20 shrink-0">
               <div className="px-3 pt-2 pb-1 flex items-center justify-between">
-                <span className="text-[9px] font-extrabold uppercase text-zinc-500 tracking-wider">Date Actions</span>
+                <span className="text-xs font-extrabold uppercase text-zinc-400 tracking-wider">Date Actions</span>
                 <div className="flex gap-1.5">
                   <button
                     onClick={handleThrowPopcorn}
-                    className="px-2 py-0.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 text-[10px] font-bold border border-white/5 transition-all cursor-pointer active:scale-95 flex items-center gap-1"
+                    className="px-2 py-0.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 text-xs font-bold border border-white/5 transition-all cursor-pointer active:scale-95 flex items-center gap-1"
                   >
-                    <span>🍿 "Fight"</span>
+                    <span>🍿 Fight</span>
                   </button>
                   <button
                     onClick={handleSendCuddle}
-                    className="px-2 py-0.5 rounded-lg bg-[#E8587A]/15 hover:bg-[#E8587A]/25 text-[#E8587A] text-[10px] font-bold border border-[#E8587A]/20 transition-all cursor-pointer active:scale-95 flex items-center gap-1"
+                    className="px-2 py-0.5 rounded-lg bg-[#E8587A]/15 hover:bg-[#E8587A]/25 text-[#E8587A] text-xs font-bold border border-[#E8587A]/20 transition-all cursor-pointer active:scale-95 flex items-center gap-1"
                   >
-                    <span>🤗 "Cuddle"</span>
+                    <span>🤗 Cuddle</span>
                   </button>
                 </div>
               </div>
@@ -2518,7 +2523,7 @@ export default function CinemaPage() {
                   placeholder="Type a message..."
                   className="cinema-chat-input"
                 />
-                <button
+                <button aria-label="Send message"
                   type="submit"
                   disabled={!chatInput.trim()}
                   className={cn(
@@ -2572,11 +2577,11 @@ export default function CinemaPage() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(16,185,129,0.5)]" />
-                      <span className="text-[9px] font-black uppercase text-emerald-400/80 tracking-wider">Cinema Sync Controls</span>
+                      <span className="text-xs font-black uppercase text-emerald-400/80 tracking-wider">Cinema Sync Controls</span>
                     </div>
                     <button
                       onClick={requestControlRescan}
-                      className="flex items-center gap-1 text-[9px] font-bold text-zinc-500 hover:text-emerald-400 transition-colors cursor-pointer"
+                      className="flex items-center gap-1 text-xs font-bold text-zinc-400 hover:text-emerald-400 transition-colors cursor-pointer"
                       title="Rescan page for controls"
                     >
                       <RefreshCw className="w-3 h-3" />
@@ -2585,11 +2590,11 @@ export default function CinemaPage() {
                   </div>
                   {detectedControls.servers.length > 0 && (
                     <div className="flex flex-col gap-1.5">
-                      <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-wide">"\uD83D\uDDA5" Servers</span>
+                      <span className="text-xs font-bold text-zinc-400 uppercase tracking-wide">"\uD83D\uDDA5" Servers</span>
                       <div className="flex flex-wrap gap-1.5">
                         {detectedControls.servers.map((ctrl) => (
-                          <button key={`srv-${ctrl.index}`} onClick={() => sendControlClick("servers", ctrl.index)} className={cn("px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-all cursor-pointer active:scale-95", ctrl.active ? "bg-[#E8587A]/15 border-[#E8587A]/40 text-[#E8587A] shadow-[0_0_8px_rgba(232,88,122,0.15)]" : "bg-white/[0.03] border-white/8 text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200")}>
-                            {ctrl.active && <span className="mr-1 text-[7px]">●</span>}{ctrl.label}
+                          <button key={`srv-${ctrl.index}`} onClick={() => sendControlClick("servers", ctrl.index)} className={cn("px-2.5 py-1 rounded-lg text-xs font-bold border transition-all cursor-pointer active:scale-95", ctrl.active ? "bg-[#E8587A]/15 border-[#E8587A]/40 text-[#E8587A] shadow-[0_0_8px_rgba(232,88,122,0.15)]" : "bg-white/[0.03] border-white/8 text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200")}>
+                            {ctrl.active && <span className="mr-1 text-xs">●</span>}{ctrl.label}
                           </button>
                         ))}
                       </div>
@@ -2597,11 +2602,11 @@ export default function CinemaPage() {
                   )}
                   {detectedControls.languages.length > 0 && (
                     <div className="flex flex-col gap-1.5">
-                      <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-wide">"\uD83C\uDF10" Audio</span>
+                      <span className="text-xs font-bold text-zinc-400 uppercase tracking-wide">"\uD83C\uDF10" Audio</span>
                       <div className="flex flex-wrap gap-1.5">
                         {detectedControls.languages.map((ctrl) => (
-                          <button key={`lang-${ctrl.index}`} onClick={() => sendControlClick("languages", ctrl.index)} className={cn("px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-all cursor-pointer active:scale-95", ctrl.active ? "bg-[#E8587A]/15 border-[#E8587A]/40 text-[#E8587A] shadow-[0_0_8px_rgba(232,88,122,0.15)]" : "bg-white/[0.03] border-white/8 text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200")}>
-                            {ctrl.active && <span className="mr-1 text-[7px]">●</span>}{ctrl.label}
+                          <button key={`lang-${ctrl.index}`} onClick={() => sendControlClick("languages", ctrl.index)} className={cn("px-2.5 py-1 rounded-lg text-xs font-bold border transition-all cursor-pointer active:scale-95", ctrl.active ? "bg-[#E8587A]/15 border-[#E8587A]/40 text-[#E8587A] shadow-[0_0_8px_rgba(232,88,122,0.15)]" : "bg-white/[0.03] border-white/8 text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200")}>
+                            {ctrl.active && <span className="mr-1 text-xs">●</span>}{ctrl.label}
                           </button>
                         ))}
                       </div>
@@ -2609,11 +2614,11 @@ export default function CinemaPage() {
                   )}
                   {detectedControls.episodes.length > 0 && (
                     <div className="flex flex-col gap-1.5">
-                      <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-wide">"\uD83D\uDCFA" Episodes</span>
+                      <span className="text-xs font-bold text-zinc-400 uppercase tracking-wide">"\uD83D\uDCFA" Episodes</span>
                       <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto cinema-scrollbar">
                         {detectedControls.episodes.map((ctrl) => (
-                          <button key={`ep-${ctrl.index}`} onClick={() => sendControlClick("episodes", ctrl.index)} className={cn("px-2 py-1 rounded-lg text-[10px] font-bold border transition-all cursor-pointer active:scale-95", ctrl.active ? "bg-[#E8587A]/15 border-[#E8587A]/40 text-[#E8587A] shadow-[0_0_8px_rgba(232,88,122,0.15)]" : "bg-white/[0.03] border-white/8 text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200")}>
-                            {ctrl.active && <span className="mr-1 text-[7px]">●</span>}{ctrl.label}
+                          <button key={`ep-${ctrl.index}`} onClick={() => sendControlClick("episodes", ctrl.index)} className={cn("px-2 py-1 rounded-lg text-xs font-bold border transition-all cursor-pointer active:scale-95", ctrl.active ? "bg-[#E8587A]/15 border-[#E8587A]/40 text-[#E8587A] shadow-[0_0_8px_rgba(232,88,122,0.15)]" : "bg-white/[0.03] border-white/8 text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200")}>
+                            {ctrl.active && <span className="mr-1 text-xs">●</span>}{ctrl.label}
                           </button>
                         ))}
                       </div>
@@ -2621,11 +2626,11 @@ export default function CinemaPage() {
                   )}
                   {detectedControls.quality.length > 0 && (
                     <div className="flex flex-col gap-1.5">
-                      <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-wide">"\u2699" Quality</span>
+                      <span className="text-xs font-bold text-zinc-400 uppercase tracking-wide">"\u2699" Quality</span>
                       <div className="flex flex-wrap gap-1.5">
                         {detectedControls.quality.map((ctrl) => (
-                          <button key={`q-${ctrl.index}`} onClick={() => sendControlClick("quality", ctrl.index)} className={cn("px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-all cursor-pointer active:scale-95", ctrl.active ? "bg-[#E8587A]/15 border-[#E8587A]/40 text-[#E8587A] shadow-[0_0_8px_rgba(232,88,122,0.15)]" : "bg-white/[0.03] border-white/8 text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200")}>
-                            {ctrl.active && <span className="mr-1 text-[7px]">●</span>}{ctrl.label}
+                          <button key={`q-${ctrl.index}`} onClick={() => sendControlClick("quality", ctrl.index)} className={cn("px-2.5 py-1 rounded-lg text-xs font-bold border transition-all cursor-pointer active:scale-95", ctrl.active ? "bg-[#E8587A]/15 border-[#E8587A]/40 text-[#E8587A] shadow-[0_0_8px_rgba(232,88,122,0.15)]" : "bg-white/[0.03] border-white/8 text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200")}>
+                            {ctrl.active && <span className="mr-1 text-xs">●</span>}{ctrl.label}
                           </button>
                         ))}
                       </div>
@@ -2641,7 +2646,7 @@ export default function CinemaPage() {
 
               {/* Source selection */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-semibold text-zinc-500">Stream Provider</label>
+                <label className="text-xs font-semibold text-zinc-400">Stream Provider</label>
                 {STREAM_SOURCES.length > 0 && (
                   <select
                     value={activeSource}
@@ -2656,7 +2661,7 @@ export default function CinemaPage() {
               {/* Server selector (Only if default 1HD active) */}
               {activeSource === "default" && !session?.movieId?.startsWith("gdrive-") && (
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-semibold text-zinc-500">Mirror Server</label>
+                  <label className="text-xs font-semibold text-zinc-400">Mirror Server</label>
                   <select
                     value={session.activeServer || "upcloud"}
                     onChange={(e) => handleServerChange(e.target.value)}
@@ -2673,7 +2678,7 @@ export default function CinemaPage() {
 
               {/* Subtitles Option */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-semibold text-zinc-500">Subtitles</label>
+                <label className="text-xs font-semibold text-zinc-400">Subtitles</label>
                 <select
                   value={subtitleLang}
                   onChange={(e) => {
@@ -2695,7 +2700,7 @@ export default function CinemaPage() {
 
               {/* Audio Track Option */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-semibold text-zinc-500">Audio Track</label>
+                <label className="text-xs font-semibold text-zinc-400">Audio Track</label>
                 <select
                   value={audioLang}
                   onChange={(e) => {
@@ -2722,8 +2727,8 @@ export default function CinemaPage() {
                 <div className="flex items-start gap-2">
                   <Info className="w-4 h-4 text-[#E8587A] flex-shrink-0 mt-0.5" />
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-black uppercase text-[#E8587A] tracking-wider">Embed Fallback</span>
-                    <p className="text-[10px] text-zinc-400 mt-1 leading-normal">
+                    <span className="text-xs font-black uppercase text-[#E8587A] tracking-wider">Embed Fallback</span>
+                    <p className="text-xs text-zinc-400 mt-1 leading-normal">
                       If the video fails to load, displays connection errors, or states embedding is blocked:
                     </p>
                   </div>

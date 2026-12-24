@@ -62,7 +62,7 @@ export function TaskRow({
         onClick={() => onOpen(task)}
       >
         <span
-          className={`block break-words text-[16px] leading-6 ${done ? "text-muted-foreground line-through" : "text-foreground"}`}
+          className={`block break-words text-base leading-6 ${done ? "text-muted-foreground line-through" : "text-foreground"}`}
         >
           {task.pinned ? <Pin aria-hidden="true" className="mr-1 inline h-4 w-4 text-primary" /> : null}
           {task.title}

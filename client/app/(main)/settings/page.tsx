@@ -153,7 +153,7 @@ export default function SettingsPage() {
     <div className="min-h-[calc(100dvh-6rem)] flex flex-col pb-8">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-foreground flex items-center gap-2">
+        <h1 className="type-title flex items-center gap-2">
           <Settings className="w-8 h-8 text-primary" /> Settings
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
@@ -163,27 +163,27 @@ export default function SettingsPage() {
 
       {loading ? (
         <div className="flex-1 flex items-center justify-center">
-          <Loader2 className="w-8 h-8 text-primary animate-spin" />
+          <Loader2 className="w-6 h-6 text-primary animate-spin" />
         </div>
       ) : load.isLoadingError ? (
         <LoadError message="Couldn't load your settings." onRetry={() => { setLoading(true); fetchDetails(); }} />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start max-w-5xl w-full">
           {/* Column 1: Profile settings */}
-          <div className="bg-card/80 border border-border/50 backdrop-blur-md rounded-3xl p-6 shadow-xl space-y-6">
+          <div className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-sm space-y-6">
             <h3 className="font-bold text-foreground text-sm uppercase tracking-wider flex items-center gap-2">
               <User className="w-4 h-4 text-primary" /> Profile Details
             </h3>
 
             <form onSubmit={handleUpdateProfile} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Your Name</label>
-                <input
+                <label htmlFor="settings-page-1" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Your Name</label>
+                <input id="settings-page-1"
                   type="text"
                   required
                   value={profileName}
                   onChange={(e) => setProfileName(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl text-sm bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                  className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
                 />
               </div>
 
@@ -205,7 +205,7 @@ export default function SettingsPage() {
                     <label className="inline-block px-4 py-2.5 rounded-xl border border-border bg-background text-xs font-bold text-foreground cursor-pointer hover:bg-muted transition-colors">
                       {uploadingAvatar ? (
                         <span className="flex items-center gap-1.5">
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" /> Uploading...
+                          <Loader2 className="w-4 h-4 animate-spin" /> Uploading...
                         </span>
                       ) : (
                         "Upload Photo 📸"
@@ -218,13 +218,13 @@ export default function SettingsPage() {
                         className="hidden"
                       />
                     </label>
-                    <p className="text-[10px] text-muted-foreground mt-1.5">JPG, PNG, or GIF up to 5MB</p>
+                    <p className="text-xs text-muted-foreground mt-1.5">JPG, PNG, or GIF up to 5MB</p>
                   </div>
                 </div>
               </div>
 
               {errorProfile && (
-                <p className="text-xs text-rose-500 font-semibold bg-rose-50 dark:bg-rose-950/20 py-1.5 px-3 rounded-lg border border-rose-100 dark:border-rose-900/30">
+                <p className="text-xs text-primary font-semibold bg-rose-50 dark:bg-rose-950/20 py-1.5 px-3 rounded-lg border border-rose-100 dark:border-rose-900/30">
                   {errorProfile}
                 </p>
               )}
@@ -232,7 +232,7 @@ export default function SettingsPage() {
               <button
                 type="submit"
                 disabled={savingProfile}
-                className="w-full py-2.5 rounded-xl font-semibold text-xs bg-primary hover:bg-primary-hover text-primary-foreground disabled:opacity-60 transition-all cursor-pointer shadow-md hover:shadow-lg active:scale-[0.98]"
+                className="btn-primary w-full"
               >
                 {savingProfile ? (
                   <span className="flex items-center justify-center gap-2">
@@ -246,25 +246,25 @@ export default function SettingsPage() {
           </div>
 
           {/* Column 2: Anniversary settings */}
-          <div className="bg-card/80 border border-border/50 backdrop-blur-md rounded-3xl p-6 shadow-xl space-y-6">
+          <div className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-sm space-y-6">
             <h3 className="font-bold text-foreground text-sm uppercase tracking-wider flex items-center gap-2">
               <Calendar className="w-4 h-4 text-primary" /> Relationship Date
             </h3>
 
             <form onSubmit={handleUpdateAnniversary} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Anniversary Date</label>
-                <input
+                <label htmlFor="settings-page-2" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Anniversary Date</label>
+                <input id="settings-page-2"
                   type="date"
                   required
                   value={anniversary}
                   onChange={(e) => setAnniversary(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl text-sm bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                  className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
                 />
               </div>
 
               {errorAnniversary && (
-                <p className="text-xs text-rose-500 font-semibold bg-rose-50 dark:bg-rose-950/20 py-1.5 px-3 rounded-lg border border-rose-100 dark:border-rose-900/30">
+                <p className="text-xs text-primary font-semibold bg-rose-50 dark:bg-rose-950/20 py-1.5 px-3 rounded-lg border border-rose-100 dark:border-rose-900/30">
                   {errorAnniversary}
                 </p>
               )}
@@ -272,7 +272,7 @@ export default function SettingsPage() {
               <button
                 type="submit"
                 disabled={savingAnniversary}
-                className="w-full py-2.5 rounded-xl font-semibold text-xs bg-primary hover:bg-primary-hover text-primary-foreground disabled:opacity-60 transition-all cursor-pointer shadow-md hover:shadow-lg active:scale-[0.98]"
+                className="btn-primary w-full"
               >
                 {savingAnniversary ? (
                   <span className="flex items-center justify-center gap-2">
@@ -288,7 +288,7 @@ export default function SettingsPage() {
           {/* Column 3: Partner Connection / Logout */}
           <div className="space-y-6">
             {/* Connection status */}
-            <div className="bg-card/80 border border-border/50 backdrop-blur-md rounded-3xl p-6 shadow-xl space-y-4">
+            <div className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
               <h3 className="font-bold text-foreground text-sm uppercase tracking-wider flex items-center gap-2">
                 <Link2 className="w-4 h-4 text-primary" /> Connection Status
               </h3>
@@ -299,7 +299,7 @@ export default function SettingsPage() {
                     <Heart className="w-4 h-4 fill-emerald-500 text-emerald-500" />
                     <span>Connected with {partnerName || "Partner"}</span>
                   </div>
-                  <p className="text-[10px] text-muted-foreground leading-relaxed">
+                  <p className="text-xs text-muted-foreground leading-relaxed">
                     You have established a private, secure digital space with each other. Happy journaling!
                   </p>
                 </div>
@@ -310,17 +310,17 @@ export default function SettingsPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Share this code</label>
+                    <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Share this code</label>
                     <div className="flex items-center gap-2 p-2.5 rounded-xl bg-background border border-border font-mono">
                       <span className="flex-1 text-sm font-bold text-primary tracking-wider text-center select-all">{inviteCode}</span>
                       <button
                         onClick={handleCopyCode}
                         className={cn(
-                          "p-2 rounded-xl transition-all cursor-pointer",
+                          "rounded-xl transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center",
                           copied ? "bg-emerald-50 text-emerald-500" : "bg-card border border-border"
                         )}
                       >
-                        {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                        {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                       </button>
                     </div>
                   </div>
@@ -331,7 +331,7 @@ export default function SettingsPage() {
             <SecuritySettings hasPartner={relationshipStatus === "active"} partnerName={partnerName} />
 
             {/* Logout panel */}
-            <div className="bg-card/80 border border-border/50 backdrop-blur-md rounded-3xl p-6 shadow-xl">
+            <div className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-sm">
               <button
                 onClick={handleLogout}
                 className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-rose-50 dark:bg-rose-950/20 border border-rose-100 dark:border-rose-900/30 text-rose-700 dark:text-rose-400 text-xs font-bold hover:bg-rose-100/50 transition-all cursor-pointer active:scale-[0.98]"

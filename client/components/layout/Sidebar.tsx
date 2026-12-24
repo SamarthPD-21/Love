@@ -103,7 +103,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                 playSound("tap");
                 onClose();
               }}
-              className="flex items-center gap-3 p-3 rounded-2xl bg-card/40 dark:bg-[#120B20]/40 backdrop-blur-md border border-border/50 hover:bg-card/80 dark:hover:bg-[#120B20]/80 hover:border-primary/20 transition-all duration-300 group cursor-pointer shadow-sm active:scale-[0.98]"
+              className="flex items-center gap-3 p-3 rounded-2xl bg-card/40 dark:bg-[#120B20]/40 backdrop-blur-md border border-border hover:bg-card dark:hover:bg-[#120B20]/80 hover:border-primary/20 transition-all duration-300 group cursor-pointer shadow-sm active:scale-[0.98]"
             >
               {/* Partner Avatar */}
               <div className="relative shrink-0">
@@ -116,7 +116,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                     className="w-full h-full object-cover transition-transform duration-350 group-hover:scale-105"
                   />
                 ) : (
-                  <span className="text-lg font-black text-primary uppercase">
+                  <span className="text-lg font-black text-foreground uppercase">
                     {partner.name.slice(0, 2)}
                   </span>
                 )}
@@ -135,13 +135,13 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
 
               {/* Partner Details */}
               <div className="flex-1 min-w-0">
-                <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-black">
+                <p className="text-xs text-muted-foreground uppercase tracking-widest font-black">
                   My Partner
                 </p>
                 <h4 className="text-sm font-extrabold text-foreground truncate group-hover:text-primary transition-colors">
                   {partner.name}
                 </h4>
-                <p className="text-[10px] text-primary font-bold flex items-center gap-1 mt-0.5">
+                <p className="text-xs text-primary font-bold flex items-center gap-1 mt-0.5">
                   💕 Together {togetherDays} Days
                 </p>
               </div>
@@ -165,7 +165,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                   <h4 className="text-xs font-bold text-foreground truncate">
                     No partner connected
                   </h4>
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     Connect in settings
                   </p>
                 </div>

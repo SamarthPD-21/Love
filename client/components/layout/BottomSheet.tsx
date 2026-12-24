@@ -141,7 +141,7 @@ export function BottomSheet({ open, onClose }: BottomSheetProps) {
             >
               <span className="text-2xl">{item.emoji}</span>
               <span className={cn(
-                "text-[12px] font-bold",
+                "text-xs font-bold",
                 pathname === item.href || pathname.startsWith(item.href + "/")
                   ? "text-primary"
                   : "text-muted-foreground"
@@ -157,7 +157,7 @@ export function BottomSheet({ open, onClose }: BottomSheetProps) {
 
         {/* Quick actions */}
         <div className="px-5 pb-6">
-          <p className="text-[12px] font-black text-muted-foreground uppercase tracking-widest mb-3">
+          <p className="text-xs font-black text-muted-foreground uppercase tracking-widest mb-3">
             Quick Actions
           </p>
           <div className="flex items-center gap-2">

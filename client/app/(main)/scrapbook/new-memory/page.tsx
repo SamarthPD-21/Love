@@ -74,18 +74,19 @@ export default function NewMemoryPage() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen pt-4 pb-24 md:pb-8 px-4 sm:px-6 lg:px-8 max-w-3xl mx-auto space-y-6">
+    <div className="max-w-[640px] mx-auto space-y-4">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Link
             href="/scrapbook"
-            className="p-2.5 rounded-xl bg-card border border-border text-muted-foreground hover:text-foreground transition-all"
+            aria-label="Back to Scrapbook"
+            className="btn-secondary w-[44px] shrink-0 px-0!"
           >
             <ArrowLeft className="w-5 h-5" />
           </Link>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            <h1 className="type-section">
               New Memory
             </h1>
             <p className="text-sm text-muted-foreground">
@@ -95,12 +96,10 @@ export default function NewMemoryPage() {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-8">
+      <form onSubmit={handleSubmit} className="space-y-4">
         {/* Photos Section */}
         <div className="space-y-4">
-          <label className="block text-sm font-medium text-foreground">
-            Photos
-          </label>
+          <p className="text-sm font-medium text-foreground">Photos</p>
           <ImageUpload
             value={photos}
             onChange={(urls) => setPhotos(urls)}
@@ -109,69 +108,71 @@ export default function NewMemoryPage() {
         </div>
 
         {/* Basic Details */}
-        <div className="glass p-6 rounded-2xl border border-border/50 space-y-5">
+        <div className="card-room rounded-2xl p-4 space-y-4">
           <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground flex items-center gap-2">
-              <Heart className="w-4 h-4 text-primary" /> Title
+            <label htmlFor="memory-title" className="text-sm font-medium text-foreground flex items-center gap-2">
+              <Heart className="w-4 h-4 text-primary" /> Title (required)
             </label>
-            <input
+            <input id="memory-title"
               type="text"
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="A beautiful day..."
-              className="w-full px-4 py-3 bg-background/50 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full"
             />
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground">Story</label>
-            <textarea
-              value={story}
-              onChange={(e) => setStory(e.target.value)}
-              placeholder="Tell the story of this moment..."
-              rows={4}
-              className="w-full px-4 py-3 bg-background/50 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary resize-none"
-            />
-          </div>
-        </div>
-
-        {/* Metadata */}
-        <div className="glass p-6 rounded-2xl border border-border/50 grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-primary" /> Date
+            <label htmlFor="memory-date" className="text-sm font-medium text-foreground flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-primary" /> Date (required)
             </label>
-            <input
+            <input id="memory-date"
               type="date"
               required
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full px-4 py-3 bg-background/50 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full"
             />
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground flex items-center gap-2">
+            <label htmlFor="memory-story" className="text-sm font-medium text-foreground">Story
+            </label>
+            <textarea id="memory-story"
+              value={story}
+              onChange={(e) => setStory(e.target.value)}
+              placeholder="Tell the story of this moment..."
+              rows={4}
+              className="w-full resize-none"
+            />
+          </div>
+        </div>
+
+        <details className="card-room rounded-2xl p-4">
+          <summary className="flex min-h-[44px] cursor-pointer items-center text-base font-semibold text-foreground">More details (optional)</summary>
+          <div className="mt-2 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <label htmlFor="memory-location" className="text-sm font-medium text-foreground flex items-center gap-2">
               <MapPin className="w-4 h-4 text-primary" /> Location
             </label>
-            <input
+            <input id="memory-location"
               type="text"
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               placeholder="e.g. Paris, France"
-              className="w-full px-4 py-3 bg-background/50 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full"
             />
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground flex items-center gap-2">
+            <label htmlFor="memory-mood" className="text-sm font-medium text-foreground flex items-center gap-2">
               Mood
             </label>
-            <select
+            <select id="memory-mood"
               value={mood}
               onChange={(e) => setMood(e.target.value)}
-              className="w-full px-4 py-3 bg-background/50 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full"
             >
               <option value="">Select mood...</option>
               <option value="happy">Happy 😊</option>
@@ -183,13 +184,13 @@ export default function NewMemoryPage() {
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground flex items-center gap-2">
+            <label htmlFor="memory-album" className="text-sm font-medium text-foreground flex items-center gap-2">
               Album
             </label>
-            <select
+            <select id="memory-album"
               value={albumId}
               onChange={(e) => setAlbumId(e.target.value)}
-              className="w-full px-4 py-3 bg-background/50 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full"
             >
               <option value="">No Album (All Memories)</option>
               {albums?.map((album: Album) => (
@@ -201,25 +202,26 @@ export default function NewMemoryPage() {
           </div>
 
           <div className="space-y-2 md:col-span-2">
-            <label className="text-sm font-medium text-foreground flex items-center gap-2">
+            <label htmlFor="memory-tags" className="text-sm font-medium text-foreground flex items-center gap-2">
               <Tag className="w-4 h-4 text-primary" /> Tags
             </label>
-            <input
+            <input id="memory-tags"
               type="text"
               value={tags}
               onChange={(e) => setTags(e.target.value)}
               placeholder="vacation, summer, date (comma separated)"
-              className="w-full px-4 py-3 bg-background/50 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full"
             />
           </div>
-        </div>
+          </div>
+        </details>
 
         {/* Submit */}
         <div className="flex justify-end pt-4">
           <button
             type="submit"
             disabled={isSubmitting || !title || !date}
-            className="flex items-center gap-2 px-8 py-3 bg-primary text-primary-foreground font-semibold rounded-xl hover:bg-primary-hover shadow-lg hover:shadow-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            className="btn-primary"
           >
             {isSubmitting ? (
               <>

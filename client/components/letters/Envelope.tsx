@@ -28,7 +28,6 @@ export function Envelope({
       href={href}
       className={cn(
         "block relative w-full max-w-sm aspect-[1.6] rounded-xl bg-transparent group perspective-[1000px]",
-        isLocked && "opacity-80",
         className
       )}
     >
@@ -43,16 +42,16 @@ export function Envelope({
           <div className="absolute left-0 right-0 bottom-0 h-3/5 bg-gradient-to-t from-[#DDD6CE] to-[#E3DCD5] dark:from-[#211D2A] dark:to-[#2A2534] [clip-path:polygon(0_100%,_50%_0,_100%_100%)] z-30 border-t border-black/5" />
 
           {/* Letter Card inside */}
-          <div className="absolute left-4 right-4 top-4 bottom-4 bg-[#FAF9F6] dark:bg-zinc-800 rounded-lg p-4 shadow-sm z-10 flex flex-col justify-between border border-[#F0EFEA] dark:border-zinc-700">
-            <div className="space-y-1">
-              <h4 className="font-bold text-sm text-zinc-900 dark:text-white line-clamp-1">
+          <div className="absolute left-4 right-4 top-4 bottom-4 bg-[#FAF9F6] dark:bg-zinc-800 rounded-lg p-4 shadow-sm flex flex-col justify-between border border-[#F0EFEA] dark:border-zinc-700">
+            <div className="relative z-[35] space-y-1">
+              <h4 className="font-bold text-sm text-foreground line-clamp-1">
                 {title}
               </h4>
-              <p className="text-[10px] text-muted-foreground">From {sender}</p>
+              <p className="text-xs text-foreground">From {sender}</p>
             </div>
-            <div className="flex justify-between items-center text-[9px] text-muted-foreground border-t border-zinc-200/50 dark:border-zinc-700/50 pt-2">
+            <div className="relative z-[35] flex justify-between items-center text-xs text-foreground border-t border-zinc-200/50 dark:border-zinc-700/50 pt-2">
               <span>{date}</span>
-              <Heart className="w-3 h-3 text-primary fill-primary" />
+              <Heart className="w-4 h-4 text-primary fill-primary" />
             </div>
           </div>
         </div>
@@ -62,7 +61,7 @@ export function Envelope({
           {/* Lock Badge */}
           {isLocked && (
             <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-rose-500 text-white rounded-full p-1.5 shadow-md flex items-center justify-center">
-              <span className="text-[10px] font-bold">🔒</span>
+              <span className="text-xs font-bold">🔒</span>
             </div>
           )}
         </div>
@@ -72,7 +71,7 @@ export function Envelope({
             <Heart
               className={cn(
                 "w-4 h-4",
-                isLocked ? "text-zinc-400" : "text-rose-500 fill-rose-500"
+                isLocked ? "text-muted-foreground" : "text-rose-500 fill-rose-500"
               )}
             />
         </div>
@@ -81,7 +80,7 @@ export function Envelope({
       {/* Lock Criteria message under envelope */}
       {isLocked && unlockInfo && (
         <div className="absolute inset-x-0 -bottom-8 text-center">
-          <p className="text-[10px] text-rose-500 font-semibold bg-rose-50 dark:bg-rose-950/20 py-0.5 px-2 rounded-full inline-block">
+          <p className="text-xs text-primary font-semibold bg-rose-50 dark:bg-rose-950/20 py-0.5 px-2 rounded-full inline-block">
             {unlockInfo}
           </p>
         </div>

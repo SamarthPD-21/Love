@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Timer, Plus, Trash2, Calendar, Clock, Loader2 } from "lucide-react";
+import { Plus, Trash2, Calendar, Clock, Loader2 } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
@@ -93,20 +93,12 @@ export default function CountdownsPage() {
   return (
     <div className="flex flex-col pb-8">
       {/* Header */}
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground flex items-center gap-2">
-            <Timer className="w-8 h-8 text-primary" /> Countdowns
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Counting down the days to our next special moments ❤️
-          </p>
-        </div>
+      <div className="flex justify-end gap-2">
         <button
           onClick={() => setIsModalOpen(true)}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-semibold transition-all duration-200 cursor-pointer shadow-md hover:shadow-lg active:scale-[0.98]"
+          className="btn-primary"
         >
-          <Plus className="w-4 h-4" /> Add Event
+          <Plus className="w-4 h-4" /> Add countdown
         </button>
       </div>
 
@@ -114,12 +106,12 @@ export default function CountdownsPage() {
       {load.isRefetchError && <div className="mb-4"><StaleNote onRetry={() => fetchCountdowns()} /></div>}
       {loading ? (
         <div className="flex-1 flex items-center justify-center">
-          <Loader2 className="w-8 h-8 text-primary animate-spin" />
+          <Loader2 className="w-6 h-6 text-primary animate-spin" />
         </div>
       ) : load.isLoadingError ? (
         <LoadError message="Couldn't load your countdowns." onRetry={() => { setLoading(true); fetchCountdowns(); }} />
       ) : countdowns.length === 0 ? (
-        <div className="flex-1 flex flex-col items-center justify-center p-8 bg-card/50 border border-border/50 rounded-3xl backdrop-blur-sm text-center">
+        <div className="flex-1 flex flex-col items-center justify-center p-8 bg-card border border-border rounded-2xl text-center">
           <Clock className="w-12 h-12 text-muted-foreground/30 mb-3" />
           <h3 className="text-lg font-bold text-foreground">No active countdowns</h3>
           <p className="text-sm text-muted-foreground mt-1 max-w-xs">
@@ -139,40 +131,40 @@ export default function CountdownsPage() {
           <Sheet title="New Countdown" onClose={() => setIsModalOpen(false)}>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Title</label>
-                  <input
+                  <label htmlFor="countdownsview-1" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Title</label>
+                  <input id="countdownsview-1"
                     type="text"
                     required
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. Next Hug, Trip to Beach"
-                    className="w-full px-4 py-2.5 rounded-xl text-sm bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Description (Optional)</label>
-                  <textarea
+                  <label htmlFor="countdownsview-2" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Description (Optional)</label>
+                  <textarea id="countdownsview-2"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Describe what we are waiting for!"
-                    className="w-full px-4 py-2.5 rounded-xl text-sm bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Target Date & Time</label>
-                  <input
+                  <label htmlFor="countdownsview-3" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Target Date & Time</label>
+                  <input id="countdownsview-3"
                     type="datetime-local"
                     required
                     value={targetDate}
                     onChange={(e) => setTargetDate(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl text-sm bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
                   />
                 </div>
 
                 {error && (
-                  <p className="text-xs text-rose-500 font-semibold bg-rose-50 dark:bg-rose-950/20 py-1.5 px-3 rounded-lg border border-rose-100 dark:border-rose-900/30">
+                  <p className="text-xs text-primary font-semibold bg-rose-50 dark:bg-rose-950/20 py-1.5 px-3 rounded-lg border border-rose-100 dark:border-rose-900/30">
                     {error}
                   </p>
                 )}
@@ -181,7 +173,7 @@ export default function CountdownsPage() {
                   <button
                     type="submit"
                     disabled={creating}
-                    className="w-full py-3 rounded-xl font-semibold text-sm bg-primary text-white hover:bg-primary-hover active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-200 shadow-md hover:shadow-lg mt-2 cursor-pointer"
+                    className="btn-primary w-full mt-2"
                   >
                     {creating ? (
                       <span className="flex items-center justify-center gap-2">
@@ -216,7 +208,7 @@ function CountdownCard({ countdown, onDelete }: { countdown: Countdown; onDelete
           </h3>
           <button
             onClick={() => onDelete(countdown._id)}
-            className="p-1 rounded-lg text-zinc-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-all cursor-pointer"
+            className="rounded-lg text-muted-foreground hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
             title="Delete countdown"
           >
             <Trash2 className="w-4 h-4" />
@@ -229,15 +221,15 @@ function CountdownCard({ countdown, onDelete }: { countdown: Countdown; onDelete
           </p>
         )}
 
-        <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-semibold uppercase tracking-wider mb-4">
-          <Calendar className="w-3.5 h-3.5 text-primary" />
+        <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-4">
+          <Calendar className="w-4 h-4 text-primary" />
           <span>{format(new Date(countdown.targetDate), "PPP p")}</span>
         </div>
       </div>
 
       <div>
         {timer.isExpired ? (
-          <div className="py-2 px-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/30 text-emerald-600 dark:text-emerald-400 text-center font-bold text-sm">
+          <div className="py-2 px-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/30 text-emerald-800 dark:text-emerald-400 text-center font-bold text-sm">
             It&apos;s time! 🎉
           </div>
         ) : (
@@ -246,25 +238,25 @@ function CountdownCard({ countdown, onDelete }: { countdown: Countdown; onDelete
               <span className="text-xl sm:text-2xl font-bold text-foreground tabular-nums">
                 {timer.days}
               </span>
-              <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-bold">Days</span>
+              <span className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Days</span>
             </div>
             <div className="flex flex-col">
               <span className="text-xl sm:text-2xl font-bold text-foreground tabular-nums">
                 {timer.hours}
               </span>
-              <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-bold">Hours</span>
+              <span className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Hours</span>
             </div>
             <div className="flex flex-col">
               <span className="text-xl sm:text-2xl font-bold text-foreground tabular-nums">
                 {timer.minutes}
               </span>
-              <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-bold">Min</span>
+              <span className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Min</span>
             </div>
             <div className="flex flex-col">
               <span className="text-xl sm:text-2xl font-bold text-foreground tabular-nums">
                 {timer.seconds}
               </span>
-              <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-bold">Sec</span>
+              <span className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Sec</span>
             </div>
           </div>
         )}

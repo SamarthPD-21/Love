@@ -80,7 +80,7 @@ function TrackForm({ track }: { track?: Track }) {
           </>
         )}
       </div>
-      {failure ? <p role="alert" className="text-[14px] text-destructive">{errorText(failure)}</p> : null}
+      {failure ? <p role="alert" className="text-sm text-destructive">{errorText(failure)}</p> : null}
     </form>
   );
 }

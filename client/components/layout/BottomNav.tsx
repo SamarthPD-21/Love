@@ -40,7 +40,7 @@ export function BottomNav({ onMenuOpen, menuOpen }: BottomNavProps) {
     <nav
       className={cn(
         "fixed bottom-0 left-0 right-0 z-50 lg:hidden",
-        "bg-card/90 backdrop-blur-xl border-t border-border/40",
+        "bg-card backdrop-blur-xl border-t border-border",
         "shadow-[0_-1px_20px_rgba(0,0,0,0.06)]",
         "pb-[env(safe-area-inset-bottom)]"
       )}
@@ -81,7 +81,7 @@ export function BottomNav({ onMenuOpen, menuOpen }: BottomNavProps) {
                 {item.emoji}
               </span>
               <span className={cn(
-                "text-[12px] font-semibold leading-none",
+                "text-xs font-semibold leading-none",
                 isActive && "font-bold"
               )}>
                 {item.label}
@@ -99,7 +99,7 @@ export function BottomNav({ onMenuOpen, menuOpen }: BottomNavProps) {
             onMenuOpen();
           }}
           className={cn(
-            "relative flex flex-col items-center justify-center gap-0.5 flex-1 py-1.5",
+            "relative flex flex-col items-center justify-center gap-0.5 flex-1 py-1.5 min-h-[44px]",
             "transition-all duration-200 cursor-pointer active:scale-[0.98]",
             isMoreActive ? "text-primary" : "text-muted-foreground"
           )}
@@ -112,7 +112,7 @@ export function BottomNav({ onMenuOpen, menuOpen }: BottomNavProps) {
             />
           )}
           <span className="text-[22px] leading-none">⋯</span>
-          <span className="text-[12px] font-semibold leading-none">More</span>
+          <span className="text-xs font-semibold leading-none">More</span>
         </button>
       </div>
     </nav>

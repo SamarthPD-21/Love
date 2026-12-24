@@ -69,7 +69,7 @@ export function PracticeSettingsSheet({ me, onClose }: { me: PracticePerson; onC
   }
 
   return (
-    <Sheet title="Handles and target" onClose={onClose}>
+    <Sheet title="Accounts and daily goal" onClose={onClose}>
       <form onSubmit={(e) => void submit(e)} className="space-y-3">
         <div>
           <label className={label} htmlFor="daily-target">Daily target (1 to 20)</label>
@@ -89,12 +89,12 @@ export function PracticeSettingsSheet({ me, onClose }: { me: PracticePerson; onC
         ))}
         <p className={meta}>Leave a handle empty to disconnect it.</p>
         {confirming && replaced.length > 0 ? (
-          <p role="alert" className="text-[14px] text-destructive">
+          <p role="alert" className="text-sm text-destructive">
             This deletes the synced history for {replaced.map((p) => platformName[p]).join(" and ")}. It
             can&apos;t be undone.
           </p>
         ) : null}
-        {failure ? <p role="alert" className="text-[14px] text-destructive">{errorText(failure)}</p> : null}
+        {failure ? <p role="alert" className="text-sm text-destructive">{errorText(failure)}</p> : null}
         <div className="flex justify-end">
           <button type="submit" className={primaryButton} disabled={busy}>
             {busy ? "Saving…" : confirming && replaced.length > 0 ? "Delete history and save" : "Save"}
