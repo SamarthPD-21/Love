@@ -2,6 +2,9 @@ import { redis, isRedisReady } from "./redis";
 
 const DEFAULT_TTL = 120; // 2 minutes default
 
+// Changes made while Redis was away could not clear their copies, so start clean.
+redis.on("ready", () => void invalidateCachePattern("home:*"));
+
 /**
  * Helper to build standard key names
  * Format: home:{resource}:{id}[:extra]

@@ -277,7 +277,8 @@ router.post("/:id/favorite", async (req: any, res: Response) => {
       return;
     }
 
-    memory.favorite = !memory.favorite;
+    // An older page sends no value and means the opposite of what is stored.
+    memory.favorite = typeof req.body?.favorite === "boolean" ? req.body.favorite : !memory.favorite;
     await memory.save();
 
     await invalidateMemoriesCache(user.relationshipId.toString(), req.params.id);

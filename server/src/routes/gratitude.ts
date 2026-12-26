@@ -111,11 +111,10 @@ router.post("/:id/like", async (req: any, res: Response) => {
     }
 
     const likeIndex = gratitude.likes.indexOf(user._id);
-    if (likeIndex > -1) {
-      gratitude.likes.splice(likeIndex, 1);
-    } else {
-      gratitude.likes.push(user._id);
-    }
+    // An older page sends no value and means the opposite of what is stored.
+    const liked = typeof req.body?.liked === "boolean" ? req.body.liked : likeIndex === -1;
+    if (!liked && likeIndex > -1) gratitude.likes.splice(likeIndex, 1);
+    else if (liked && likeIndex === -1) gratitude.likes.push(user._id);
 
     await gratitude.save();
     const populated = await gratitude.populate("userId", "name avatar");

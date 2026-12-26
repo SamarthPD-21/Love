@@ -7,6 +7,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { Fields } from "@/components/ui/Fields";
 import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
+import { saveLater, saveNow } from "@/lib/saveLater";
 import { StudyLink } from "@/components/study/StudyLink";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -91,19 +92,17 @@ export default function DreamsPage() {
     }
   };
 
-  const handleToggleCompleted = async (id: string, currentStatus: boolean) => {
-    try {
-      const response = await api.put(`/dreams/${id}`, {
-        isCompleted: !currentStatus,
-      });
-      if (response.data.success) {
-        setDreams((prev) =>
-          prev.map((d) => (d._id === id ? response.data.data : d))
-        );
-      }
-    } catch (err) {
-      console.error("Failed to toggle dream status:", err);
-    }
+  useEffect(() => saveNow, []);
+
+  const handleToggleCompleted = (id: string, currentStatus: boolean) => {
+    const show = (isCompleted: boolean) =>
+      setDreams((prev) => prev.map((d) => (d._id === id ? { ...d, isCompleted } : d)));
+    show(!currentStatus);
+    saveLater(`dream:${id}`, {
+      value: !currentStatus,
+      send: (isCompleted, config) => api.put(`/dreams/${id}`, { isCompleted }, config),
+      undo: show,
+    });
   };
 
   const handleDelete = async (id: string, e: React.MouseEvent) => {

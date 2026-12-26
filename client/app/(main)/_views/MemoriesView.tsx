@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { Plus, Search, Heart, Loader2 } from "lucide-react";
 import { AlbumTabs } from "@/components/memories/AlbumTabs";
 import { MemoryCard } from "@/components/memories/MemoryCard";
 import { LoadError, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
+import { saveLater, saveNow } from "@/lib/saveLater";
 import type { Memory } from "@/types";
 
 // What was filtered when a memory was opened, so coming back shows the same grid.
@@ -46,21 +47,25 @@ export default function MemoriesPage() {
     },
   });
 
-  // Favorite toggle mutation
-  const favoriteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const res = await api.post(`/memories/${id}/favorite`);
-      return res.data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["memories"] });
-    },
-  });
+  useEffect(() => saveNow, []);
 
   const handleFavoriteToggle = (id: string, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    favoriteMutation.mutate(id);
+    const show = (favorite: boolean) =>
+      queryClient.setQueriesData<Memory[]>({ queryKey: ["memories"] }, (old) =>
+        old?.map((memory) => (memory._id === id ? { ...memory, favorite } : memory)),
+      );
+    const favorite = !memories.find((memory: Memory) => memory._id === id)?.favorite;
+    show(favorite);
+    saveLater(`favorite:${id}`, {
+      value: favorite,
+      send: async (value, config) => {
+        await api.post(`/memories/${id}/favorite`, { favorite: value }, config);
+        await queryClient.invalidateQueries({ queryKey: ["memories"] });
+      },
+      undo: show,
+    });
   };
 
   const albums = albumsResponse || [];

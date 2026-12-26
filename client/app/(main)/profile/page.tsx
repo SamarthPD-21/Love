@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { Heart, User, Mail, Calendar, Sparkles, Loader2, Edit3, Save, X, Check } from "lucide-react";
@@ -9,6 +9,7 @@ import { HugBurst } from "@/components/animations/HugBurst";
 import { LoadError, StaleNote } from "@/components/ui/States";
 import { LocationSharing } from "@/components/profile/LocationSharing";
 import api from "@/lib/api";
+import { addHug, onHugChange } from "@/lib/hugs";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useToastStore } from "@/stores/useToastStore";
 import { ImageUpload } from "@/components/ui/ImageUpload";
@@ -64,43 +65,14 @@ export default function ProfilePage() {
     },
   });
 
-  // ── Batched hug sending ──────────────────────────────────────
-  const pendingHugsRef = useRef(0);
-  const hugFlushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isHugFlushing = useRef(false);
-
-  const flushHugs = useCallback(async () => {
-    const count = pendingHugsRef.current;
-    if (count === 0 || isHugFlushing.current) return;
-
-    pendingHugsRef.current = 0;
-    isHugFlushing.current = true;
-
-    try {
-      await api.post("/users/hugs", { count });
-      queryClient.invalidateQueries({ queryKey: ["hugs"] });
-      showToast(`Sent ${count} warm hug${count > 1 ? "s" : ""} to your partner! 🫂`, "success");
-    } catch (e) {
-      console.error("Failed to flush batched hugs:", e);
-    } finally {
-      isHugFlushing.current = false;
-      if (pendingHugsRef.current > 0) {
-        hugFlushTimerRef.current = setTimeout(flushHugs, 1000);
-      }
-    }
-  }, [queryClient, showToast]);
-
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      if (hugFlushTimerRef.current) clearTimeout(hugFlushTimerRef.current);
-      if (pendingHugsRef.current > 0) {
-        const count = pendingHugsRef.current;
-        pendingHugsRef.current = 0;
-        api.post("/users/hugs", { count }).catch(() => {});
-      }
-    };
-  }, []);
+  // Waiting hugs are kept on this device until the server has them.
+  useEffect(
+    () =>
+      onHugChange(({ totals, sentElsewhere }) => {
+        if (totals || sentElsewhere) void queryClient.invalidateQueries({ queryKey: ["hugs"] });
+      }),
+    [queryClient],
+  );
 
   const updateRelationshipMutation = useMutation({
     mutationFn: async (startDate: string) => {
@@ -150,15 +122,8 @@ export default function ProfilePage() {
 
   const handleSendHug = () => {
     playSound("heartbeat");
-
-    // Accumulate into batch
-    pendingHugsRef.current += 1;
-
     setBeat((n) => n + 1);
-
-    // Reset the debounce timer
-    if (hugFlushTimerRef.current) clearTimeout(hugFlushTimerRef.current);
-    hugFlushTimerRef.current = setTimeout(flushHugs, 1000);
+    addHug();
   };
 
   if (profileLoading) {

@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Flower2, Trash2, Heart, Loader2 } from "lucide-react";
 import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
+import { saveLater, saveNow } from "@/lib/saveLater";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -68,17 +69,25 @@ export default function GratitudePage() {
     }
   };
 
-  const handleLike = async (id: string) => {
-    try {
-      const response = await api.post(`/gratitude/${id}/like`);
-      if (response.data.success) {
-        setItems((prev) =>
-          prev.map((item) => (item._id === id ? response.data.data : item))
-        );
-      }
-    } catch (err) {
-      console.error("Failed to toggle like:", err);
-    }
+  useEffect(() => saveNow, []);
+
+  const handleLike = (id: string, liked: boolean) => {
+    const me = user?._id;
+    if (!me) return;
+    const show = (value: boolean) =>
+      setItems((prev) =>
+        prev.map((item) => {
+          if (item._id !== id) return item;
+          const others = item.likes.filter((like) => like !== me);
+          return { ...item, likes: value ? [...others, me] : others };
+        }),
+      );
+    show(liked);
+    saveLater(`like:${id}`, {
+      value: liked,
+      send: (value, config) => api.post(`/gratitude/${id}/like`, { liked: value }, config),
+      undo: show,
+    });
   };
 
   const handleDelete = async (id: string) => {
@@ -184,7 +193,7 @@ export default function GratitudePage() {
                       <div className="border-t border-border/60 pt-3 flex items-center justify-between">
                         {/* Like Button */}
                         <button
-                          onClick={() => handleLike(item._id)}
+                          onClick={() => handleLike(item._id, !hasLiked)}
                           className={cn(
                             "flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider py-1 px-2.5 rounded-lg transition-all cursor-pointer min-h-[44px]",
                             hasLiked

@@ -9,7 +9,7 @@ import { useToastStore } from "@/stores/useToastStore";
  */
 
 const MAX_PER_BATCH = 50;
-const FLUSH_DELAY_MS = 1000;
+const FLUSH_DELAY_MS = 3000;
 /** A tap joins the open batch only this soon after the previous one. */
 const JOIN_MS = 5000;
 /** Another tab's open batch is taken over only after being quiet this long. Longer than JOIN_MS. */

@@ -4,6 +4,7 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import mongoose from "mongoose";
 import { corsOrigin, isProduction } from "./config/env";
+import { isRedisReady } from "./config/redis";
 import authRoutes from "./routes/auth";
 import userRoutes from "./routes/users";
 import memoryRoutes from "./routes/memories";
@@ -84,6 +85,7 @@ app.get("/api/health", (_req, res) => {
   res.status(dbUp ? 200 : 503).json({
     status: dbUp ? "ok" : "degraded",
     database: dbUp ? "connected" : "disconnected",
+    cache: isRedisReady() ? "connected" : "off",
     uptime: Math.round(process.uptime()),
     timestamp: new Date().toISOString(),
   });
