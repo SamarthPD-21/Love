@@ -13,7 +13,7 @@ export default function CinemaLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div data-theme="dark" className="cinema-root min-h-screen bg-[#050510] text-[#F0EAF4] antialiased overflow-hidden">
+    <div data-theme="dark" className="cinema-root min-h-svh bg-(--cinema-bg) text-foreground antialiased overflow-hidden">
       {children}
     </div>
   );
