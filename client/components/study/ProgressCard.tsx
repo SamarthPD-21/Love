@@ -99,8 +99,8 @@ function Yearly({ days, who, today, select }: PlotProps) {
 
   useLayoutEffect(() => {
     const el = viewport.current;
-    if (el) el.scrollLeft = Math.floor((last + offset) / 7) * 26 - el.clientWidth / 2;
-  }, [last, offset]);
+    if (el) el.scrollLeft = el.scrollWidth * (last + offset) / (days.length + offset) - el.clientWidth / 2;
+  }, [last, offset, days.length]);
 
   function move(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     const steps: Record<string, number> = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 };
@@ -113,13 +113,14 @@ function Yearly({ days, who, today, select }: PlotProps) {
 
   return (
     <>
-      <div className="flex gap-1">
-        <div aria-hidden className={`mt-[24px] grid grid-rows-7 items-center self-start h-[182px] ${muted}`}>
+      {/* The whole year fits beside the sidebar on a wide screen; smaller ones scroll it with cells large enough to tap. */}
+      <div className="flex gap-1 [--cell:26px] xl:[--cell:17px]">
+        <div aria-hidden className={`mt-[24px] grid grid-rows-7 items-center self-start h-[calc(7*var(--cell))] leading-none ${muted}`}>
           {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <span key={i}>{d}</span>)}
         </div>
         <div ref={viewport} className="min-w-0 overflow-x-auto overscroll-x-contain" tabIndex={-1}>
           <div role="group" aria-label="Focus calendar. Use arrow keys to move by day or week."
-            className="grid w-max grid-flow-col auto-cols-[26px] grid-rows-[24px_repeat(7,26px)]">
+            className="grid w-max grid-flow-col auto-cols-[var(--cell)] grid-rows-[24px_repeat(7,var(--cell))]">
             {days.map((day, i) => {
               const position = { gridColumn: Math.floor((offset + i) / 7) + 1, gridRow: (offset + i) % 7 + 2 };
               const month = Number(day.date.slice(5, 7)) - 1;
@@ -129,14 +130,14 @@ function Yearly({ days, who, today, select }: PlotProps) {
                     <span aria-hidden className={`pl-1 ${muted}`} style={{ ...position, gridRow: 1 }}>{months[month]}</span>
                   ) : null}
                   {i > last ? (
-                    <span style={position} className="m-[3px] rounded-[4px] border border-dashed border-border" />
+                    <span style={position} className="m-[3px] rounded-[4px] border border-dashed border-border xl:m-[1.5px]" />
                   ) : (
                     <button type="button" style={position} tabIndex={i === (active ?? last) ? 0 : -1} data-index={i}
                       aria-label={detail(day)} aria-current={i === end ? "date" : undefined}
                       onKeyDown={(e) => move(e, i)}
                       onFocus={() => { setActive(i); select(day); }}
                       onClick={() => { setActive(i); select(day); }} onMouseEnter={() => select(day)}
-                      className="rounded-[5px] p-[3px] hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2">
+                      className="rounded-[5px] p-[3px] xl:p-[1.5px] hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2">
                       <span className={`block size-full ${cell(who, day.minutes)} ${i === end ? "ring-1 ring-foreground ring-offset-1 ring-offset-card" : ""}`} />
                     </button>
                   )}
@@ -169,7 +170,7 @@ function PersonGraph({ data, who, today, year, step }: {
   const name = who === "me" ? `You · ${data.name}` : data.name;
   const { minutes, daysStudied, longestRun, currentRun } = data.stats;
   const total = data.recent.reduce((sum, day) => sum + day.minutes, 0);
-  const average = Number((total / data.recent.length).toFixed(1));
+  const average = Math.round(total / data.recent.length);
   const summary = year
     ? `In ${year}, ${duration(minutes)} of focus over ${daysStudied} days. Longest run in ${year} was ${longestRun} days. Current run is ${currentRun} days across years.`
     : `${duration(total)} of focus over the last 14 days, averaging ${average} minutes per day.`;
@@ -183,7 +184,7 @@ function PersonGraph({ data, who, today, year, step }: {
       <p className="sr-only">{summary}</p>
       {year ? (
         <>
-          <dl className="grid grid-cols-2 gap-2">
+          <dl className="grid grid-cols-2 gap-2 xl:grid-cols-4">
             {[
               ["Focus time", minutes >= 60 ? duration(minutes) : `0 h ${minutes} min`],
               ["Days studied", daysStudied],
@@ -238,7 +239,7 @@ export function ProgressCard({ paired }: { paired: boolean }) {
   const recent = data ? [...data.me.recent, ...(data.partner?.recent ?? [])] : [];
   const step = scaleStep(Math.max(0, ...recent.map((day) => day.minutes)));
   const nav = "grid size-[44px] place-items-center rounded-full hover:bg-muted disabled:opacity-40";
-  const height = yearly ? "min-h-[535px]" : "min-h-[370px]";
+  const height = yearly ? "min-h-[535px] xl:min-h-[400px]" : "min-h-[370px]";
 
   return (
     <section className={`${card} min-w-0 space-y-4`}>
@@ -251,7 +252,7 @@ export function ProgressCard({ paired }: { paired: boolean }) {
       </div>
       {!data ? (
         isError ? <LoadError bare message="Couldn’t load progress." onRetry={retry} /> : (
-          <div className={paired ? "grid gap-6 lg:grid-cols-2" : ""}>
+          <div className={paired ? `grid gap-6 lg:grid-cols-2 ${yearly ? "xl:grid-cols-1" : ""}` : ""}>
             <div className={height}><Loading label="Loading progress" /></div>
             {paired && <div className={height} aria-hidden><Loading label="" /></div>}
           </div>
@@ -268,7 +269,7 @@ export function ProgressCard({ paired }: { paired: boolean }) {
                 onClick={() => setYear(data.year + 1 === current ? null : data.year + 1)}><ChevronRight size={18} /></button>
             </div>
           )}
-          <div aria-busy={isPlaceholderData} className={`grid min-w-0 grid-cols-1 gap-6 ${data.partner ? "lg:grid-cols-2" : ""}`}>
+          <div aria-busy={isPlaceholderData} className={`grid min-w-0 grid-cols-1 gap-6 ${data.partner ? (yearly ? "lg:grid-cols-2 xl:grid-cols-1" : "lg:grid-cols-2") : ""}`}>
             {(["me", "partner"] as const).map((who) => {
               const profile = data[who];
               return profile && (
