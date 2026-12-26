@@ -189,6 +189,7 @@ async function send(uid: string, slot: Slot): Promise<void> {
   if (!problem) {
     void queryClient.invalidateQueries({ queryKey: ["study", "today"] });
     void queryClient.invalidateQueries({ queryKey: ["study", "week"] });
+    void queryClient.invalidateQueries({ queryKey: ["study", "progress"] });
   }
 }
 

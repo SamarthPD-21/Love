@@ -109,6 +109,7 @@ type Envelope<T> = { success: true; data: T };
 const todayKey = ["study", "today"] as const;
 const practiceKey = ["study", "practice"] as const;
 export const goalsKey = ["study", "goals"] as const;
+const progressKey = ["study", "progress"] as const;
 const weekKey = ["study", "week"] as const;
 
 export function errorText(error: unknown, fallback = "Something went wrong. Try again."): string {
@@ -162,6 +163,26 @@ export function useStudyWeek(from: string | null) {
   });
 }
 
+export type ProgressDay = { date: string; minutes: number; tasks: number };
+export type ProgressPerson = {
+  _id: string; name: string; recent: ProgressDay[]; days: ProgressDay[];
+  stats: { minutes: number; daysStudied: number; longestRun: number; currentRun: number };
+};
+type StudyProgress = {
+  today: string; year: number; firstYear: number; me: ProgressPerson; partner: ProgressPerson | null;
+};
+
+export function useStudyProgress(year: number | null) {
+  return useQuery({
+    queryKey: [...progressKey, year ?? "now"],
+    queryFn: async () =>
+      (await api.get<Envelope<StudyProgress>>("/study/progress", { params: year ? { year } : undefined })).data.data,
+    placeholderData: keepPreviousData,
+    ...freshness,
+    refetchInterval: DAY_CHECK_MS,
+  });
+}
+
 // When a live change last arrived, so only those are pointed out; refetches and reconnects stay quiet.
 let liveAt = 0;
 export const liveJustNow = () => Date.now() - liveAt < 5_000;
@@ -177,6 +198,7 @@ export function useStudyLive() {
       if (payload?.area === "today") {
         liveAt = Date.now();
         void client.invalidateQueries({ queryKey: todayKey });
+        void client.invalidateQueries({ queryKey: progressKey });
       }
       if (payload?.area === "notes") void client.invalidateQueries({ queryKey: ["study", "notes"] });
       if (payload?.area === "practice") void client.invalidateQueries({ queryKey: practiceKey });
@@ -202,7 +224,10 @@ function useStudyMutation<V>(area: Area, run: (input: V) => Promise<unknown>, fa
   return useMutation({
     mutationFn: run,
     onError: (error) => showToast(errorText(error, fallback), "error"),
-    onSettled: () => client.invalidateQueries({ queryKey: ["study", area] }),
+    onSettled: () => {
+      if (area === "today") void client.invalidateQueries({ queryKey: progressKey });
+      return client.invalidateQueries({ queryKey: ["study", area] });
+    },
   });
 }
 
@@ -268,7 +293,10 @@ export function useToggleDone() {
       showToast(errorText(error, "Couldn't update the task."), "error");
     },
     onSettled: () => {
-      if (client.isMutating({ mutationKey }) === 1) return client.invalidateQueries({ queryKey: todayKey });
+      if (client.isMutating({ mutationKey }) === 1) {
+        void client.invalidateQueries({ queryKey: progressKey });
+        return client.invalidateQueries({ queryKey: todayKey });
+      }
     },
   });
 }
