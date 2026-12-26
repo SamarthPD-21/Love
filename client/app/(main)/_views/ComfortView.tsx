@@ -3,8 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Heart, Sparkles, Smile, Loader2 } from "lucide-react";
-import { LoadError } from "@/components/ui/States";
+import { Heart, Sparkles, Smile } from "lucide-react";
+import { LoadError, Loading } from "@/components/ui/States";
 import api from "@/lib/api";
 import { HugBurst } from "@/components/animations/HugBurst";
 import { cn } from "@/lib/utils";
@@ -139,9 +139,7 @@ export default function ComfortPage() {
 
             {/* Hug Counters Section */}
             {loading ? (
-              <div className="flex justify-center pt-2">
-                <Loader2 className="w-5 h-5 text-primary animate-spin" />
-              </div>
+              <Loading label="Loading hug counts" shape="block" count={2} className="grid grid-cols-2 gap-4 pt-4" itemClassName="h-20 rounded-2xl" />
             ) : loadFailed && !myHugs && !partnerHugs ? (
               <LoadError bare message="Couldn't load your hug counts." onRetry={() => setAttempt((n) => n + 1)} />
             ) : (

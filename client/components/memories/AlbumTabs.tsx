@@ -1,5 +1,6 @@
 "use client";
 
+import { Loading } from "@/components/ui/States";
 import { useState } from "react";
 import { Folder, Plus, Loader2 } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
@@ -15,6 +16,7 @@ interface Album {
 }
 
 interface AlbumTabsProps {
+  loading?: boolean;
   albums: Album[];
   selectedId: string | null;
   onSelect: (id: string | null) => void;
@@ -22,6 +24,7 @@ interface AlbumTabsProps {
 }
 
 export function AlbumTabs({
+  loading,
   albums = [],
   selectedId,
   onSelect,
@@ -72,6 +75,8 @@ export function AlbumTabs({
         >
           <span>All Memories</span>
         </button>
+
+        {loading && <Loading label="Loading albums" shape="block" itemClassName="h-11 w-24 rounded-full" />}
 
         {/* Individual Album Tabs */}
         {albums.map((album) => {

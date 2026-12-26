@@ -262,7 +262,7 @@ function WeekPlan() {
     return isError ? (
       <LoadError message={errorText(error, "Couldn't load the week.")} onRetry={() => void refetch()} />
     ) : (
-      <Loading label="Loading the week" />
+      <Loading label="Loading the week" shape="block" count={7} className="grid grid-cols-7 gap-0.5 lg:gap-1.5" itemClassName="h-[60px] rounded-xl lg:h-56" />
     );
   }
 

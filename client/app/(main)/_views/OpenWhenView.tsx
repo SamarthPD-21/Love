@@ -8,7 +8,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { Fields, pendingIn } from "@/components/ui/Fields";
 import { useToastStore } from "@/stores/useToastStore";
-import { LoadError, StaleNote } from "@/components/ui/States";
+import { LoadError, Loading, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
 import type { OpenWhenLetter } from "@/types";
 
@@ -119,10 +119,7 @@ export default function OpenWhenPage() {
         {/* Categories Grid */}
         {isRefetchError && <StaleNote onRetry={() => refetch()} />}
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
-            <Loader2 className="w-6 h-6 text-primary animate-spin" />
-            <p className="text-sm font-medium">Sorting medicine cabinets...</p>
-          </div>
+          <Loading label="Loading categories" shape="card" count={6} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4" itemClassName="h-44" />
         ) : isLoadingError ? (
           <LoadError message="Couldn't load your Open When letters." onRetry={() => refetch()} />
         ) : (

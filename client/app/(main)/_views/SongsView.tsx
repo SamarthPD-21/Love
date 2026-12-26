@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { Music, Plus, Trash2, Loader2, Play, Sparkles } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { Fields } from "@/components/ui/Fields";
-import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
+import { AsyncButton, LoadError, Loading, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -254,9 +254,7 @@ export default function SongsPage() {
       {/* Content Grid */}
       {load.isRefetchError && <div className="mb-4"><StaleNote onRetry={() => fetchSongs()} /></div>}
       {loading ? (
-        <div className="flex-1 flex items-center justify-center">
-          <Loader2 className="w-6 h-6 text-primary animate-spin" />
-        </div>
+        <Loading label="Loading songs" shape="card" count={4} className="grid grid-cols-1 md:grid-cols-2 gap-6" itemClassName="h-64 [&>span:last-child]:h-28 [&>span:last-child]:w-full [&>span:last-child]:rounded-xl" />
       ) : load.isLoadingError ? (
         <LoadError message="Couldn't load your playlist." onRetry={() => { setLoading(true); fetchSongs(); }} />
       ) : songs.length === 0 ? (
@@ -359,13 +357,13 @@ export default function SongsPage() {
                       )}
 
                       {/* Delete */}
-                      <button
+                      <AsyncButton busyLabel="Deleting"
                         onClick={() => handleDelete(song._id)}
                         className="rounded-lg text-muted-foreground hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                         title="Delete song"
                       >
                         <Trash2 className="w-4 h-4" />
-                      </button>
+                      </AsyncButton>
                     </div>
                   </div>
 

@@ -9,7 +9,7 @@ import { AudioRecorder } from "@/components/voice/AudioRecorder";
 import { AudioPlayer } from "@/components/voice/AudioPlayer";
 import { Fields } from "@/components/ui/Fields";
 import { useToastStore } from "@/stores/useToastStore";
-import { LoadError, StaleNote } from "@/components/ui/States";
+import { BusySpinner, LoadError, Loading, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
 import type { VoiceNote } from "@/types";
@@ -153,9 +153,10 @@ export default function VoiceNotesPage() {
 
             <AudioRecorder onUploadComplete={handleUploadComplete} className="bg-background/40" />
             {isSubmitting && (
-              <div className="text-center text-xs text-muted-foreground flex items-center justify-center gap-1.5">
-                <Loader2 className="w-4 h-4 animate-spin text-primary" />
-                Saving voice note metadata...
+              <div role="status" className="text-center text-xs text-muted-foreground flex items-center justify-center gap-1.5">
+                <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin text-primary" />
+                <span className="sr-only">Saving voice note</span>
+                <span aria-hidden="true">Saving voice note…</span>
               </div>
             )}
           </div>
@@ -193,10 +194,7 @@ export default function VoiceNotesPage() {
         {/* Audio list */}
         {isRefetchError && <StaleNote onRetry={() => refetch()} />}
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
-            <Loader2 className="w-6 h-6 text-primary animate-spin" />
-            <p className="text-sm font-medium">Tuning audio frequencies...</p>
-          </div>
+          <Loading label="Loading voice notes" shape="row" count={3} className="block space-y-4" itemClassName="h-28" />
         ) : isLoadingError ? (
           <LoadError message="Couldn't load your voice notes." onRetry={() => refetch()} />
         ) : voiceNotes.length === 0 ? (
@@ -229,10 +227,11 @@ export default function VoiceNotesPage() {
                         {formattedDate}
                       </span>
                       <button aria-label="Delete"
+                        disabled={deleteMutation.isPending && deleteMutation.variables === note._id}
                         onClick={() => handleDelete(note._id)}
-                        className="bg-muted hover:bg-destructive/10 hover:text-destructive text-muted-foreground rounded-xl transition-all sm:opacity-0 sm:group-hover:opacity-100 inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
+                        className="disabled:opacity-50 bg-muted hover:bg-destructive/10 hover:text-destructive text-muted-foreground rounded-xl transition-all sm:opacity-0 sm:group-hover:opacity-100 inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        {deleteMutation.isPending && deleteMutation.variables === note._id ? <BusySpinner label="Deleting" /> : <Trash2 className="w-4 h-4" />}
                       </button>
                     </div>
                   </div>

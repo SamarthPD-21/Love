@@ -1,5 +1,6 @@
 "use client";
 
+import { Loading } from "@/components/ui/States";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Award, Trophy, RotateCcw, Volume2, VolumeX } from "lucide-react";
@@ -383,39 +384,43 @@ function MemoryMatch({ onBack, playSound }: MemoryMatchProps) {
       </div>
 
       {/* Board grid 4x4 */}
-      <div className="grid grid-cols-4 gap-3 select-none">
-        {cards.map((card, idx) => {
-          const show = card.isFlipped || card.isMatched;
-          return (
-            <motion.div
-              key={card.id}
-              onClick={() => handleFlip(idx)}
-              className={cn(
-                "h-20 rounded-2xl flex items-center justify-center text-2xl border transition-all cursor-pointer",
-                show
-                  ? "bg-primary/15 border-primary/40 text-foreground"
-                  : "bg-muted border-border text-transparent"
-              )}
-              whileHover={!show ? { scale: 1.05 } : {}}
-              whileTap={{ scale: 0.95 }}
-            >
-              <AnimatePresence mode="wait">
-                {show ? (
-                  <motion.span
-                    initial={{ rotateY: 90, opacity: 0 }}
-                    animate={{ rotateY: 0, opacity: 1 }}
-                    className="inline-block"
-                  >
-                    {card.emoji}
-                  </motion.span>
-                ) : (
-                  <span className="text-muted-foreground inline-block">❓</span>
+      {cards.length === 0 ? (
+        <Loading label="Loading cards" shape="block" count={16} className="grid grid-cols-4 gap-3" itemClassName="h-20 rounded-2xl" />
+      ) : (
+        <div className="grid grid-cols-4 gap-3 select-none">
+          {cards.map((card, idx) => {
+            const show = card.isFlipped || card.isMatched;
+            return (
+              <motion.div
+                key={card.id}
+                onClick={() => handleFlip(idx)}
+                className={cn(
+                  "h-20 rounded-2xl flex items-center justify-center text-2xl border transition-all cursor-pointer",
+                  show
+                    ? "bg-primary/15 border-primary/40 text-foreground"
+                    : "bg-muted border-border text-transparent"
                 )}
-              </AnimatePresence>
-            </motion.div>
-          );
-        })}
-      </div>
+                whileHover={!show ? { scale: 1.05 } : {}}
+                whileTap={{ scale: 0.95 }}
+              >
+                <AnimatePresence mode="wait">
+                  {show ? (
+                    <motion.span
+                      initial={{ rotateY: 90, opacity: 0 }}
+                      animate={{ rotateY: 0, opacity: 1 }}
+                      className="inline-block"
+                    >
+                      {card.emoji}
+                    </motion.span>
+                  ) : (
+                    <span className="text-muted-foreground inline-block">❓</span>
+                  )}
+                </AnimatePresence>
+              </motion.div>
+            );
+          })}
+        </div>
+      )}
 
       <button
         onClick={() => { playSound("click"); initGame(); }}

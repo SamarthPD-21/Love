@@ -8,7 +8,7 @@ import { ArrowLeft, Trash2, Calendar, Gift, Music, Mic, Image as ImageIcon, Spar
 import { format } from "date-fns";
 import { Sheet } from "@/components/ui/Sheet";
 import { AudioPlayer } from "@/components/voice/AudioPlayer";
-import { LoadError, StaleNote } from "@/components/ui/States";
+import { LoadError, Loading, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
 import { Media } from "@/components/ui/Media";
 import { useToastStore } from "@/stores/useToastStore";
@@ -88,10 +88,7 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] text-muted-foreground gap-3">
-        <Loader2 className="w-6 h-6 text-primary animate-spin" />
-        <p className="text-sm font-medium">Opening letter...</p>
-      </div>
+      <Loading label="Loading letter" shape="letter" count={1} className="block max-w-2xl mx-auto pt-16 px-4 sm:px-0" />
     );
   }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { BusySpinner } from "@/components/ui/States";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { useQueryClient } from "@tanstack/react-query";
@@ -59,7 +60,7 @@ function QuickAdd() {
       <input ref={input} id={ADD_ID} type="text" className={field} placeholder="Add a task" maxLength={200}
         value={title} onChange={(e) => setTitle(e.target.value)} />
       <button type="submit" className={primaryButton} disabled={!title.trim() || create.isPending}>
-        Add
+        {create.isPending && <BusySpinner label="Adding task" />} Add
       </button>
     </form>
     <p role="status" className={`${meta} mt-1 font-semibold empty:hidden`}>{addedOffScreen ? "Task added" : ""}</p>

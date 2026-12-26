@@ -299,7 +299,7 @@ export function GoalsView() {
     return isError ? (
       <LoadError message={errorText(error, "Couldn't load your goals.")} onRetry={() => void refetch()} />
     ) : (
-      <Loading label="Loading goals" />
+      <Loading label="Loading goals" shape="card" count={2} className="grid gap-3 lg:grid-cols-2" itemClassName="h-56" />
     );
   }
   if (!data.joined) {

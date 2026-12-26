@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Target, Plus, Trash2, Calendar, CheckSquare, Square, Loader2 } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { Fields } from "@/components/ui/Fields";
-import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
+import { AsyncButton, LoadError, Loading, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { saveLater, saveNow } from "@/lib/saveLater";
 import { StudyLink } from "@/components/study/StudyLink";
@@ -145,7 +145,7 @@ export default function DreamsPage() {
             <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
               Bucket List Completed
             </span>
-            <span className="text-sm font-bold text-primary">{load.isLoadingError ? "—" : `${progressPercent}% (${completedCount}/${totalCount})`}</span>
+            <span className="text-sm font-bold text-primary">{loading ? <Loading label="Loading progress" shape="block" itemClassName="h-5 w-20 rounded-full" /> : load.isLoadingError ? "—" : `${progressPercent}% (${completedCount}/${totalCount})`}</span>
           </div>
           <div className="w-full h-3 bg-muted border border-border/50 rounded-full overflow-hidden">
             <motion.div
@@ -179,9 +179,7 @@ export default function DreamsPage() {
       {/* Content grid list */}
       {load.isRefetchError && <div className="mb-4"><StaleNote onRetry={() => fetchDreams()} /></div>}
       {loading ? (
-        <div className="flex-1 flex items-center justify-center">
-          <Loader2 className="w-6 h-6 text-primary animate-spin" />
-        </div>
+        <Loading label="Loading dreams" shape="card" count={3} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" itemClassName="h-48" />
       ) : load.isLoadingError ? (
         <LoadError message="Couldn't load your dreams." onRetry={() => { setLoading(true); fetchDreams(); }} />
       ) : filteredDreams.length === 0 ? (
@@ -215,12 +213,12 @@ export default function DreamsPage() {
                     <span className="text-xs font-bold text-foreground uppercase tracking-wider bg-primary/10 py-1 px-2.5 rounded-full">
                       {dream.study ? "goal" : dream.category}
                     </span>
-                    {dream.study ? <StudyLink title={dream.title} /> : <button aria-label="Delete"
+                    {dream.study ? <StudyLink title={dream.title} /> : <AsyncButton busyLabel="Deleting" aria-label="Delete"
                       onClick={(e) => handleDelete(dream._id, e)}
                       className="rounded-lg text-muted-foreground hover:text-rose-500 transition-colors cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                     >
                       <Trash2 className="w-4 h-4" />
-                    </button>}
+                    </AsyncButton>}
                   </div>
 
                   <div className="flex items-center gap-3">

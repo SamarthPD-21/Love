@@ -600,3 +600,40 @@ input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [t
 @media (prefers-reduced-motion: reduce) {
   .hug-ring, .gift-out { display: none; }
 }
+
+/* Reserve space immediately, reveal only on slower loads. */
+.loading-area {
+  animation: loading-reveal 180ms ease-out 160ms backwards;
+  animation-delay: 160ms !important;
+}
+
+@keyframes loading-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.loading-shape {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background-color: color-mix(in srgb, var(--primary) 6%, var(--muted));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .loading-shape::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 20%, color-mix(in srgb, var(--primary) 8%, transparent), transparent 80%);
+    animation: loading-sheen 2.8s ease-in-out infinite;
+  }
+}
+
+@keyframes loading-sheen {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+:where(img.object-cover, img.object-contain) {
+  background-color: var(--muted);
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Loading } from "@/components/ui/States";
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -216,7 +217,10 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
             exit="exit"
             transition={{ duration: 0.3, ease: "easeInOut" }}
           >
-            <div aria-busy={waiting} className={`glass rounded-3xl p-6 sm:p-8 flex flex-col justify-center relative overflow-hidden space-y-6 ${waiting ? "[&>*]:invisible" : ""}`}>
+            {waiting && (
+              <Loading label="Loading account" shape="form" className="absolute inset-0" itemClassName="h-full rounded-3xl!" />
+            )}
+            <div aria-busy={waiting} className={`glass rounded-3xl p-6 sm:p-8 flex flex-col justify-center relative overflow-hidden space-y-6 ${waiting ? "invisible" : ""}`}>
               
               {/* Tab Switcher (Hide when showing final invite code display) */}
               {step !== "code_display" && step !== "forgot" && (

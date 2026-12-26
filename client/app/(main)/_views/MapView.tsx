@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo } from "react";
 import { Plus, Trash2, MapPin, Loader2, Search } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { Fields } from "@/components/ui/Fields";
-import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
+import { AsyncButton, LoadError, Loading, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -332,10 +332,7 @@ export default function MapPage() {
             className="flex-1 w-full rounded-2xl overflow-hidden z-0 border border-border bg-muted/20 relative"
           >
             {!leafletLoaded && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-muted-foreground gap-3">
-                <Loader2 className="w-6 h-6 text-primary animate-spin" />
-                <p className="text-xs font-semibold">Aligning satellites...</p>
-              </div>
+              <Loading label="Loading map" shape="block" itemClassName="h-full rounded-2xl" className="absolute inset-0" />
             )}
           </div>
         </div>
@@ -362,6 +359,8 @@ export default function MapPage() {
           {load.isRefetchError && <StaleNote onRetry={() => fetchPins()} />}
           {load.isLoadingError ? (
             <LoadError message="Couldn't load your map pins." onRetry={() => fetchPins()} />
+          ) : load.initial ? (
+            <Loading label="Loading pins" />
           ) : filteredPins.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center p-6 border border-dashed border-border rounded-3xl bg-card text-center">
               <MapPin className="w-8 h-8 text-muted-foreground/30 mb-2" />
@@ -385,12 +384,12 @@ export default function MapPage() {
                       </p>
                     </div>
 
-                    <button aria-label="Delete"
+                    <AsyncButton busyLabel="Deleting" aria-label="Delete"
                       onClick={(e) => handleDelete(pin._id, e)}
                       className="rounded-lg text-muted-foreground hover:text-rose-500 transition-colors cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                     >
                       <Trash2 className="w-4 h-4" />
-                    </button>
+                    </AsyncButton>
                   </div>
 
                   {pin.description && (

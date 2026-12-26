@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { Plus, Search, Heart, Loader2 } from "lucide-react";
+import { Plus, Search, Heart } from "lucide-react";
 import { AlbumTabs } from "@/components/memories/AlbumTabs";
 import { MemoryCard } from "@/components/memories/MemoryCard";
-import { LoadError, StaleNote } from "@/components/ui/States";
+import { LoadError, Loading, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
 import { saveLater, saveNow } from "@/lib/saveLater";
 import type { Memory } from "@/types";
@@ -25,7 +25,7 @@ export default function MemoriesPage() {
   }, [selectedAlbumId, searchQuery, showOnlyFavorites]);
 
   // Fetch Albums
-  const { data: albumsResponse, refetch: refetchAlbums } = useQuery({
+  const { data: albumsResponse, isPending: albumsPending, refetch: refetchAlbums } = useQuery({
     queryKey: ["albums"],
     queryFn: async () => {
       const res = await api.get("/albums");
@@ -104,6 +104,7 @@ export default function MemoriesPage() {
 
         {/* Album horizontal tabs */}
         <AlbumTabs
+          loading={albumsPending}
           albums={albums}
           selectedId={selectedAlbumId}
           onSelect={setSelectedAlbumId}
@@ -113,10 +114,7 @@ export default function MemoriesPage() {
         {/* Gallery grid */}
         {isRefetchError && <StaleNote onRetry={() => refetch()} />}
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
-            <Loader2 className="w-6 h-6 text-primary animate-spin" />
-            <p className="text-sm font-medium">Opening scrapbooks...</p>
-          </div>
+          <Loading label="Loading memories" shape="photo" count={6} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 md:gap-4" />
         ) : isLoadingError ? (
           <LoadError message="Couldn't load your memories." onRetry={() => refetch()} />
         ) : memories.length === 0 ? (

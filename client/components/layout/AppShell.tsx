@@ -1,5 +1,6 @@
 "use client";
 
+import { Loading } from "@/components/ui/States";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -43,7 +44,7 @@ export function AppShell({ children }: AppShellProps) {
   const userId = useAuthStore((s) => s.user?._id);
   useEffect(() => (userId ? startHugSync(userId) : undefined), [userId]);
 
-  const { data: profile } = useQuery({
+  const { data: profile, isPending } = useQuery({
     queryKey: ["user-me"],
     queryFn: async () => {
       const res = await api.get("/users/me");
@@ -129,6 +130,8 @@ export function AppShell({ children }: AppShellProps) {
                 </span>
               </div>
             </Link>
+          ) : isPending ? (
+            <Loading label="Loading partner" shape="block" itemClassName="h-9 w-24 rounded-full" />
           ) : !profile ? (
             <span />
           ) : (

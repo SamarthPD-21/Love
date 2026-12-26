@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import { LoadError, useLoadStatus } from "@/components/ui/States";
+import { BusySpinner, LoadError, Loading, useLoadStatus } from "@/components/ui/States";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -12,7 +12,6 @@ import {
   Smile,
   Sparkles,
   Check,
-  Loader2,
   Search,
   RefreshCw,
   Star,
@@ -714,11 +713,12 @@ export default function CinemaPage() {
 
   // Lobby states
   const [movies, setMovies] = useState<any[]>([]);
-  const [loadingMovies, setLoadingMovies] = useState(false);
+  const [loadingMovies, setLoadingMovies] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState<"watchlist" | "watched">("watchlist");
 
   const lobbyLoad = useLoadStatus();
+  const [loadingMovieId, setLoadingMovieId] = useState<string | null>(null);
 
   const fetchLobbyMovies = async () => {
     try {
@@ -1502,15 +1502,9 @@ export default function CinemaPage() {
   if (!session) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen text-center p-8 bg-[#05050f] relative overflow-hidden cinema-page">
-        <div className="cinema-projector mb-8">
-          <Film className="w-8 h-8 text-[#E8587A]" />
+        <div className="w-full max-w-5xl">
+          <Loading label="Loading cinema" shape="block" itemClassName="aspect-video rounded-3xl opacity-10" />
         </div>
-        <h2 className="text-2xl font-extrabold tracking-wider text-[#F0EAF4] cinema-spotlight mb-2 animate-pulse font-serif">
-          Entering Cinema Hall...
-        </h2>
-        <p className="text-xs text-zinc-400 font-bold tracking-widest uppercase">
-          Initializing Private Theater
-        </p>
         <div key="stars" className="cinema-star-field" />
       </div>
     );
@@ -1806,11 +1800,8 @@ export default function CinemaPage() {
             </div>
 
             {/* Movie List Section */}
-            {loadingMovies ? (
-              <div className="flex-1 flex flex-col items-center justify-center py-20">
-                <Loader2 className="w-8 h-8 text-[#E8587A] animate-spin mb-4" />
-                <span className="text-xs text-zinc-400 font-bold uppercase tracking-widest">Loading your watchlist…</span>
-              </div>
+            {loadingMovies && lobbyLoad.initial ? (
+              <Loading label="Loading movies" shape="row" count={3} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 opacity-30" itemClassName="h-36 p-4 [&>span:first-child]:h-28 [&>span:first-child]:w-20 [&>span:first-child]:rounded-xl" />
             ) : lobbyLoad.isLoadingError ? (
               <LoadError message="Couldn't load your movies." onRetry={() => fetchLobbyMovies()} />
             ) : (
@@ -1844,7 +1835,11 @@ export default function CinemaPage() {
                       <div
                         key={movie._id}
                         className="cinema-lobby-card p-4 flex gap-4 cursor-pointer"
-                        onClick={() => handleLoadMovie(movie)}
+                        onClick={() => {
+                          if (loadingMovieId) return;
+                          setLoadingMovieId(movie._id);
+                          void handleLoadMovie(movie).finally(() => setLoadingMovieId(null));
+                        }}
                       >
                         {/* Left Side: Poster Image or Fallback */}
                         <div className="w-20 h-28 rounded-xl overflow-hidden flex-shrink-0 relative bg-zinc-900 shadow-lg border border-white/5">
@@ -1901,8 +1896,8 @@ export default function CinemaPage() {
                                 </>
                               )}
                             </span>
-                            <button className="px-3 py-1.5 rounded-lg bg-white/[0.03] hover:bg-[#E8587A] text-white text-xs font-bold transition-all cursor-pointer hover:shadow-lg hover:shadow-[#E8587A]/25 active:scale-95">
-                              Load 🎬
+                            <button disabled={!!loadingMovieId} className="disabled:opacity-50 px-3 py-1.5 rounded-lg bg-white/[0.03] hover:bg-[#E8587A] text-white text-xs font-bold transition-all cursor-pointer hover:shadow-lg hover:shadow-[#E8587A]/25 active:scale-95">
+                              {loadingMovieId === movie._id ? <BusySpinner label="Loading movie" /> : "Load 🎬"}
                             </button>
                           </div>
                         </div>

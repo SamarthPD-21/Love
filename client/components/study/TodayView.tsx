@@ -15,7 +15,8 @@ const SOON_DAYS = 14;
 
 /** One quiet line for the nearest deadline that is close. */
 function NextDeadline() {
-  const { data } = useStudyGoals();
+  const { data, isPending } = useStudyGoals();
+  if (isPending) return <Loading label="Loading deadlines" shape="block" className="block py-3" itemClassName="h-5 w-1/2 rounded-full" />;
   const next = data?.deadlines.find((d) => daysUntil(d.day, data.today) >= 0);
   if (!data || !next || daysUntil(next.day, data.today) > SOON_DAYS) return null;
   return (
@@ -36,7 +37,7 @@ export function TodayView() {
     return isError ? (
       <LoadError message={errorText(error, "Couldn't load today's tasks.")} onRetry={() => void refetch()} />
     ) : (
-      <Loading label="Loading today's tasks" />
+      <Loading label="Loading today's tasks" shape="card" count={2} className="grid gap-3 pt-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" itemClassName="h-56" />
     );
   }
 

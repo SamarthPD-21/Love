@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
 import api from "@/lib/api";
-import { LoadError, Loading, StaleNote } from "@/components/ui/States";
+import { BusySpinner, LoadError, Loading, StaleNote } from "@/components/ui/States";
 import { errorText } from "@/lib/study";
 import {
   currentIn, draftSlot, isDirty, NOTE_BODY, NOTE_TITLE, noteKey, noteOf, notesKey, statusOf, useNote,
@@ -242,7 +242,7 @@ export function NotePage({ id: asked }: { id: string }) {
           ) : query.isError ? (
             <LoadError message={errorText(query.error, "Couldn't load the note.")} onRetry={() => void query.refetch()} />
           ) : (
-            <Loading label="Loading the note" />
+            <Loading label="Loading the note" shape="letter" />
           )}
         </div>
       );
@@ -268,6 +268,7 @@ export function NotePage({ id: asked }: { id: string }) {
               Edit
             </button>
             <button type="button" className={button} disabled={busy} onClick={() => void pin()}>
+              {busy && !removing && <BusySpinner label="Updating note" />}
               {note.pinned ? "Unpin" : "Pin"}
             </button>
             {/* A newer version cancels an open confirmation: it was asked about the older text. */}

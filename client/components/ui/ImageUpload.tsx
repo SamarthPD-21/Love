@@ -143,9 +143,10 @@ export function ImageUpload({
             className="hidden"
           />
           {isUploading ? (
-            <div className="flex flex-col items-center gap-3">
-              <Loader2 className="w-10 h-10 text-primary animate-spin" />
-              <p className="text-sm font-medium text-muted-foreground">
+            <div role="status" className="flex flex-col items-center gap-3">
+              <span className="sr-only">Uploading files ({progress}%)</span>
+              <Loader2 aria-hidden="true" className="w-10 h-10 text-primary animate-spin" />
+              <p aria-hidden="true" className="text-sm font-medium text-muted-foreground">
                 Uploading files ({progress}%)
               </p>
               <div className="w-48 bg-muted rounded-full h-1.5 overflow-hidden">

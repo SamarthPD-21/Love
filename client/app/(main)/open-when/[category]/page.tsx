@@ -6,9 +6,9 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, Loader2, Calendar, User, Music, Trash2, MailOpen, X, Mic } from "lucide-react";
+import { ArrowLeft, Calendar, User, Music, Trash2, MailOpen, X, Mic } from "lucide-react";
 import { format } from "date-fns";
-import { LoadError, StaleNote } from "@/components/ui/States";
+import { BusySpinner, LoadError, Loading, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
 import { useToastStore } from "@/stores/useToastStore";
 import { AudioPlayer } from "@/components/voice/AudioPlayer";
@@ -120,10 +120,7 @@ export default function CategoryCabinetPage() {
         {/* Letters list */}
         {isRefetchError && <StaleNote onRetry={() => refetch()} />}
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
-            <Loader2 className="w-6 h-6 text-primary animate-spin" />
-            <p className="text-sm font-medium">Opening cabinet drawer...</p>
-          </div>
+          <Loading label="Loading letters" shape="card" count={3} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6" itemClassName="h-56" />
         ) : isLoadingError ? (
           <LoadError message="Couldn't open this drawer." onRetry={() => refetch()} />
         ) : letters.length === 0 ? (
@@ -157,11 +154,12 @@ export default function CategoryCabinetPage() {
                         {format(new Date(letter.createdAt), "MMM d, yyyy")}
                       </span>
                       <button
+                        disabled={deleteMutation.isPending && deleteMutation.variables === letter._id}
                         onClick={(e) => handleDelete(letter._id, e)}
-                        className="rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 sm:opacity-0 sm:group-hover:opacity-100 transition-all inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
+                        className="disabled:opacity-50 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 sm:opacity-0 sm:group-hover:opacity-100 transition-all inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                         aria-label="Delete letter"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        {deleteMutation.isPending && deleteMutation.variables === letter._id ? <BusySpinner label="Deleting" /> : <Trash2 className="w-4 h-4" />}
                       </button>
                     </div>
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { doneTasks, openTasks, useStudyLive, useStudyPractice, useStudyToday } from "@/lib/study";
-import { LoadError } from "@/components/ui/States";
+import { LoadError, Loading } from "@/components/ui/States";
 import { card, heading, meta, person } from "./styles";
 
 export function StudyCard() {
@@ -21,9 +21,7 @@ export function StudyCard() {
 
   if (!today.data || !practice.data) {
     return (
-      <div role="status" className={`${card} h-[132px]`}>
-        <span className="sr-only">Loading Study</span>
-      </div>
+      <Loading label="Loading Study" shape="card" count={1} itemClassName="h-[132px]" />
     );
   }
 

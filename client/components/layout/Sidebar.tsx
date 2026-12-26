@@ -1,5 +1,6 @@
 "use client";
 
+import { Loading } from "@/components/ui/States";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
@@ -34,7 +35,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const { playSound } = useSoundEffects();
   const partnerOnline = usePartnerPresence();
 
-  const { data: profile } = useQuery({
+  const { data: profile, isPending } = useQuery({
     queryKey: ["user-me"],
     queryFn: async () => {
       const res = await api.get("/users/me");
@@ -148,6 +149,8 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                 </p>
               </div>
             </Link>
+          ) : isPending ? (
+            <Loading label="Loading partner" shape="row" count={1} itemClassName="h-[74px]" />
           ) : !profile ? (
             <div className="h-[74px]" />
           ) : (

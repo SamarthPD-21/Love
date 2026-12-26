@@ -1,5 +1,6 @@
 "use client";
 
+import { BusySpinner, Loading } from "@/components/ui/States";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { duration, ease } from "@/lib/motion";
@@ -35,7 +36,7 @@ export function NotificationPanel({ open, onClose, variant = "mobile-header", tr
   const celebrate = useCelebration();
 
   const { data: count = 0 } = useUnreadCount();
-  const { data: notifications = [], refetch } = useNotifications(30);
+  const { data: notifications = [], isPending, refetch } = useNotifications(30);
   const markAllRead = useMarkAllRead();
   const dismiss = useDismissNotification();
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -191,6 +192,7 @@ export function NotificationPanel({ open, onClose, variant = "mobile-header", tr
                 disabled={markAllRead.isPending}
                 className="min-h-[44px] px-2 text-sm font-bold text-primary hover:underline cursor-pointer disabled:opacity-50"
               >
+                {markAllRead.isPending && <BusySpinner label="Marking notifications read" />}
                 Mark all read
               </button>
             )}
@@ -198,7 +200,9 @@ export function NotificationPanel({ open, onClose, variant = "mobile-header", tr
 
           {/* List */}
           <div className="flex-1 overflow-y-auto">
-            {displayedNotifications.length === 0 ? (
+            {isPending ? (
+              <Loading label="Loading notifications" className="block space-y-2 p-3" />
+            ) : displayedNotifications.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
                 <span className="text-4xl mb-3">🔕</span>
                 <p className="text-sm font-semibold text-foreground">All caught up!</p>
@@ -317,8 +321,8 @@ export function NotificationActivityCard() {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const { playSound } = useSoundEffects();
 
-  const { data: count = 0 } = useUnreadCount();
-  const { data: notifications = [] } = useNotifications(1);
+  const { data: count = 0, isPending: counting } = useUnreadCount();
+  const { data: notifications = [], isPending } = useNotifications(1);
 
   const latest = notifications[0];
   const timeAgo = latest
@@ -353,7 +357,9 @@ export function NotificationActivityCard() {
 
         {/* Center: latest preview */}
         <span className="flex-1 min-w-0 text-center px-2">
-          {latest ? (
+          {isPending ? (
+            <Loading label="Loading activity" shape="block" itemClassName="h-4 rounded-full" />
+          ) : latest ? (
             <span className="text-xs text-muted-foreground truncate block">
               <span className="mr-1">{latest.emoji}</span>
               {latest.title}
@@ -367,7 +373,9 @@ export function NotificationActivityCard() {
 
         {/* Right: unread count */}
         <span className="text-xs text-muted-foreground uppercase font-black tracking-wider shrink-0">
-          {count > 0 ? (
+          {counting ? (
+            <Loading label="Loading unread count" shape="block" itemClassName="h-4 w-16 rounded-full" />
+          ) : count > 0 ? (
             <span className="flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full bg-primary" />
               {count} new

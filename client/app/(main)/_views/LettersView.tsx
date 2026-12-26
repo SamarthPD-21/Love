@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { Plus, Loader2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Envelope } from "@/components/letters/Envelope";
 import { format } from "date-fns";
-import { LoadError, StaleNote } from "@/components/ui/States";
+import { LoadError, Loading, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
 import type { Letter } from "@/types";
 
@@ -82,10 +82,7 @@ export default function LettersPage() {
         {/* Letters Grid */}
         {isRefetchError && <StaleNote onRetry={() => refetch()} />}
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
-            <Loader2 className="w-6 h-6 text-primary animate-spin" />
-            <p className="text-sm font-medium">Shuffling letters...</p>
-          </div>
+          <Loading label="Loading letters" shape="envelope" count={4} className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-12 pt-4 pb-8 justify-items-center" />
         ) : isLoadingError ? (
           <LoadError message="Couldn't load your letters." onRetry={() => refetch()} />
         ) : filteredLetters.length === 0 ? (

@@ -1,5 +1,6 @@
 "use client";
 
+import { BusySpinner } from "@/components/ui/States";
 import { useState } from "react";
 import { errorText, useDeleteTrack, useSaveTrack, type Track } from "@/lib/study";
 import { Sheet } from "@/components/ui/Sheet";
@@ -57,7 +58,7 @@ function TrackForm({ track }: { track?: Track }) {
                 document.getElementById(NEW_NAME_ID)?.focus();
                 remove.mutate(track._id);
               }}>
-              Delete {track.name}
+              {remove.isPending && <BusySpinner label="Deleting track" />} Delete {track.name}
             </button>
             <button type="button" className={button} autoFocus onClick={() => setConfirming(false)}>
               Keep it
@@ -72,6 +73,7 @@ function TrackForm({ track }: { track?: Track }) {
             ) : null}
             {changed ? (
               <button type="submit" className={primaryButton} disabled={!name.trim() || save.isPending}>
+                {save.isPending && <BusySpinner label="Saving track" />}
                 {track ? "Save" : "Add track"}
               </button>
             ) : null}

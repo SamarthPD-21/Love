@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Archive, Plus, Trash2, Loader2, X, Heart, RefreshCw } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { Fields } from "@/components/ui/Fields";
-import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
+import { AsyncButton, LoadError, Loading, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { duration, ease } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -145,7 +145,7 @@ export default function MemoryJarPage() {
                 fetchNotes();
               }}
               disabled={loading}
-              className="h-[44px] w-[44px] rounded-xl bg-card border border-border hover:bg-muted text-muted-foreground hover:text-foreground transition-all cursor-pointer flex items-center justify-center"
+              className="disabled:opacity-50 h-[44px] w-[44px] rounded-xl bg-card border border-border hover:bg-muted text-muted-foreground hover:text-foreground transition-all cursor-pointer flex items-center justify-center"
               title="Refresh Jar"
             >
               <RefreshCw className={cn("w-4 h-4", loading ? "animate-spin" : "")} />
@@ -164,7 +164,7 @@ export default function MemoryJarPage() {
       {load.isRefetchError && <div className="mb-4"><StaleNote onRetry={() => fetchNotes(true)} /></div>}
 
       {/* Main Area: Jar Visual & Drawn Note display */}
-      {load.isLoadingError ? (
+      {load.isLoadingError && !loading ? (
         <LoadError message="Couldn't open the Memory Jar." onRetry={() => fetchNotes()} />
       ) : (
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch flex-1">
@@ -174,8 +174,8 @@ export default function MemoryJarPage() {
           <div className="absolute top-0 right-0 w-48 h-48 rounded-full bg-primary/10 blur-3xl -translate-y-1/2 translate-x-1/2" />
           <div className="absolute bottom-0 left-0 w-48 h-48 rounded-full bg-secondary/10 blur-3xl translate-y-1/2 -translate-x-1/2" />
 
-          {loading ? (
-            <Loader2 className="w-6 h-6 text-primary animate-spin" />
+          {loading && load.initial ? (
+            <Loading label="Loading jar" shape="block" count={2} className="flex min-h-[400px] flex-col items-center gap-8" itemClassName="h-60 w-48 rounded-[30px] last:h-11 last:rounded-xl" />
           ) : (
             <div className="flex flex-col items-center max-w-sm w-full text-center space-y-8">
               {/* Shake Animations on the Jar */}
@@ -267,13 +267,13 @@ export default function MemoryJarPage() {
                 <div className="absolute inset-y-0 right-2 w-[1px] border-r border-dashed border-amber-300" />
 
                 <div className="absolute top-0 right-0 p-3 flex gap-1 z-10">
-                  <button
+                  <AsyncButton busyLabel="Deleting"
                     onClick={(e) => handleDelete(drawnNote._id, e)}
                     className="rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/20 text-muted-foreground hover:text-rose-500 cursor-pointer transition-colors inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                     title="Delete Note"
                   >
                     <Trash2 className="w-4 h-4" />
-                  </button>
+                  </AsyncButton>
                   <button aria-label="Close"
                     onClick={() => setDrawnNote(null)}
                     className="rounded-lg hover:bg-black/5 dark:hover:bg-white/5 text-muted-foreground hover:text-zinc-600 dark:hover:text-zinc-200 cursor-pointer transition-colors inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"

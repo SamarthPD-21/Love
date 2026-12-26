@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { Plus, Trash2, Loader2, Heart, Plane, Gift, Star, Sparkles } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { Fields } from "@/components/ui/Fields";
-import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
+import { AsyncButton, LoadError, Loading, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -119,9 +119,7 @@ export default function TimelinePage() {
       {/* Content */}
       {load.isRefetchError && <div className="mb-4"><StaleNote onRetry={() => fetchMilestones()} /></div>}
       {loading ? (
-        <div className="flex-1 flex items-center justify-center">
-          <Loader2 className="w-6 h-6 text-primary animate-spin" />
-        </div>
+        <Loading label="Loading milestones" shape="card" count={3} className="block mx-auto max-w-3xl space-y-12 pl-20 sm:px-4 sm:[&>*]:w-[45%] sm:[&>*:nth-child(even)]:ml-auto" itemClassName="h-40" />
       ) : load.isLoadingError ? (
         <LoadError message="Couldn't load your milestones." onRetry={() => { setLoading(true); fetchMilestones(); }} />
       ) : milestones.length === 0 ? (
@@ -169,12 +167,12 @@ export default function TimelinePage() {
                         <span className="text-xs font-bold text-primary uppercase tracking-wider bg-primary/10 py-1 px-2.5 rounded-full">
                           {format(new Date(milestone.date), "MMMM d, yyyy")}
                         </span>
-                        <button aria-label="Delete"
+                        <AsyncButton busyLabel="Deleting" aria-label="Delete"
                           onClick={() => handleDelete(milestone._id)}
                           className="sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 rounded-lg text-muted-foreground hover:text-rose-500 transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                         >
                           <Trash2 className="w-4 h-4" />
-                        </button>
+                        </AsyncButton>
                       </div>
 
                       <h3 className="text-lg font-bold text-foreground leading-snug">

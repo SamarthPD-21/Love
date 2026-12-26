@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { Fields } from "@/components/ui/Fields";
 import { motion, AnimatePresence } from "framer-motion";
 import { Flower2, Trash2, Heart, Loader2 } from "lucide-react";
-import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
+import { AsyncButton, LoadError, Loading, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { saveLater, saveNow } from "@/lib/saveLater";
 import { useAuthStore } from "@/stores/useAuthStore";
@@ -145,9 +145,7 @@ export default function GratitudePage() {
 
           {load.isRefetchError && <div className="mb-4"><StaleNote onRetry={() => fetchItems()} /></div>}
           {loading ? (
-            <div className="flex justify-center py-12">
-              <Loader2 className="w-6 h-6 text-primary animate-spin" />
-            </div>
+            <Loading label="Loading gratitude notes" shape="card" count={4} className="grid grid-cols-1 md:grid-cols-2 gap-4" itemClassName="h-36" />
           ) : load.isLoadingError ? (
             <LoadError message="Couldn't load the gratitude board." onRetry={() => { setLoading(true); fetchItems(); }} />
           ) : items.length === 0 ? (
@@ -207,12 +205,12 @@ export default function GratitudePage() {
 
                         {/* Delete Button */}
                         {user?._id === item.userId._id && (
-                          <button aria-label="Delete"
+                          <AsyncButton busyLabel="Deleting" aria-label="Delete"
                             onClick={() => handleDelete(item._id)}
                             className="text-muted-foreground hover:text-rose-500 transition-colors cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                           >
                             <Trash2 className="w-4 h-4" />
-                          </button>
+                          </AsyncButton>
                         )}
                       </div>
                     </motion.div>

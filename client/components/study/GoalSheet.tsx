@@ -1,5 +1,6 @@
 "use client";
 
+import { BusySpinner } from "@/components/ui/States";
 import { useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
@@ -31,7 +32,7 @@ export function StepAdd({ goalId, goalTitle, id }: { goalId: string; goalTitle: 
       <input id={id} type="text" className={field} aria-label={`Add a step to ${goalTitle}`} placeholder="Add a step"
         maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} />
       <button type="submit" className={button} disabled={!title.trim() || add.isPending}>
-        Add
+        {add.isPending && <BusySpinner label="Adding step" />} Add
       </button>
     </form>
   );
@@ -90,7 +91,9 @@ function StepRow({ step, url, onUp, onDown }: { step: Milestone; url: string; on
           maxLength={200} value={title}
           onChange={(e) => setEdit((now) => ({ title: e.target.value, was: now?.was ?? step.title }))} />
         {changed ? (
-          <button type="submit" className={button} disabled={!title.trim() || change.isPending}>Save step</button>
+          <button type="submit" className={button} disabled={!title.trim() || change.isPending}>
+            {change.isPending && <BusySpinner label="Saving step" />} Save step
+          </button>
         ) : null}
         {/* aria-disabled, so focus stays when a step reaches an end. */}
         <button type="button" className={`${icon} ml-auto aria-disabled:opacity-40`} aria-disabled={!onUp} onClick={onUp}

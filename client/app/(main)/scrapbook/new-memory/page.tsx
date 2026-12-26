@@ -1,5 +1,6 @@
 "use client";
 
+import { Loading } from "@/components/ui/States";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -28,7 +29,7 @@ export default function NewMemoryPage() {
   const showToast = useToastStore((s) => s.showToast);
 
   // Fetch albums for dropdown
-  const { data: albums } = useQuery<Album[]>({
+  const { data: albums, isPending: albumsPending } = useQuery<Album[]>({
     queryKey: ["albums"],
     queryFn: async () => {
       const res = await api.get("/albums");
@@ -196,18 +197,22 @@ export default function NewMemoryPage() {
             <label htmlFor="memory-album" className="text-sm font-semibold text-muted-foreground flex items-center gap-2">
               Album
             </label>
-            <select id="memory-album"
-              value={albumId}
-              onChange={(e) => setAlbumId(e.target.value)}
-              className="w-full"
-            >
-              <option value="">No Album (All Memories)</option>
-              {albums?.map((album: Album) => (
-                <option key={album._id} value={album._id}>
-                  {album.name}
-                </option>
-              ))}
-            </select>
+            {albumsPending ? (
+              <Loading label="Loading albums" shape="block" itemClassName="h-11 rounded-xl" />
+            ) : (
+              <select id="memory-album"
+                value={albumId}
+                onChange={(e) => setAlbumId(e.target.value)}
+                className="w-full"
+              >
+                <option value="">No Album (All Memories)</option>
+                {albums?.map((album: Album) => (
+                  <option key={album._id} value={album._id}>
+                    {album.name}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
           <div className="space-y-2 md:col-span-2">

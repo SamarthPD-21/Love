@@ -5,7 +5,7 @@ import { Bubble } from "@/components/chat/Bubble";
 import { Composer } from "@/components/chat/Composer";
 import { useChatBox } from "@/components/chat/useChatBox";
 import { card, linkButton, meta } from "@/components/study/styles";
-import { LoadError, Loading } from "@/components/ui/States";
+import { AsyncButton, LoadError, Loading } from "@/components/ui/States";
 import { deleteMessage, discardMessage, keyOf, markSeen, retryMessage, useMessages } from "@/lib/chat";
 import { getSocket } from "@/lib/socket";
 import { errorText } from "@/lib/study";
@@ -148,7 +148,7 @@ export default function ChatView() {
     return isError ? (
       <LoadError message={errorText(error, "Couldn't load your messages.")} onRetry={() => void refetch()} />
     ) : (
-      <Loading label="Loading your messages" />
+      <Loading label="Loading your messages" shape="chat" count={5} className="flex min-h-[55dvh] flex-col justify-end gap-3 p-4" />
     );
   }
   if (!linked) {
@@ -160,9 +160,9 @@ export default function ChatView() {
   }
 
   const lastSeen = [...messages].reverse().find((m) => m.senderId === me && m.seenAt)?._id;
-  const remove = (id: string) => {
+  const remove = async (id: string) => {
     if (!window.confirm("Delete this message for both of you?")) return;
-    void deleteMessage(id).catch((e) => showToast(errorText(e, "Couldn't delete that message."), "error"));
+    await deleteMessage(id).catch((e) => showToast(errorText(e, "Couldn't delete that message."), "error"));
   };
   const separator = (iso: string) => <p className={`${meta} py-2 text-center`}>{dayLabel(iso)}</p>;
 
@@ -190,7 +190,7 @@ export default function ChatView() {
           }}
           className="relative h-full overflow-y-auto overscroll-contain p-3 [overflow-anchor:none]"
         >
-          {isFetchingNextPage && <p className={`${meta} text-center`}>Loading earlier messages</p>}
+          {isFetchingNextPage && <Loading label="Loading earlier messages" shape="block" itemClassName="mx-auto h-5 w-32 rounded-full" />}
           {!messages.length && !pending.length && (
             <p className={`${meta} py-6 text-center`}>No messages yet. Say something kind.</p>
           )}
@@ -215,9 +215,9 @@ export default function ChatView() {
                     open={selected === m._id}
                   />
                   {selected === m._id && (
-                    <button type="button" className={linkButton} onClick={() => remove(m._id)}>
+                    <AsyncButton busyLabel="Deleting message" type="button" className={linkButton} onClick={() => remove(m._id)}>
                       Delete
-                    </button>
+                    </AsyncButton>
                   )}
                   {(lastOfGroup || m._id === lastSeen) && (
                     <p className={`${meta} mt-0.5 px-1`}>

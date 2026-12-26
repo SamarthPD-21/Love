@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { Plus, Trash2, Calendar, Clock, Loader2 } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { Fields } from "@/components/ui/Fields";
-import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
+import { AsyncButton, LoadError, Loading, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { StudyLink } from "@/components/study/StudyLink";
 import { formatDay } from "@/components/study/styles";
@@ -112,9 +112,7 @@ export default function CountdownsPage() {
       {/* Content Grid */}
       {load.isRefetchError && <div className="mb-4"><StaleNote onRetry={() => fetchCountdowns()} /></div>}
       {loading ? (
-        <div className="flex-1 flex items-center justify-center">
-          <Loader2 className="w-6 h-6 text-primary animate-spin" />
-        </div>
+        <Loading label="Loading countdowns" shape="card" count={3} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" itemClassName="h-56" />
       ) : load.isLoadingError ? (
         <LoadError message="Couldn't load your countdowns." onRetry={() => { setLoading(true); fetchCountdowns(); }} />
       ) : countdowns.length === 0 ? (
@@ -201,7 +199,7 @@ export default function CountdownsPage() {
 }
 
 // Countdown Card component to update timer dynamically
-function CountdownCard({ countdown, onDelete }: { countdown: Countdown; onDelete: (id: string) => void }) {
+function CountdownCard({ countdown, onDelete }: { countdown: Countdown; onDelete: (id: string) => Promise<void> }) {
   const timer = useCountdown(countdown.targetDate);
 
   return (
@@ -215,13 +213,13 @@ function CountdownCard({ countdown, onDelete }: { countdown: Countdown; onDelete
           <h3 className="font-bold text-foreground text-lg leading-tight line-clamp-1">
             {countdown.title}
           </h3>
-          {countdown.study ? <StudyLink title={countdown.title} /> : <button
+          {countdown.study ? <StudyLink title={countdown.title} /> : <AsyncButton busyLabel="Deleting"
             onClick={() => onDelete(countdown._id)}
             className="rounded-lg text-muted-foreground hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
             title="Delete countdown"
           >
             <Trash2 className="w-4 h-4" />
-          </button>}
+          </AsyncButton>}
         </div>
 
         {countdown.description && (

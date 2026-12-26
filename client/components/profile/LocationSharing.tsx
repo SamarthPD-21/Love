@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { LoadError } from "@/components/ui/States";
+import { BusySpinner, LoadError, Loading } from "@/components/ui/States";
 import { sendLocation, useLocationStatus } from "@/hooks/useDistance";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -33,6 +33,8 @@ export function LocationSharing() {
     <div id="location" className="mt-8 pt-4 border-t border-border/40 scroll-mt-24">
       {isLoadingError ? (
         <LoadError bare message="Couldn't load location sharing." onRetry={() => refetch()} />
+      ) : !data && !busy ? (
+        <Loading label="Loading location sharing" shape="row" count={1} itemClassName="min-h-24" />
       ) : (
         <button
           type="button"
@@ -49,6 +51,7 @@ export function LocationSharing() {
               Home, and the last one is kept until you turn this off.
             </span>
           </span>
+          {busy && <BusySpinner label="Updating location sharing" />}
           <span className={cn("relative h-6 w-11 shrink-0 rounded-full border border-border", on ? "bg-primary" : "bg-muted")}>
             <span
               className={cn(

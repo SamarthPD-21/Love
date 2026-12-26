@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Heart, Gift, Camera, CloudSun, MessageCircleHeart, Clock, Sparkles, Loader2, ArrowRight, MapPin, Activity } from "lucide-react";
+import { Heart, Gift, Camera, CloudSun, MessageCircleHeart, Clock, Sparkles, ArrowRight, MapPin, Activity } from "lucide-react";
 import { useTimeOfDay } from "@/hooks/useTimeOfDay";
 import { useCountdown } from "@/hooks/useCountdown";
 import { useAuthStore } from "@/stores/useAuthStore";
@@ -16,7 +16,7 @@ import { useDistance } from "@/hooks/useDistance";
 import { useMarkOneRead, useNotifications } from "@/hooks/useNotifications";
 import { getNotificationHref } from "@/lib/notificationHref";
 import { AmbientHearts } from "@/components/animations/AmbientHearts";
-import { LoadError } from "@/components/ui/States";
+import { LoadError, Loading } from "@/components/ui/States";
 import { StudyCard } from "@/components/study/StudyCard";
 import type { AppNotification, Countdown } from "@/types";
 
@@ -104,7 +104,7 @@ export default function HomePage() {
   });
 
   // 4. Fetch Daily Surprise
-  const { data: surpriseResponse, isLoadingError: surpriseFailed, refetch: refetchSurprise } = useQuery({
+  const { data: surpriseResponse, isPending: surprisePending, isLoadingError: surpriseFailed, refetch: refetchSurprise } = useQuery({
     queryKey: ["daily-surprise"],
     queryFn: async () => {
       const res = await api.get("/daily/surprise");
@@ -216,17 +216,21 @@ export default function HomePage() {
             </div>
 
             {/* Daily Message integrated inside the banner */}
-            <motion.div
-              className={cn("pt-4 border-t flex flex-col gap-1.5", borderDividerColor, messagePending && "invisible")}
-            >
-              <div className={cn("flex items-center gap-1.5 text-xs font-black uppercase tracking-widest", messageLabelColor)}>
-                <MessageCircleHeart className="w-4 h-4 text-primary fill-primary" />
-                <span>{dailyMessageResponse?.message && !dailyMessageResponse.isFallback ? "Today's Message" : "A general note"}</span>
-              </div>
-              <p className={cn("min-h-[2lh] font-display text-lg sm:text-xl leading-relaxed italic pl-3 border-l border-primary/30", messageColor)}>
-                &ldquo;{dailyMessageResponse?.message || "You're the best part of every single day. Never forget that. ❤️"}&rdquo;
-              </p>
-            </motion.div>
+            {messagePending ? (
+              <Loading label="Loading daily message" shape="block" count={2} className="block h-26 space-y-3 pt-4" itemClassName="h-5 w-2/3 rounded-full" />
+            ) : (
+              <motion.div
+                className={cn("pt-4 border-t flex flex-col gap-1.5", borderDividerColor)}
+              >
+                <div className={cn("flex items-center gap-1.5 text-xs font-black uppercase tracking-widest", messageLabelColor)}>
+                  <MessageCircleHeart className="w-4 h-4 text-primary fill-primary" />
+                  <span>{dailyMessageResponse?.message && !dailyMessageResponse.isFallback ? "Today's Message" : "A general note"}</span>
+                </div>
+                <p className={cn("min-h-[2lh] font-display text-lg sm:text-xl leading-relaxed italic pl-3 border-l border-primary/30", messageColor)}>
+                  &ldquo;{dailyMessageResponse?.message || "You're the best part of every single day. Never forget that. ❤️"}&rdquo;
+                </p>
+              </motion.div>
+            )}
           </div>
         </motion.div>
 
@@ -253,9 +257,9 @@ export default function HomePage() {
                 </p>
               )}
               {!notifsFailed && recentNotifs.length === 0 && (
-                <p className="self-center text-sm text-muted-foreground" role="status">
-                  {notifsPending ? <span className="sr-only">Loading activity</span> : "Nothing new yet."}
-                </p>
+                notifsPending ? (
+                  <Loading label="Loading activity" shape="block" count={3} className="flex w-max gap-2" itemClassName="h-11 w-44 rounded-full" />
+                ) : <p className="self-center text-sm text-muted-foreground" role="status">Nothing new yet.</p>
               )}
               {recentNotifs.slice(0, 5).map((notif: AppNotification) => (
                 <Link
@@ -325,7 +329,7 @@ export default function HomePage() {
           {profileFailed ? (
             <LoadError message="Couldn't load your journey." onRetry={() => refetchProfile()} />
           ) : profilePending ? (
-            <Placeholder label="Loading your journey" className="min-h-[212px]" />
+            <Loading label="Loading your journey" shape="card" itemClassName="min-h-[212px]" />
           ) : (
           <motion.div className="card-cozy p-6 flex flex-col justify-between">
             <div className="flex items-center justify-between">
@@ -427,7 +431,7 @@ export default function HomePage() {
             </div>
             
             {countdownsPending ? (
-              <div className="h-14" role="status"><span className="sr-only">Loading countdowns</span></div>
+              <Loading label="Loading countdowns" shape="block" count={3} className="grid grid-cols-3 gap-2" itemClassName="h-16 rounded-2xl" />
             ) : countdownsFailed ? (
               <LoadError bare message="Couldn't load countdowns." onRetry={() => refetchCountdowns()} />
             ) : nearestCountdown ? (
@@ -473,9 +477,7 @@ export default function HomePage() {
             {location.isLoadingError ? (
               <LoadError bare message="Couldn't load your distance." onRetry={() => location.refetch()} />
             ) : !location.data ? (
-              <div className="flex items-center justify-center min-h-14">
-                <Loader2 className="w-5 h-5 text-primary animate-spin" />
-              </div>
+              <Loading label="Loading distance" shape="counter" />
             ) : location.distance !== null ? (
               <div className="flex flex-col justify-center min-h-14">
                 <div className="flex items-baseline gap-1.5">
@@ -511,7 +513,9 @@ export default function HomePage() {
           </motion.div>
 
           {/* Today's Surprise (Collapsible Reveal Animation) */}
-          {surpriseFailed ? (
+          {surprisePending ? (
+            <Loading label="Loading surprise" shape="card" itemClassName="min-h-[212px]" />
+          ) : surpriseFailed ? (
             <LoadError message="Couldn't load today's surprise." onRetry={() => refetchSurprise()} />
           ) : (
           <motion.div className="card-cozy p-6 group flex flex-col justify-between">
@@ -565,7 +569,7 @@ export default function HomePage() {
           {/* Memory of the Day */}
           <motion.div className="card-cozy p-6 cursor-pointer group flex flex-col justify-between">
             {memoriesLoading ? (
-              <div className="min-h-[140px]" role="status"><span className="sr-only">Loading your memories</span></div>
+              <Loading label="Loading memories" shape="block" itemClassName="h-[140px] rounded-xl" />
             ) : memoriesFailed ? (
               <LoadError bare message="Couldn't load your memories." onRetry={() => refetchMemories()} />
             ) : memoryOfTheDay ? (
@@ -623,10 +627,8 @@ export default function HomePage() {
               <span className="font-bold uppercase tracking-wider text-xs">Weather</span>
             </div>
             
-            {weatherLoading ? (
-              <div className="flex items-center justify-center min-h-14">
-                <Loader2 className="w-5 h-5 text-primary animate-spin" />
-              </div>
+            {weatherLoading && !weather ? (
+              <Loading label="Loading weather" shape="counter" />
             ) : weather ? (
               <div className="flex items-center justify-between">
                 <div>
@@ -660,14 +662,6 @@ export default function HomePage() {
 }
 
 /* ── Helper Components ── */
-function Placeholder({ label, className }: { label: string; className: string }) {
-  return (
-    <div role="status" className={cn("card-cozy", className)}>
-      <span className="sr-only">{label}</span>
-    </div>
-  );
-}
-
 function TimeBlock({ value, label }: { value: number; label: string }) {
   return (
     <div className="flex flex-col items-center flex-1 p-2 rounded-2xl bg-muted/60 dark:bg-muted/40 border border-border/50 shadow-inner min-w-[64px]">

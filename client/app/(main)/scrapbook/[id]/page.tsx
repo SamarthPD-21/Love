@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Tag, Image as ImageIcon, Heart, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { format } from "date-fns";
-import { LoadError } from "@/components/ui/States";
+import { LoadError, Loading } from "@/components/ui/States";
 import api from "@/lib/api";
 import { land, takeOff } from "@/lib/photoFlight";
 import { Media } from "@/components/ui/Media";
@@ -43,10 +43,7 @@ export default function MemoryDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[50vh]">
-        <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
-        <p className="mt-4 text-sm text-muted-foreground font-medium">Loading memory...</p>
-      </div>
+      <Loading label="Loading memory" shape="photo" className="block max-w-4xl mx-auto pt-16" itemClassName="[&>span:first-child]:mx-auto [&>span:first-child]:max-w-[calc(70dvh*4/3)]" />
     );
   }
 

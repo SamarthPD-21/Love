@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Settings, Calendar, User, Link2, LogOut, Loader2, Copy, Check, Heart } from "lucide-react";
-import { LoadError, useLoadStatus } from "@/components/ui/States";
+import { LoadError, Loading, useLoadStatus } from "@/components/ui/States";
 import { Fields } from "@/components/ui/Fields";
 import api from "@/lib/api";
 import { useAuthStore } from "@/stores/useAuthStore";
@@ -175,9 +175,7 @@ export default function SettingsPage() {
       </div>
 
       {loading ? (
-        <div className="flex-1 flex items-center justify-center">
-          <Loader2 className="w-6 h-6 text-primary animate-spin" />
-        </div>
+        <Loading label="Loading settings" shape="form" count={3} className="grid grid-cols-1 lg:grid-cols-3 gap-8 max-w-5xl w-full" itemClassName="h-96" />
       ) : load.isLoadingError ? (
         <LoadError message="Couldn't load your settings." onRetry={() => { setLoading(true); fetchDetails(); }} />
       ) : (

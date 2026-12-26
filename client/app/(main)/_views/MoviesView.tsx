@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Film, Plus, Trash2, CheckCircle2, Star, Loader2, AlertCircle, Play, Users, Link as LinkIcon, Tv, Settings, ChevronDown, Check, Image as ImageIcon } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { Fields } from "@/components/ui/Fields";
-import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
+import { AsyncButton, BusySpinner, LoadError, Loading, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { cn, getRelationshipId } from "@/lib/utils";
 import { format } from "date-fns";
@@ -382,7 +382,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
               : "border-transparent text-muted-foreground hover:text-foreground"
           )}
         >
-          Watch Queue {!load.isLoadingError && `(${movies.filter((m) => m.status === "watchlist").length})`}
+          Watch Queue {!loading && !load.isLoadingError && `(${movies.filter((m) => m.status === "watchlist").length})`}
         </button>
         <button
           onClick={() => setActiveTab("watched")}
@@ -393,16 +393,18 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
               : "border-transparent text-muted-foreground hover:text-foreground"
           )}
         >
-          Already Watched {!load.isLoadingError && `(${movies.filter((m) => m.status === "watched").length})`}
+          Already Watched {!loading && !load.isLoadingError && `(${movies.filter((m) => m.status === "watched").length})`}
         </button>
       </div>
 
       {/* Grid List */}
       {load.isRefetchError && <div className="mb-4"><StaleNote onRetry={() => fetchMovies()} /></div>}
       {loading ? (
-        <div className="flex-1 flex items-center justify-center">
-          <Loader2 className="w-6 h-6 text-primary animate-spin" />
-        </div>
+        activeTab === "watchlist" ? (
+          <Loading label="Loading watchlist" shape="movie" count={2} className="grid grid-cols-1 lg:grid-cols-2 gap-6" />
+        ) : (
+          <Loading label="Loading watched movies" shape="block" count={4} className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 lg:gap-8" itemClassName="aspect-[2/3] rounded-2xl" />
+        )
       ) : load.isLoadingError ? (
         <LoadError message="Couldn't load your watchlist." onRetry={() => { setLoading(true); fetchMovies(); }} />
       ) : filteredMovies.length === 0 ? (
@@ -507,7 +509,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                                   </div>
                                   <div className="max-h-48 overflow-y-auto custom-scrollbar">
                                     {STREAM_SOURCES.map(src => (
-                                      <button
+                                      <AsyncButton busyLabel="Loading source"
                                         key={src.key}
                                         onClick={async () => {
                                           const generatedUrl = await getStreamUrlForSource(src.key, movie.title, movie.type);
@@ -521,7 +523,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                                           <span>{src.label}</span>
                                         </span>
                                         {movie.watchLink?.includes(src.key) && <Check className="w-4 h-4 text-primary" />}
-                                      </button>
+                                      </AsyncButton>
                                     ))}
                                   </div>
                                   <div className="p-1 border-t border-border/50 mt-1">
@@ -551,13 +553,13 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                             </button>
 
                             {/* Delete Button */}
-                            <button
+                            <AsyncButton busyLabel="Deleting"
                               onClick={(e) => handleDelete(movie._id, e)}
                               title="Delete"
                               className="rounded-xl bg-secondary/80 hover:bg-secondary border border-border/50 text-muted-foreground hover:text-rose-500 hover:border-rose-500/30 hover:bg-rose-500/10 transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                             >
                               <Trash2 className="w-4 h-4" />
-                            </button>
+                            </AsyncButton>
                           </div>
                         </div>
                         <p className="text-xs text-muted-foreground font-medium">
@@ -652,20 +654,20 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                     
                     {/* Top actions hidden by default, visible on hover */}
                     <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                      <button
+                      <AsyncButton busyLabel="Updating movie"
                         onClick={() => handleToggleStatus(movie)}
                         title="Mark as Unwatched"
                         className="rounded-lg bg-black/60 backdrop-blur-md border border-white/20 text-white hover:text-primary transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                       >
                         <CheckCircle2 className="w-4 h-4" />
-                      </button>
-                      <button
+                      </AsyncButton>
+                      <AsyncButton busyLabel="Deleting"
                         onClick={(e) => handleDelete(movie._id, e)}
                         title="Delete"
                         className="rounded-lg bg-black/60 backdrop-blur-md border border-white/20 text-white hover:text-rose-500 transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                       >
                         <Trash2 className="w-4 h-4" />
-                      </button>
+                      </AsyncButton>
                     </div>
                   </motion.div>
                 );
@@ -873,7 +875,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                     type="submit"
                     className="btn-primary w-full mt-2"
                   >
-                    Save Custom Link
+                    {savingLink && <BusySpinner label="Saving link" />} Save Custom Link
                   </button>
                 </div>
                 </Fields>

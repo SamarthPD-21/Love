@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import { Heart, User, Mail, Calendar, Sparkles, Loader2, Edit3, Save, X, Check } from "lucide-react";
 import { format } from "date-fns";
 import { HugBurst } from "@/components/animations/HugBurst";
-import { LoadError, StaleNote } from "@/components/ui/States";
+import { LoadError, Loading, StaleNote } from "@/components/ui/States";
 import { LocationSharing } from "@/components/profile/LocationSharing";
 import api from "@/lib/api";
 import { addHug, onHugChange } from "@/lib/hugs";
@@ -128,9 +128,7 @@ export default function ProfilePage() {
 
   if (profileLoading) {
     return (
-      <div className="min-h-[calc(100vh-6rem)] flex items-center justify-center">
-        <Loader2 className="w-10 h-10 text-primary animate-spin" />
-      </div>
+      <Loading label="Loading profile" shape="card" count={2} className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto px-4 sm:px-6 pt-24" itemClassName="h-96" />
     );
   }
 
@@ -389,9 +387,7 @@ export default function ProfilePage() {
 
           {/* Symmetrical split counter displays */}
           {hugsLoading ? (
-            <div className="flex justify-center py-6">
-              <Loader2 className="w-6 h-6 text-primary animate-spin" />
-            </div>
+            <Loading label="Loading hug counts" shape="block" count={2} className="grid grid-cols-2 max-w-xs mx-auto gap-4 mb-6" itemClassName="h-22 rounded-2xl" />
           ) : !hugsData ? (
             <div className="mb-6 flex justify-center">
               <LoadError bare message="Couldn't load your hug counts." onRetry={() => refetchHugs()} />

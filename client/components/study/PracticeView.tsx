@@ -26,7 +26,7 @@ export function PracticeView() {
     return isError ? (
       <LoadError message={errorText(error, "Couldn't load practice.")} onRetry={() => void refetch()} />
     ) : (
-      <Loading label="Loading practice" />
+      <Loading label="Loading practice" shape="card" count={2} className="grid gap-3 md:grid-cols-2" itemClassName="h-56" />
     );
   }
 

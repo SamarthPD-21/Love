@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { BookOpen, Plus, Trash2, Loader2 } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { Fields } from "@/components/ui/Fields";
-import { LoadError, StaleNote, useLoadStatus } from "@/components/ui/States";
+import { AsyncButton, LoadError, Loading, StaleNote, useLoadStatus } from "@/components/ui/States";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -117,9 +117,7 @@ export default function JournalPage() {
       {/* Grid of Journal logs */}
       {load.isRefetchError && <div className="mb-4"><StaleNote onRetry={() => fetchEntries()} /></div>}
       {loading ? (
-        <div className="flex-1 flex items-center justify-center">
-          <Loader2 className="w-6 h-6 text-primary animate-spin" />
-        </div>
+        <Loading label="Loading journal" shape="card" count={4} className="grid grid-cols-1 md:grid-cols-2 gap-6" itemClassName="h-64" />
       ) : load.isLoadingError ? (
         <LoadError message="Couldn't load your journal." onRetry={() => { setLoading(true); fetchEntries(); }} />
       ) : entries.length === 0 ? (
@@ -170,12 +168,12 @@ export default function JournalPage() {
                   </span>
                 </div>
 
-                <button aria-label="Delete"
+                <AsyncButton busyLabel="Deleting" aria-label="Delete"
                   onClick={(e) => handleDelete(entry._id, e)}
                   className="text-muted-foreground hover:text-rose-500 transition-colors cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                 >
                   <Trash2 className="w-4 h-4" />
-                </button>
+                </AsyncButton>
               </div>
             </motion.div>
           ))}

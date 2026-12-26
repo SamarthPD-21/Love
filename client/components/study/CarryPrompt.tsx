@@ -1,5 +1,6 @@
 "use client";
 
+import { AsyncButton } from "@/components/ui/States";
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { useUpdateTask, type Task } from "@/lib/study";
@@ -59,9 +60,9 @@ export function CarryPrompt({ tasks, today }: { tasks: Task[]; today: string }) 
               <p className={meta}>{formatDay(task.date)}</p>
             </div>
             <div className="ml-auto flex gap-1">
-              <button type="button" className={linkButton} disabled={moving} onClick={() => void move([task])}>
+              <AsyncButton busyLabel="Moving task" type="button" className={linkButton} disabled={moving} onClick={() => move([task])}>
                 Move to today<span className="sr-only">: {task.title}</span>
-              </button>
+              </AsyncButton>
               <button type="button" className={`${linkButton} text-muted-foreground!`} disabled={moving}
                 onClick={() => leave([task._id])}>
                 Hide for today<span className="sr-only">: {task.title}</span>
@@ -72,9 +73,9 @@ export function CarryPrompt({ tasks, today }: { tasks: Task[]; today: string }) 
       </ul>
       {waiting.length > 1 ? (
         <div className="mt-2 flex flex-wrap gap-2">
-          <button type="button" className={button} disabled={moving} onClick={() => void move(waiting)}>
+          <AsyncButton busyLabel="Moving tasks" type="button" className={button} disabled={moving} onClick={() => move(waiting)}>
             Move all to today
-          </button>
+          </AsyncButton>
           <button type="button" className={button} disabled={moving} onClick={() => leave(waiting.map((t) => t._id))}>
             Hide all for today
           </button>
