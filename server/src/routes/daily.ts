@@ -1,11 +1,10 @@
 import { Router, Response } from "express";
-import { authMiddleware } from "../middleware/auth";
+import { accountOf, authMiddleware } from "../middleware/auth";
 import { DailyMessage } from "../models/DailyMessage";
 import { Memory } from "../models/Memory";
 import { Letter } from "../models/Letter";
 import { VoiceNote } from "../models/VoiceNote";
 import { audible } from "../services/letters";
-import { User } from "../models/User";
 import { z } from "zod";
 import { buildCacheKey, getCache, setCache, invalidateCachePattern } from "../config/cache";
 
@@ -29,8 +28,8 @@ const dailyMessageSchema = z.object({
  */
 router.get("/message", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -57,7 +56,7 @@ router.get("/message", async (req: any, res: Response) => {
         message: "You're the best part of every single day. Never forget that. ❤️",
         isFallback: true,
       };
-      await setCache(cacheKey, fallback, 60);
+      void setCache(cacheKey, fallback, 60);
       res.json({
         success: true,
         data: fallback,
@@ -65,7 +64,7 @@ router.get("/message", async (req: any, res: Response) => {
       return;
     }
 
-    await setCache(cacheKey, message, 60);
+    void setCache(cacheKey, message, 60);
     res.json({ success: true, data: message });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -84,8 +83,8 @@ router.post("/message", async (req: any, res: Response) => {
       return;
     }
 
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -111,15 +110,16 @@ router.post("/message", async (req: any, res: Response) => {
   }
 });
 
-// Shared Helper to calculate stable daily surprise based on day of year
-async function getSurpriseForDay(relationshipId: any, dayOffset: number) {
-  const memories = await Memory.find({ relationshipId }).select("title photos story date");
-  const letters = await Letter.find({ relationshipId, isUnlocked: true }).select("title content");
-  // Shared by both, so only what either may hear goes in.
-  const voiceNotes = await audible(
-    relationshipId,
-    await VoiceNote.find({ relationshipId }).select("title category audioUrl duration letterId userId")
-  );
+// Everything a daily surprise may be picked from
+async function surprisePoolOf(relationshipId: any) {
+  const [memories, letters, voiceNotes] = await Promise.all([
+    Memory.find({ relationshipId }).select("title photos story date"),
+    Letter.find({ relationshipId, isUnlocked: true }).select("title content"),
+    // Shared by both, so only what either may hear goes in.
+    VoiceNote.find({ relationshipId })
+      .select("title category audioUrl duration letterId userId")
+      .then((notes) => audible(relationshipId, notes)),
+  ]);
 
   const surprisePool: any[] = [];
 
@@ -152,6 +152,11 @@ async function getSurpriseForDay(relationshipId: any, dayOffset: number) {
     });
   });
 
+  return surprisePool;
+}
+
+/** A stable pick based on day of year */
+function surpriseForDay(surprisePool: any[], dayOffset: number) {
   if (surprisePool.length === 0) {
     return {
       type: "quote",
@@ -177,8 +182,8 @@ async function getSurpriseForDay(relationshipId: any, dayOffset: number) {
  */
 router.get("/", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -195,17 +200,16 @@ router.get("/", async (req: any, res: Response) => {
       return;
     }
 
-    const messageDoc = await DailyMessage.findOne({
-      relationshipId: user.relationshipId,
-      scheduledDate: today,
-    });
+    const [messageDoc, pool] = await Promise.all([
+      DailyMessage.findOne({ relationshipId: user.relationshipId, scheduledDate: today }),
+      surprisePoolOf(user.relationshipId),
+    ]);
     const message = messageDoc?.message || "You're the best part of every single day. Never forget that. ❤️";
 
-    // Get surprise
-    const surprise = await getSurpriseForDay(user.relationshipId, 0);
+    const surprise = surpriseForDay(pool, 0);
 
     const summaryData = { message, surprise };
-    await setCache(cacheKey, summaryData, 60);
+    void setCache(cacheKey, summaryData, 60);
 
     res.json({ success: true, ...summaryData });
   } catch (error: any) {
@@ -219,8 +223,8 @@ router.get("/", async (req: any, res: Response) => {
  */
 router.get("/history", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -238,10 +242,11 @@ router.get("/history", async (req: any, res: Response) => {
     }
 
     const historyList: any[] = [];
+    const pool = await surprisePoolOf(user.relationshipId);
     for (let i = 1; i <= 7; i++) {
       const date = new Date();
       date.setDate(date.getDate() - i);
-      const surprise = await getSurpriseForDay(user.relationshipId, -i);
+      const surprise = surpriseForDay(pool, -i);
       historyList.push({
         day: date.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" }),
         title: surprise.title,
@@ -249,7 +254,7 @@ router.get("/history", async (req: any, res: Response) => {
       });
     }
 
-    await setCache(cacheKey, historyList, 60);
+    void setCache(cacheKey, historyList, 60);
 
     res.json({ success: true, data: historyList });
   } catch (error: any) {
@@ -263,8 +268,8 @@ router.get("/history", async (req: any, res: Response) => {
  */
 router.get("/surprise", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -281,8 +286,8 @@ router.get("/surprise", async (req: any, res: Response) => {
       return;
     }
 
-    const surprise = await getSurpriseForDay(user.relationshipId, 0);
-    await setCache(cacheKey, surprise, 60);
+    const surprise = surpriseForDay(await surprisePoolOf(user.relationshipId), 0);
+    void setCache(cacheKey, surprise, 60);
 
     res.json({ success: true, data: surprise });
   } catch (error: any) {

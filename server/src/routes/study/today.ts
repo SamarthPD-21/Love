@@ -8,7 +8,7 @@ import { StudyFocus } from "../../models/StudyFocus";
 import { MAX_PINNED, StudyTask, IStudyTask } from "../../models/StudyTask";
 import { StudyTrack, IStudyTrack } from "../../models/StudyTrack";
 import { IStudyCheckin, StudyBlock, StudyCheckin } from "../../models/StudyWeek";
-import { User, IUser } from "../../models/User";
+import { accountOf, type Account } from "../../middleware/auth";
 import { linkedPartner } from "../../services/couple";
 import { addDays, daySchema, isEvening, studyToday } from "../../services/studyDay";
 import { emitToUser } from "../../sockets";
@@ -59,14 +59,13 @@ export function recordId(value: unknown): string {
 }
 
 /** The signed-in user and, when the link holds from both ends, their partner. */
-export async function people(userId: string): Promise<{ me: IUser; partner: IUser | null }> {
-  const me = await User.findById(userId);
-  if (!me) throw notFound();
+export async function people(req: Request): Promise<{ me: Account; partner: Account | null }> {
+  const me = accountOf(req);
   const partner = await linkedPartner(me);
   return { me, partner };
 }
 
-export function announce(me: IUser, partner: IUser | null, area: "today" | "goals" | "week" | "notes" = "today"): void {
+export function announce(me: Account, partner: Account | null, area: "today" | "goals" | "week" | "notes" = "today"): void {
   for (const person of [me, partner]) {
     if (person) emitToUser(person._id.toString(), "study_changed", { area });
   }
@@ -227,8 +226,8 @@ router.get(
   handle(async (req, res) => {
     const today = studyToday();
     const date = req.query.date === undefined ? today : parse(daySchema, req.query.date);
-    const { me, partner } = await people(req.userId!);
-    const [tracks, tasks, carry, checkin, theirCheckin, focus, theirFocus] = await Promise.all([
+    const { me, partner } = await people(req);
+    const [tracks, tasks, carry, checkin, theirCheckin, focus, theirFocus, theirTracks, theirTasks] = await Promise.all([
       tracksOf(me._id),
       tasksOn(me._id, date),
       carried(me._id, today),
@@ -236,6 +235,8 @@ router.get(
       partner && StudyCheckin.exists({ userId: partner._id, date }),
       StudyFocus.find({ userId: me._id, date }).sort({ createdAt: -1, _id: -1 }),
       partner && focusMinutes(partner._id, date),
+      partner && tracksOf(partner._id),
+      partner && tasksOn(partner._id, date),
     ]);
     res.json({
       success: true,
@@ -255,8 +256,8 @@ router.get(
           _id: partner._id,
           name: partner.name,
           avatar: partner.avatar,
-          tracks: await tracksOf(partner._id),
-          tasks: await tasksOn(partner._id, date),
+          tracks: theirTracks,
+          tasks: theirTasks,
           checkedIn: Boolean(theirCheckin),
           focusMinutes: theirFocus ? theirFocus(date) : 0,
         },
@@ -269,7 +270,7 @@ router.post(
   "/tasks",
   handle(async (req, res) => {
     const input = parse(newTask, req.body);
-    const { me, partner } = await people(req.userId!);
+    const { me, partner } = await people(req);
     await requireTrack(me._id, input.trackId);
     const draft = { ...input, date: input.date ?? studyToday(), userId: me._id };
     const id = new Types.ObjectId();
@@ -287,7 +288,7 @@ router.patch(
   handle(async (req, res) => {
     const _id = recordId(req.params.id);
     const { done, ...fields } = parseChange(taskChange, req.body);
-    const { me, partner } = await people(req.userId!);
+    const { me, partner } = await people(req);
     const load = async () => {
       const task = await StudyTask.findOne({ _id, userId: me._id });
       if (!task) throw notFound();
@@ -310,7 +311,7 @@ router.delete(
   "/tasks/:id",
   handle(async (req, res) => {
     const _id = recordId(req.params.id);
-    const { me, partner } = await people(req.userId!);
+    const { me, partner } = await people(req);
     const task = await StudyTask.findOneAndDelete({ _id, userId: me._id });
     if (!task) throw notFound();
     // The time was still spent: only the link goes.
@@ -324,7 +325,7 @@ router.post(
   "/tracks",
   handle(async (req, res) => {
     const input = parse(newTrack, req.body);
-    const { me, partner } = await people(req.userId!);
+    const { me, partner } = await people(req);
     const last = await StudyTrack.findOne({ userId: me._id }).sort({ sort: -1 });
     const track = await StudyTrack.create({ ...input, userId: me._id, sort: last ? last.sort + 1 : 0 });
     announce(me, partner);
@@ -337,7 +338,7 @@ router.patch(
   handle(async (req, res) => {
     const _id = recordId(req.params.id);
     const change = parseChange(trackChange, req.body);
-    const { me, partner } = await people(req.userId!);
+    const { me, partner } = await people(req);
     const track = await StudyTrack.findOneAndUpdate({ _id, userId: me._id }, { $set: change }, { new: true });
     if (!track) throw notFound();
     announce(me, partner);
@@ -349,7 +350,7 @@ router.delete(
   "/tracks/:id",
   handle(async (req, res) => {
     const _id = recordId(req.params.id);
-    const { me, partner } = await people(req.userId!);
+    const { me, partner } = await people(req);
     const track = await StudyTrack.findOneAndDelete({ _id, userId: me._id });
     if (!track) throw notFound();
     await StudyTask.updateMany({ userId: me._id, trackId: track._id }, { $set: { trackId: null } });

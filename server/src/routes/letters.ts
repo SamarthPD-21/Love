@@ -1,8 +1,7 @@
 import { Router, Response } from "express";
-import { authMiddleware } from "../middleware/auth";
+import { accountOf, authMiddleware } from "../middleware/auth";
 import { Letter } from "../models/Letter";
 import { VoiceNote } from "../models/VoiceNote";
-import { User } from "../models/User";
 import { createNotification } from "../services/notify";
 import { attachRecording, isOpen, keepRecording, RECORDING_TITLE, sealLocked } from "../services/letters";
 import { z } from "zod";
@@ -74,8 +73,8 @@ async function processLetterUnlock(letter: any) {
  */
 router.get("/", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -99,7 +98,7 @@ router.get("/", async (req: any, res: Response) => {
     );
 
     // Short TTL (30s) due to time-sensitive unlock date logic
-    await setCache(cacheKey, processedLetters, 30);
+    void setCache(cacheKey, processedLetters, 30);
 
     res.json({ success: true, data: processedLetters });
   } catch (error: any) {
@@ -113,8 +112,8 @@ router.get("/", async (req: any, res: Response) => {
  */
 router.get("/:id", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -142,7 +141,7 @@ router.get("/:id", async (req: any, res: Response) => {
 
     const responseData = sealLocked(letter);
 
-    await setCache(cacheKey, responseData, 30);
+    void setCache(cacheKey, responseData, 30);
 
     res.json({ success: true, data: responseData });
   } catch (error: any) {
@@ -167,8 +166,8 @@ router.post("/", async (req: any, res: Response) => {
       return;
     }
 
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -215,8 +214,8 @@ router.post("/", async (req: any, res: Response) => {
  */
 router.post("/:id/unlock", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -275,8 +274,8 @@ router.put("/:id", async (req: any, res: Response) => {
       return;
     }
 
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -345,8 +344,8 @@ router.put("/:id", async (req: any, res: Response) => {
  */
 router.delete("/:id", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }

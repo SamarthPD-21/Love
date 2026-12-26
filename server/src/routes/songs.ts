@@ -1,11 +1,10 @@
 import { Router, Response } from "express";
-import { authMiddleware } from "../middleware/auth";
+import { accountOf, authMiddleware } from "../middleware/auth";
 import { Song } from "../models/Song";
-import { User } from "../models/User";
 import { createNotification } from "../services/notify";
 import { z } from "zod";
 import * as cheerio from "cheerio";
-import { buildCacheKey, getCache, setCache, invalidateCacheKeys } from "../config/cache";
+import { buildCacheKey, getCache, setCache, invalidateCacheKeys, invalidateCachePattern } from "../config/cache";
 
 const router = Router();
 router.use(authMiddleware);
@@ -303,17 +302,21 @@ router.post("/spotify-info", async (req: any, res: Response) => {
   }
 });
 
+/** Each person's list is filtered for them, so both are kept and both cleared. */
+async function invalidateSongsCache(relId: string) {
+  await Promise.all([
+    invalidateCachePattern(`home:songs:${relId}:*`),
+    invalidateCacheKeys(buildCacheKey("stats", relId)),
+  ]);
+}
+
 // GET /api/songs
 router.get("/", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user) {
-      res.status(404).json({ error: "User not found" });
-      return;
-    }
+    const user = accountOf(req);
 
     const relId = (user.relationshipId || user._id).toString();
-    const cacheKey = buildCacheKey("songs", relId);
+    const cacheKey = buildCacheKey("songs", relId, String(user._id));
     const cachedData = await getCache<any>(cacheKey);
 
     if (cachedData) {
@@ -328,7 +331,7 @@ router.get("/", async (req: any, res: Response) => {
       .sort({ createdAt: -1 });
 
     // Cache the response
-    await setCache(cacheKey, songs, 120);
+    void setCache(cacheKey, songs, 120);
 
     // Background migration: asynchronously resolve missing youtubeVideoIds or links
     songs.forEach(async (song) => {
@@ -356,7 +359,7 @@ router.get("/", async (req: any, res: Response) => {
       }
       if (updated) {
         await song.save();
-        await invalidateCacheKeys(cacheKey);
+        await invalidateSongsCache(relId);
       }
     });
 
@@ -375,11 +378,7 @@ router.post("/", async (req: any, res: Response) => {
       return;
     }
 
-    const user = await User.findById(req.userId);
-    if (!user) {
-      res.status(404).json({ error: "User not found" });
-      return;
-    }
+    const user = accountOf(req);
 
     let youtubeVideoId = validation.data.youtubeVideoId || "";
     if (!youtubeVideoId) {
@@ -404,7 +403,7 @@ router.post("/", async (req: any, res: Response) => {
     await song.save();
     const populated = await song.populate("userId", "name avatar");
 
-    await invalidateCacheKeys(buildCacheKey("songs", relId), buildCacheKey("stats", relId));
+    await invalidateSongsCache(relId);
 
     if (user.partnerId) {
       createNotification({
@@ -425,11 +424,7 @@ router.post("/", async (req: any, res: Response) => {
 // DELETE /api/songs/:id
 router.delete("/:id", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user) {
-      res.status(404).json({ error: "User not found" });
-      return;
-    }
+    const user = accountOf(req);
 
     const relId = (user.relationshipId || user._id).toString();
     const song = await Song.findOneAndDelete({
@@ -442,7 +437,7 @@ router.delete("/:id", async (req: any, res: Response) => {
       return;
     }
 
-    await invalidateCacheKeys(buildCacheKey("songs", relId), buildCacheKey("stats", relId));
+    await invalidateSongsCache(relId);
 
     res.json({ success: true, message: "Song deleted successfully" });
   } catch (error: any) {

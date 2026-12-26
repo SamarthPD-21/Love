@@ -2,7 +2,7 @@ import { Router, Request, Response } from "express";
 import { z } from "zod";
 import { User } from "../models/User";
 import { Relationship } from "../models/Relationship";
-import { authMiddleware } from "../middleware/auth";
+import { accountOf, authMiddleware } from "../middleware/auth";
 import { createNotification } from "../services/notify";
 import { buildCacheKey, getCache, setCache, invalidateCacheKeys } from "../config/cache";
 
@@ -32,7 +32,7 @@ router.get("/me", async (req: Request, res: Response) => {
       return;
     }
 
-    await setCache(cacheKey, user, 60);
+    void setCache(cacheKey, user, 60);
 
     res.json({ user });
   } catch (error) {
@@ -106,12 +106,7 @@ router.get("/partner", async (req: Request, res: Response) => {
       return;
     }
 
-    const user = await User.findById(req.userId);
-
-    if (!user) {
-      res.status(404).json({ error: "User not found" });
-      return;
-    }
+    const user = accountOf(req);
 
     if (!user.partnerId) {
       res.status(404).json({ error: "No partner linked yet" });
@@ -127,7 +122,7 @@ router.get("/partner", async (req: Request, res: Response) => {
       return;
     }
 
-    await setCache(cacheKey, partner, 60);
+    void setCache(cacheKey, partner, 60);
 
     res.json({ partner });
   } catch (error) {
@@ -149,8 +144,8 @@ router.put("/relationship", async (req: Request, res: Response) => {
       return;
     }
 
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -174,8 +169,8 @@ router.put("/relationship", async (req: Request, res: Response) => {
 // ── GET /hugs ──────────────────────────────────────────────────
 router.get("/hugs", async (req: Request, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.json({
         success: true,
         myHugs: 0,
@@ -213,7 +208,7 @@ router.get("/hugs", async (req: Request, res: Response) => {
     const partnerHugs = partnerId ? (hugsMap.get(partnerId) || 0) : 0;
 
     const responseData = { myHugs, partnerHugs };
-    await setCache(cacheKey, responseData, 30);
+    void setCache(cacheKey, responseData, 30);
 
     res.json({
       success: true,
@@ -240,8 +235,8 @@ router.post("/hugs", async (req: Request, res: Response) => {
       return;
     }
 
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.json({
         success: true,
         myHugs: 0,

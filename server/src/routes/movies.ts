@@ -1,11 +1,10 @@
 import { Router, Response } from "express";
-import { authMiddleware } from "../middleware/auth";
+import { accountOf, authMiddleware } from "../middleware/auth";
 import { Movie } from "../models/Movie";
-import { User } from "../models/User";
 import { z } from "zod";
 import { fetchWatchLink } from "../services/movieBot";
 import { createNotification } from "../services/notify";
-import { buildCacheKey, getCache, setCache, invalidateCachePattern, invalidateCacheKeys } from "../config/cache";
+import { buildCacheKey, getCache, setCache, invalidateCachePattern } from "../config/cache";
 
 const router = Router();
 router.use(authMiddleware);
@@ -22,22 +21,18 @@ const movieSchema = z.object({
 
 async function invalidateMoviesCache(relId: string, movieId?: string) {
   await Promise.all([
-    invalidateCachePattern(`home:movies:${relId}*`),
-    movieId ? invalidateCacheKeys(buildCacheKey("movie", relId, movieId)) : Promise.resolve(),
+    invalidateCachePattern(`home:movies:${relId}:*`),
+    movieId ? invalidateCachePattern(`home:movie:${relId}:${movieId}:*`) : Promise.resolve(),
   ]);
 }
 
 // GET /api/movies
 router.get("/", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user) {
-      res.status(404).json({ error: "User not found" });
-      return;
-    }
+    const user = accountOf(req);
 
     const relId = (user.relationshipId || user._id).toString();
-    const cacheKey = buildCacheKey("movies", relId);
+    const cacheKey = buildCacheKey("movies", relId, String(user._id));
     const cachedData = await getCache<any>(cacheKey);
 
     if (cachedData) {
@@ -51,7 +46,7 @@ router.get("/", async (req: any, res: Response) => {
       .populate("userId", "name avatar")
       .sort({ createdAt: -1 });
 
-    await setCache(cacheKey, movies, 120);
+    void setCache(cacheKey, movies, 120);
 
     res.json({ success: true, data: movies });
   } catch (error: any) {
@@ -62,14 +57,10 @@ router.get("/", async (req: any, res: Response) => {
 // GET /api/movies/:id
 router.get("/:id", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user) {
-      res.status(404).json({ error: "User not found" });
-      return;
-    }
+    const user = accountOf(req);
 
     const relId = (user.relationshipId || user._id).toString();
-    const cacheKey = buildCacheKey("movie", relId, req.params.id);
+    const cacheKey = buildCacheKey("movie", relId, `${req.params.id}:${user._id}`);
     const cachedData = await getCache<any>(cacheKey);
 
     if (cachedData) {
@@ -87,7 +78,7 @@ router.get("/:id", async (req: any, res: Response) => {
       return;
     }
 
-    await setCache(cacheKey, movie, 120);
+    void setCache(cacheKey, movie, 120);
 
     res.json({ success: true, data: movie });
   } catch (error: any) {
@@ -104,11 +95,7 @@ router.post("/", async (req: any, res: Response) => {
       return;
     }
 
-    const user = await User.findById(req.userId);
-    if (!user) {
-      res.status(404).json({ error: "User not found" });
-      return;
-    }
+    const user = accountOf(req);
 
     const relId = (user.relationshipId || user._id).toString();
 
@@ -154,11 +141,7 @@ router.put("/:id", async (req: any, res: Response) => {
       return;
     }
 
-    const user = await User.findById(req.userId);
-    if (!user) {
-      res.status(404).json({ error: "User not found" });
-      return;
-    }
+    const user = accountOf(req);
 
     const relId = (user.relationshipId || user._id).toString();
     const movie = await Movie.findOneAndUpdate(
@@ -194,11 +177,7 @@ router.put("/:id", async (req: any, res: Response) => {
 // DELETE /api/movies/:id
 router.delete("/:id", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user) {
-      res.status(404).json({ error: "User not found" });
-      return;
-    }
+    const user = accountOf(req);
 
     const relId = (user.relationshipId || user._id).toString();
     const movie = await Movie.findOneAndDelete({

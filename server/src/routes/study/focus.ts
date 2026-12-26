@@ -23,7 +23,7 @@ router.post(
   handle(async (req, res) => {
     const input = parse(newFocus, req.body);
     if (input.date > studyToday()) throw new Refusal(400, "Focus can't be added to a later day");
-    const { me, partner } = await people(req.userId!);
+    const { me, partner } = await people(req);
     // Saving once per request id relies on the unique index being in place.
     await StudyFocus.init();
     const mine = { userId: me._id, requestId: input.requestId };
@@ -68,7 +68,7 @@ router.delete(
   "/focus/:id",
   handle(async (req, res) => {
     const _id = recordId(req.params.id);
-    const { me, partner } = await people(req.userId!);
+    const { me, partner } = await people(req);
     if (!(await StudyFocus.findOneAndDelete({ _id, userId: me._id }))) throw notFound();
     announce(me, partner);
     res.json({ success: true, data: { _id } });

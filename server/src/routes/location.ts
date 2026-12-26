@@ -1,5 +1,5 @@
 import { Router, Response } from "express";
-import { authMiddleware } from "../middleware/auth";
+import { accountOf, authMiddleware } from "../middleware/auth";
 import { User } from "../models/User";
 import { z } from "zod";
 import { linkedPartner } from "../services/couple";
@@ -60,11 +60,7 @@ router.put("/", async (req: any, res: Response) => {
 // GET /api/location/partner
 router.get("/partner", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user) {
-      res.status(404).json({ error: "User not found" });
-      return;
-    }
+    const user = accountOf(req);
 
     const partner = await linkedPartner(user);
     const partnerSharing = partner?.locationSharing === true;

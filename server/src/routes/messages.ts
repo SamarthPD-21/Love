@@ -1,10 +1,9 @@
 import { Router, Request, Response, NextFunction } from "express";
 import { Types } from "mongoose";
 import { z } from "zod";
-import { authMiddleware } from "../middleware/auth";
+import { accountOf, authMiddleware } from "../middleware/auth";
 import { IMessage, Message, MAX_MESSAGE } from "../models/Message";
 import { Notification } from "../models/Notification";
-import { User } from "../models/User";
 import { buildCacheKey, invalidateCacheKeys } from "../config/cache";
 import { linkedPartner } from "../services/couple";
 import { createNotification } from "../services/notify";
@@ -26,9 +25,9 @@ const cursor = z.string().regex(/^\d{1,15}_[a-f0-9]{24}$/i).optional();
 type Couple = { me: string; partner: string; relationshipId: Types.ObjectId };
 
 async function coupleOf(req: Request): Promise<Couple | null> {
-  const me = await User.findById(req.userId);
-  const partner = me && (await linkedPartner(me));
-  return me && partner ? { me: String(me._id), partner: String(partner._id), relationshipId: me.relationshipId! } : null;
+  const me = accountOf(req);
+  const partner = await linkedPartner(me);
+  return partner ? { me: String(me._id), partner: String(partner._id), relationshipId: me.relationshipId! } : null;
 }
 
 /** Runs a handler for a linked couple; anyone else is told why not. */
@@ -44,7 +43,7 @@ const linked =
     }
   };
 
-const view = (m: IMessage) => ({
+const view = (m: Pick<IMessage, "_id" | "senderId" | "text" | "createdAt" | "seenAt" | "clientId">) => ({
   _id: String(m._id),
   senderId: String(m.senderId),
   text: m.text,
@@ -74,15 +73,19 @@ router.get("/", async (req: Request, res: Response, next: NextFunction) => {
   try {
     const from = cursor.safeParse(req.query.before);
     if (!from.success) return void res.status(400).json({ error: "Invalid cursor" });
-    const couple = await coupleOf(req);
-    if (!couple) return void res.json({ success: true, linked: false, data: [], next: null });
+    const { relationshipId } = accountOf(req);
     const [at, id] = from.data?.split("_") ?? [];
-    const found = await Message.find({
-      relationshipId: couple.relationshipId,
-      ...(id ? { $or: before(new Date(Number(at)), id) } : {}),
-    })
-      .sort({ createdAt: -1, _id: -1 })
-      .limit(PAGE + 1);
+    // Read while the link is checked, and dropped unless it holds.
+    const [couple, found] = await Promise.all([
+      coupleOf(req),
+      relationshipId
+        ? Message.find({ relationshipId, ...(id ? { $or: before(new Date(Number(at)), id) } : {}) })
+            .sort({ createdAt: -1, _id: -1 })
+            .limit(PAGE + 1)
+            .lean()
+        : [],
+    ]);
+    if (!couple) return void res.json({ success: true, linked: false, data: [], next: null });
     const page = found.slice(0, PAGE);
     const last = page[page.length - 1];
     res.json({
@@ -98,8 +101,15 @@ router.get("/", async (req: Request, res: Response, next: NextFunction) => {
 
 router.get("/unread", async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const couple = await coupleOf(req);
-    res.json({ success: true, count: couple ? await Message.countDocuments(unreadFilter(couple)) : 0 });
+    const { _id, partnerId, relationshipId } = accountOf(req);
+    // Counted while the link is checked, and dropped unless it holds.
+    const [couple, count] = await Promise.all([
+      coupleOf(req),
+      partnerId && relationshipId
+        ? Message.countDocuments(unreadFilter({ me: String(_id), partner: String(partnerId), relationshipId }))
+        : 0,
+    ]);
+    res.json({ success: true, count: couple ? count : 0 });
   } catch (error) {
     next(error);
   }

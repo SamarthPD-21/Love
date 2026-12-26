@@ -1,11 +1,11 @@
-import { Router } from "express";
+import { Router, type Request } from "express";
+import type { Account } from "../../middleware/auth";
 import { MAX_MILESTONES, goalFields, stepTitle, deadlineFields } from "../../services/studyFields";
 import { Types } from "mongoose";
 import { z } from "zod";
 import { buildCacheKey, invalidateCacheKeys, invalidateCachePattern } from "../../config/cache";
 import { Countdown, ICountdown } from "../../models/Countdown";
 import { Dream, IDream } from "../../models/Dream";
-import { IUser } from "../../models/User";
 import { isMember } from "../../services/couple";
 import { dayEnd, studyToday } from "../../services/studyDay";
 import {
@@ -34,14 +34,17 @@ const stepOrder = z.object({ ids: z.array(objectId).max(MAX_MILESTONES) });
 const newDeadline = deadlineFields.partial().required({ title: true, day: true });
 const deadlineChange = deadlineFields.partial();
 
+/** A linked partner has already proved membership; only someone without one is looked up. */
+export const joinedHome = async (me: Account, partner: Account | null) => !!partner || isMember(me);
+
 /** The signed-in person, who must belong to a home to keep goals or deadlines. */
-export async function home(userId: string) {
-  const found = await people(userId);
-  if (!(await isMember(found.me))) throw new Refusal(409, "Join your home first");
+export async function home(req: Request) {
+  const found = await people(req);
+  if (!(await joinedHome(found.me, found.partner))) throw new Refusal(409, "Join your home first");
   return found;
 }
 
-async function changed(me: IUser, partner: IUser | null): Promise<void> {
+async function changed(me: Account, partner: Account | null): Promise<void> {
   const rel = String(me.relationshipId);
   await Promise.all([
     invalidateCachePattern(`home:dreams:${rel}*`),
@@ -64,9 +67,9 @@ export const goalView = (goal: IDream) => ({
     .map(({ _id, title, done, sort }) => ({ _id, title, done, sort })),
 });
 
-const mayChange = (deadline: ICountdown, me: IUser) => !deadline.who || String(deadline.who) === String(me._id);
+const mayChange = (deadline: ICountdown, me: Account) => !deadline.who || String(deadline.who) === String(me._id);
 
-export const deadlineView = (deadline: ICountdown, me: IUser) => ({
+export const deadlineView = (deadline: ICountdown, me: Account) => ({
   _id: deadline._id,
   title: deadline.title,
   day: deadline.day!,
@@ -79,8 +82,8 @@ export const deadlineView = (deadline: ICountdown, me: IUser) => ({
 router.get(
   "/goals",
   handle(async (req, res) => {
-    const { me, partner } = await people(req.userId!);
-    const joined = await isMember(me);
+    const { me, partner } = await people(req);
+    const joined = await joinedHome(me, partner);
     const scope = { relationshipId: me.relationshipId, study: true };
     const [goals, deadlines, tracks, theirs] = await Promise.all([
       joined ? Dream.find(scope).sort({ createdAt: 1, _id: 1 }) : [],
@@ -107,7 +110,7 @@ router.post(
   "/goals",
   handle(async (req, res) => {
     const { targetDay, ...input } = parse(newGoal, req.body);
-    const { me, partner } = await home(req.userId!);
+    const { me, partner } = await home(req);
     await requireTrack(me._id, input.trackId);
     const goal = await Dream.create({
       ...input,
@@ -124,7 +127,7 @@ router.post(
 );
 
 /** Only the owner's own study goal. */
-const mine = (me: IUser, id: string) => ({
+const mine = (me: Account, id: string) => ({
   _id: id,
   relationshipId: me.relationshipId,
   userId: me._id,
@@ -136,7 +139,7 @@ router.patch(
   handle(async (req, res) => {
     const id = recordId(req.params.id);
     const { targetDay, done, ...fields } = parseChange(goalChange, req.body);
-    const { me, partner } = await home(req.userId!);
+    const { me, partner } = await home(req);
     const before = await Dream.findOne(mine(me, id));
     if (!before) throw notFound();
     await requireTrack(me._id, fields.trackId);
@@ -162,7 +165,7 @@ router.delete(
   "/goals/:id",
   handle(async (req, res) => {
     const id = recordId(req.params.id);
-    const { me, partner } = await home(req.userId!);
+    const { me, partner } = await home(req);
     if (!(await Dream.findOneAndDelete(mine(me, id)))) throw notFound();
     await changed(me, partner);
     res.json({ success: true, data: { _id: id } });
@@ -176,7 +179,7 @@ router.post(
   handle(async (req, res) => {
     const id = recordId(req.params.id);
     const title = parse(z.object({ title: stepTitle }), req.body).title;
-    const { me, partner } = await home(req.userId!);
+    const { me, partner } = await home(req);
     if (!(await Dream.exists(mine(me, id)))) throw notFound();
     // The place is worked out inside the update, so two steps added together cannot share it.
     const step = {
@@ -201,7 +204,7 @@ router.put(
   handle(async (req, res) => {
     const id = recordId(req.params.id);
     const { ids } = parse(stepOrder, req.body);
-    const { me, partner } = await home(req.userId!);
+    const { me, partner } = await home(req);
     if (new Set(ids).size !== ids.length) throw new Refusal(400, "Each step can be listed only once");
     const set: Record<string, number> = {};
     ids.forEach((_, i) => void (set[`milestones.$[s${i}].sort`] = i));
@@ -229,7 +232,7 @@ router.patch(
     const id = recordId(req.params.id);
     const step = recordId(req.params.step);
     const change = parseChange(stepChange, req.body);
-    const { me, partner } = await home(req.userId!);
+    const { me, partner } = await home(req);
     const set = Object.fromEntries(Object.entries(change).map(([key, value]) => [`milestones.$.${key}`, value]));
     const goal = await Dream.findOneAndUpdate(
       { ...mine(me, id), "milestones._id": step },
@@ -247,7 +250,7 @@ router.delete(
   handle(async (req, res) => {
     const id = recordId(req.params.id);
     const step = recordId(req.params.step);
-    const { me, partner } = await home(req.userId!);
+    const { me, partner } = await home(req);
     const goal = await Dream.findOneAndUpdate(
       { ...mine(me, id), "milestones._id": step },
       { $pull: { milestones: { _id: step } } },
@@ -260,7 +263,7 @@ router.delete(
 );
 
 /** A deadline is for both people, or set by a person for themselves. */
-function requireOwnOrBoth(me: IUser, who: string | null | undefined): void {
+function requireOwnOrBoth(me: Account, who: string | null | undefined): void {
   if (who && who !== String(me._id)) throw new Refusal(403, "A deadline can be for you or for both of you");
 }
 
@@ -268,7 +271,7 @@ router.post(
   "/deadlines",
   handle(async (req, res) => {
     const { note, ...input } = parse(newDeadline, req.body);
-    const { me, partner } = await home(req.userId!);
+    const { me, partner } = await home(req);
     requireOwnOrBoth(me, input.who);
     const deadline = await Countdown.create({
       ...input,
@@ -286,7 +289,7 @@ router.post(
 );
 
 /** A study deadline this person may change: theirs, or one for both. */
-const changeable = (me: IUser, id: string) => ({
+const changeable = (me: Account, id: string) => ({
   _id: id,
   relationshipId: me.relationshipId,
   study: true,
@@ -298,7 +301,7 @@ router.patch(
   handle(async (req, res) => {
     const id = recordId(req.params.id);
     const { note, ...fields } = parseChange(deadlineChange, req.body);
-    const { me, partner } = await home(req.userId!);
+    const { me, partner } = await home(req);
     requireOwnOrBoth(me, fields.who);
     const deadline = await Countdown.findOneAndUpdate(
       changeable(me, id),
@@ -321,7 +324,7 @@ router.delete(
   "/deadlines/:id",
   handle(async (req, res) => {
     const id = recordId(req.params.id);
-    const { me, partner } = await home(req.userId!);
+    const { me, partner } = await home(req);
     if (!(await Countdown.findOneAndDelete(changeable(me, id)))) throw notFound();
     await changed(me, partner);
     res.json({ success: true, data: { _id: id } });

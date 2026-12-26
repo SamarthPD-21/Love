@@ -1,7 +1,6 @@
 import { Router, Response } from "express";
-import { authMiddleware } from "../middleware/auth";
+import { accountOf, authMiddleware } from "../middleware/auth";
 import { Gratitude } from "../models/Gratitude";
-import { User } from "../models/User";
 import { createNotification } from "../services/notify";
 import { z } from "zod";
 import { buildCacheKey, getCache, setCache, invalidateCachePattern, invalidateCacheKeys } from "../config/cache";
@@ -23,8 +22,8 @@ async function invalidateGratitudeCache(relId: string) {
 // GET /api/gratitude
 router.get("/", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -40,9 +39,10 @@ router.get("/", async (req: any, res: Response) => {
 
     const logs = await Gratitude.find({ relationshipId: user.relationshipId })
       .populate("userId", "name avatar")
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
 
-    await setCache(cacheKey, logs, 120);
+    void setCache(cacheKey, logs, 120);
 
     res.json({ success: true, data: logs });
   } catch (error: any) {
@@ -59,8 +59,8 @@ router.post("/", async (req: any, res: Response) => {
       return;
     }
 
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -94,8 +94,8 @@ router.post("/", async (req: any, res: Response) => {
 // POST /api/gratitude/:id/like
 router.post("/:id/like", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -130,8 +130,8 @@ router.post("/:id/like", async (req: any, res: Response) => {
 // DELETE /api/gratitude/:id
 router.delete("/:id", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }

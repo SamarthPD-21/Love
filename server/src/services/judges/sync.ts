@@ -75,11 +75,11 @@ function needsRefresh(item: IPracticeHandle, now: number, force: boolean): boole
 }
 
 async function isStale(members: Members, now: number): Promise<boolean> {
-  const handles = await handlesOf(members);
+  const [handles, recent] = await Promise.all([
+    handlesOf(members),
+    PracticeFeed.countDocuments({ attemptedAt: { $gt: new Date(now - CONTESTS_REFRESH_AFTER_MS) } }),
+  ]);
   if (handles.some((item) => needsRefresh(item, now, false))) return true;
-  const recent = await PracticeFeed.countDocuments({
-    attemptedAt: { $gt: new Date(now - CONTESTS_REFRESH_AFTER_MS) },
-  });
   return recent < Object.keys(contestLoaders).length;
 }
 
@@ -199,14 +199,20 @@ async function startSync(members: Members, force: boolean): Promise<boolean> {
   return true;
 }
 
-/** Starts a sync if anything is out of date. Returns whether one is running. */
-export async function syncIfStale(members: Members): Promise<boolean> {
+/**
+ * Starts a sync if anything is out of date. Returns whether one is running. The check runs
+ * alongside `reading`, but a sync starts only after it, so those reads see nothing half written.
+ */
+export async function syncIfStale(members: Members, reading?: Promise<unknown>): Promise<boolean> {
   const now = syncDeps.now();
-  if (await isStale(members, now)) {
-    await startSync(members, false);
-    return true;
-  }
-  return !!(await PracticeSync.exists({ _id: leaseKey(members), runningUntil: { $gt: new Date(now) } }));
+  const [stale, running] = await Promise.all([
+    isStale(members, now),
+    PracticeSync.exists({ _id: leaseKey(members), runningUntil: { $gt: new Date(now) } }),
+  ]);
+  await reading;
+  if (!stale) return !!running;
+  await startSync(members, false);
+  return true;
 }
 
 /**

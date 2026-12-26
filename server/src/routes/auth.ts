@@ -7,7 +7,7 @@ import { Types } from "mongoose";
 import { v4 as uuidv4 } from "uuid";
 import { User, IUser } from "../models/User";
 import { Relationship } from "../models/Relationship";
-import { authMiddleware } from "../middleware/auth";
+import { accountOf, authMiddleware } from "../middleware/auth";
 import { isMailConfigured, sendMail } from "../services/mailer";
 import { linkedPartner } from "../services/couple";
 import { disconnectUser } from "../sockets";
@@ -348,8 +348,7 @@ router.put("/password", authMiddleware, async (req: Request, res: Response) => {
 // reset a forgotten password without email.
 router.post("/partner-reset-code", authMiddleware, async (req: Request, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    const partner = user && (await linkedPartner(user));
+    const partner = await linkedPartner(accountOf(req));
     if (!partner) {
       res.status(400).json({ error: "You need a linked partner to do this" });
       return;

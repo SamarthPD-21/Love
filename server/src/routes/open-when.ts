@@ -1,8 +1,7 @@
 import { Router, Response } from "express";
-import { authMiddleware } from "../middleware/auth";
+import { accountOf, authMiddleware } from "../middleware/auth";
 import { OpenWhenLetter } from "../models/OpenWhenLetter";
 import { attachRecording, keepRecording } from "../services/letters";
-import { User } from "../models/User";
 import { z } from "zod";
 import { buildCacheKey, getCache, setCache, invalidateCachePattern, invalidateCacheKeys } from "../config/cache";
 
@@ -38,8 +37,8 @@ async function invalidateOpenWhenCache(relId: string, id?: string) {
  */
 router.get("/", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -57,7 +56,7 @@ router.get("/", async (req: any, res: Response) => {
       .populate("userId", "name avatar")
       .sort({ createdAt: -1 });
 
-    await setCache(cacheKey, letters, 120);
+    void setCache(cacheKey, letters, 120);
 
     res.json({ success: true, data: letters });
   } catch (error: any) {
@@ -71,8 +70,8 @@ router.get("/", async (req: any, res: Response) => {
  */
 router.get("/category/:category", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -93,7 +92,7 @@ router.get("/category/:category", async (req: any, res: Response) => {
       .populate("userId", "name avatar")
       .sort({ createdAt: -1 });
 
-    await setCache(cacheKey, letters, 120);
+    void setCache(cacheKey, letters, 120);
 
     res.json({ success: true, data: letters });
   } catch (error: any) {
@@ -107,8 +106,8 @@ router.get("/category/:category", async (req: any, res: Response) => {
  */
 router.get("/:id", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -132,7 +131,7 @@ router.get("/:id", async (req: any, res: Response) => {
       return;
     }
 
-    await setCache(cacheKey, letter, 120);
+    void setCache(cacheKey, letter, 120);
 
     res.json({ success: true, data: letter });
   } catch (error: any) {
@@ -152,8 +151,8 @@ router.post("/", async (req: any, res: Response) => {
       return;
     }
 
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -191,8 +190,8 @@ router.put("/:id", async (req: any, res: Response) => {
       return;
     }
 
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -231,8 +230,8 @@ router.put("/:id", async (req: any, res: Response) => {
  */
 router.delete("/:id", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }

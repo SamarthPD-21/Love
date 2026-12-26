@@ -1,7 +1,6 @@
 import { Router, Response } from "express";
-import { authMiddleware } from "../middleware/auth";
+import { accountOf, authMiddleware } from "../middleware/auth";
 import { Countdown } from "../models/Countdown";
-import { User } from "../models/User";
 import { createNotification } from "../services/notify";
 import { z } from "zod";
 import { buildCacheKey, getCache, setCache, invalidateCachePattern } from "../config/cache";
@@ -24,8 +23,8 @@ const countdownSchema = z.object({
  */
 router.get("/", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -41,9 +40,10 @@ router.get("/", async (req: any, res: Response) => {
 
     const countdowns = await Countdown.find({ relationshipId: user.relationshipId })
       .populate("userId", "name avatar")
-      .sort({ targetDate: 1 });
+      .sort({ targetDate: 1 })
+      .lean();
 
-    await setCache(cacheKey, countdowns, 120);
+    void setCache(cacheKey, countdowns, 120);
 
     res.json({ success: true, data: countdowns });
   } catch (error: any) {
@@ -63,8 +63,8 @@ router.post("/", async (req: any, res: Response) => {
       return;
     }
 
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -105,8 +105,8 @@ router.put("/:id", async (req: any, res: Response) => {
       return;
     }
 
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -140,8 +140,8 @@ router.put("/:id", async (req: any, res: Response) => {
  */
 router.delete("/:id", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
