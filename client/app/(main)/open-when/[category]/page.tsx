@@ -12,7 +12,7 @@ import { BusySpinner, LoadError, Loading, StaleNote } from "@/components/ui/Stat
 import api from "@/lib/api";
 import { useToastStore } from "@/stores/useToastStore";
 import { AudioPlayer } from "@/components/voice/AudioPlayer";
-import { cn } from "@/lib/utils";
+import { cn, sized } from "@/lib/utils";
 import type { OpenWhenLetter } from "@/types";
 
 // Re-map categories to get their emoji/details
@@ -222,7 +222,7 @@ export default function CategoryCabinetPage() {
                       <div className="w-6 h-6 rounded-full overflow-hidden bg-primary/10 border border-border">
                         {selectedLetter.userId?.avatar ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={selectedLetter.userId.avatar} alt={selectedLetter.userId.name} className="w-full h-full object-cover" />
+                          <img decoding="async" src={sized(selectedLetter.userId.avatar, 128)} alt={selectedLetter.userId.name} className="w-full h-full object-cover" />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center font-bold text-xs bg-primary/5">
                             {selectedLetter.userId?.name?.slice(0,1).toUpperCase()}

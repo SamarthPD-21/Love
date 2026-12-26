@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { Plus, Trash2, Calendar, Clock, Loader2 } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { Fields } from "@/components/ui/Fields";
-import { AsyncButton, LoadError, Loading, StaleNote, useLoadStatus } from "@/components/ui/States";
+import { AsyncButton, LoadError, Loading, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
+import { useList } from "@/lib/rooms";
 import { StudyLink } from "@/components/study/StudyLink";
 import { formatDay } from "@/components/study/styles";
 import { useCountdown } from "@/hooks/useCountdown";
@@ -25,8 +26,6 @@ interface Countdown {
 }
 
 export default function CountdownsPage() {
-  const [countdowns, setCountdowns] = useState<Countdown[]>([]);
-  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [error, setError] = useState("");
 
@@ -37,26 +36,7 @@ export default function CountdownsPage() {
   const [coverImage, setCoverImage] = useState("");
   const [creating, setCreating] = useState(false);
 
-  const load = useLoadStatus();
-
-  const fetchCountdowns = async () => {
-    try {
-      const response = await api.get("/countdowns");
-      load.ok();
-      if (response.data.success) {
-        setCountdowns(response.data.data);
-      }
-    } catch (err: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
-      load.fail();
-      console.error("Failed to fetch countdowns:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    Promise.resolve().then(() => fetchCountdowns());
-  }, []);
+  const { items: countdowns, setItems: setCountdowns, isPending: loading, isLoadingError, isRefetchError, refetch } = useList<Countdown>("countdowns");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -110,11 +90,11 @@ export default function CountdownsPage() {
       </div>
 
       {/* Content Grid */}
-      {load.isRefetchError && <div className="mb-4"><StaleNote onRetry={() => fetchCountdowns()} /></div>}
+      {isRefetchError && <div className="mb-4"><StaleNote onRetry={() => void refetch()} /></div>}
       {loading ? (
         <Loading label="Loading countdowns" shape="card" count={3} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" itemClassName="h-56" />
-      ) : load.isLoadingError ? (
-        <LoadError message="Couldn't load your countdowns." onRetry={() => { setLoading(true); fetchCountdowns(); }} />
+      ) : isLoadingError ? (
+        <LoadError message="Couldn't load your countdowns." onRetry={() => void refetch()} />
       ) : countdowns.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center p-8 bg-card border border-border rounded-2xl text-center">
           <Clock className="w-12 h-12 text-muted-foreground/30 mb-3" />

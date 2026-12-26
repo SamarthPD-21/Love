@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { bottomNavItems, isActivePath } from "@/lib/navigation";
 import { useUnreadMessages } from "@/lib/chat";
+import { warmOn } from "@/lib/rooms";
 
 interface BottomNavProps {
   onMenuOpen: () => void;
@@ -55,6 +56,7 @@ export function BottomNav({ onMenuOpen, menuOpen }: BottomNavProps) {
             <Link
               key={item.href}
               href={item.href}
+              {...warmOn(item.href)}
               aria-current={isActive ? "page" : undefined}
               onClick={() => {
                 playSound("tap");

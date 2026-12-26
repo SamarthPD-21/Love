@@ -1,6 +1,6 @@
 import axios, { type InternalAxiosRequestConfig } from "axios";
 import { apiUrl, findServer } from "@/lib/backend";
-import { endSession } from "@/lib/session";
+import { accountOf, endSession } from "@/lib/session";
 
 const api = axios.create({
   headers: {
@@ -35,7 +35,15 @@ api.interceptors.response.use(undefined, async (error) => {
 
 // Handle 401 responses (expired/invalid token)
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    // An answer that arrives after someone else signed in here belongs to nobody, and is not kept.
+    const sent = response.config.headers?.Authorization;
+    if (sent && !response.config.url?.includes("/auth/") && typeof window !== "undefined"
+      && accountOf(String(sent).slice(7)) !== accountOf(localStorage.getItem("home-token"))) {
+      return Promise.reject(new axios.CanceledError());
+    }
+    return response;
+  },
   (error) => {
     const isAuthRoute = error.config?.url?.includes("/auth/");
     if (error.response?.status === 401 && !isAuthRoute && typeof window !== "undefined") {

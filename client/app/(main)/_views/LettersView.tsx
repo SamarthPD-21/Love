@@ -7,7 +7,7 @@ import { Plus } from "lucide-react";
 import { Envelope } from "@/components/letters/Envelope";
 import { format } from "date-fns";
 import { LoadError, Loading, StaleNote } from "@/components/ui/States";
-import api from "@/lib/api";
+import { lettersQuery } from "@/lib/rooms";
 import type { Letter } from "@/types";
 
 interface PopulatedLetter extends Omit<Letter, "userId"> {
@@ -21,15 +21,9 @@ interface PopulatedLetter extends Omit<Letter, "userId"> {
 export default function LettersPage() {
   const [filter, setFilter] = useState<"all" | "unlocked" | "locked">("all");
 
-  const { data, isLoading, isLoadingError, isRefetchError, refetch } = useQuery<PopulatedLetter[]>({
-    queryKey: ["letters"],
-    queryFn: async () => {
-      const res = await api.get("/letters");
-      return res.data.data;
-    },
-  });
+  const { data, isLoading, isLoadingError, isRefetchError, refetch } = useQuery(lettersQuery);
 
-  const letters = data ?? [];
+  const letters: PopulatedLetter[] = data ?? [];
 
   const getUnlockInfo = (letter: PopulatedLetter) => {
     if (letter.unlockType === "date" && letter.unlockDate) {

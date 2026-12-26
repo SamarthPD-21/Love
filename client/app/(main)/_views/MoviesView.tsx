@@ -6,9 +6,10 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Film, Plus, Trash2, CheckCircle2, Star, Loader2, AlertCircle, Play, Users, Link as LinkIcon, Tv, Settings, ChevronDown, Check, Image as ImageIcon } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { Fields } from "@/components/ui/Fields";
-import { AsyncButton, BusySpinner, LoadError, Loading, StaleNote, useLoadStatus } from "@/components/ui/States";
+import { AsyncButton, BusySpinner, LoadError, Loading, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
-import { cn, getRelationshipId } from "@/lib/utils";
+import { useList } from "@/lib/rooms";
+import { cn, getRelationshipId, sized } from "@/lib/utils";
 import { format } from "date-fns";
 import { getSocket } from "@/lib/socket";
 import { useAuthStore } from "@/stores/useAuthStore";
@@ -107,8 +108,7 @@ interface Movie {
 export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => void }) {
   const router = useRouter();
   const { user } = useAuthStore();
-  const [movies, setMovies] = useState<Movie[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { items: movies, setItems: setMovies, isPending: loading, isLoadingError, isRefetchError, refetch } = useList<Movie>("movies");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [error, setError] = useState("");
 
@@ -154,27 +154,6 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
   const [sourceDropdownOpen, setSourceDropdownOpen] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const load = useLoadStatus();
-
-  const fetchMovies = async () => {
-    try {
-      const response = await api.get("/movies");
-      load.ok();
-      if (response.data.success) {
-        setMovies(response.data.data);
-      }
-    } catch (err) {
-      load.fail();
-      console.error("Failed to load movies:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchMovies();
-  }, []);
-
   useEffect(() => {
     if (!movies.length) return;
     movies.forEach(async (movie) => {
@@ -189,22 +168,6 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
       }
     });
   }, [movies.length]);
-
-  useEffect(() => {
-    const socket = getSocket();
-    if (!socket) return;
-
-    const handleMovieUpdated = (updatedMovie: Movie) => {
-      setMovies((prev) =>
-        prev.map((m) => (m._id === updatedMovie._id ? updatedMovie : m))
-      );
-    };
-
-    socket.on("movie_updated", handleMovieUpdated);
-    return () => {
-      socket.off("movie_updated", handleMovieUpdated);
-    };
-  }, []);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -382,7 +345,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
               : "border-transparent text-muted-foreground hover:text-foreground"
           )}
         >
-          Watch Queue {!loading && !load.isLoadingError && `(${movies.filter((m) => m.status === "watchlist").length})`}
+          Watch Queue {!loading && !isLoadingError && `(${movies.filter((m) => m.status === "watchlist").length})`}
         </button>
         <button
           onClick={() => setActiveTab("watched")}
@@ -393,20 +356,20 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
               : "border-transparent text-muted-foreground hover:text-foreground"
           )}
         >
-          Already Watched {!loading && !load.isLoadingError && `(${movies.filter((m) => m.status === "watched").length})`}
+          Already Watched {!loading && !isLoadingError && `(${movies.filter((m) => m.status === "watched").length})`}
         </button>
       </div>
 
       {/* Grid List */}
-      {load.isRefetchError && <div className="mb-4"><StaleNote onRetry={() => fetchMovies()} /></div>}
+      {isRefetchError && <div className="mb-4"><StaleNote onRetry={() => void refetch()} /></div>}
       {loading ? (
         activeTab === "watchlist" ? (
           <Loading label="Loading watchlist" shape="movie" count={2} className="grid grid-cols-1 lg:grid-cols-2 gap-6" />
         ) : (
           <Loading label="Loading watched movies" shape="block" count={4} className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 lg:gap-8" itemClassName="aspect-[2/3] rounded-2xl" />
         )
-      ) : load.isLoadingError ? (
-        <LoadError message="Couldn't load your watchlist." onRetry={() => { setLoading(true); fetchMovies(); }} />
+      ) : isLoadingError ? (
+        <LoadError message="Couldn't load your watchlist." onRetry={() => void refetch()} />
       ) : filteredMovies.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center p-8 bg-card border border-border rounded-2xl text-center">
           <Film className="w-12 h-12 text-muted-foreground/30 mb-3" />
@@ -442,7 +405,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                     <div className="relative w-full sm:w-40 shrink-0 aspect-[2/3] sm:aspect-auto sm:h-full bg-secondary/50 rounded-t-2xl sm:rounded-l-2xl sm:rounded-tr-none overflow-hidden">
                       {movie.posterUrl ? (
                         <img 
-                          src={movie.posterUrl} 
+                          decoding="async" loading="lazy" src={sized(movie.posterUrl, 400)} 
                           alt={movie.title}
                           className="w-full h-full object-cover"
                           onError={async (e) => {
@@ -605,7 +568,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                   >
                     {movie.posterUrl ? (
                       <img 
-                        src={movie.posterUrl} 
+                        decoding="async" loading="lazy" src={sized(movie.posterUrl, 400)} 
                         alt={movie.title}
                         className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />

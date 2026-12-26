@@ -8,20 +8,19 @@ import { AlbumTabs } from "@/components/memories/AlbumTabs";
 import { MemoryCard } from "@/components/memories/MemoryCard";
 import { LoadError, Loading, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
+import { memoriesQuery } from "@/lib/rooms";
+import { keptFilters } from "@/lib/session";
 import { saveLater, saveNow } from "@/lib/saveLater";
 import type { Memory } from "@/types";
 
-// What was filtered when a memory was opened, so coming back shows the same grid.
-let kept = { album: null as string | null, search: "", favorites: false };
-
 export default function MemoriesPage() {
   const queryClient = useQueryClient();
-  const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(kept.album);
-  const [searchQuery, setSearchQuery] = useState(kept.search);
-  const [showOnlyFavorites, setShowOnlyFavorites] = useState(kept.favorites);
+  const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(keptFilters.album);
+  const [searchQuery, setSearchQuery] = useState(keptFilters.search);
+  const [showOnlyFavorites, setShowOnlyFavorites] = useState(keptFilters.favorites);
 
   useEffect(() => {
-    kept = { album: selectedAlbumId, search: searchQuery, favorites: showOnlyFavorites };
+    Object.assign(keptFilters, { album: selectedAlbumId, search: searchQuery, favorites: showOnlyFavorites });
   }, [selectedAlbumId, searchQuery, showOnlyFavorites]);
 
   // Fetch Albums
@@ -34,18 +33,7 @@ export default function MemoriesPage() {
   });
 
   // Fetch Memories with query parameters
-  const { data: memoriesResponse, isLoading, isLoadingError, isRefetchError, refetch } = useQuery({
-    queryKey: ["memories", selectedAlbumId, searchQuery, showOnlyFavorites],
-    queryFn: async () => {
-      const params: Record<string, string> = {};
-      if (selectedAlbumId) params.albumId = selectedAlbumId;
-      if (searchQuery) params.query = searchQuery;
-      if (showOnlyFavorites) params.favorite = "true";
-
-      const res = await api.get("/memories", { params });
-      return res.data.data;
-    },
-  });
+  const { data: memoriesResponse, isLoading, isLoadingError, isRefetchError, refetch } = useQuery(memoriesQuery(selectedAlbumId, searchQuery, showOnlyFavorites));
 
   useEffect(() => saveNow, []);
 

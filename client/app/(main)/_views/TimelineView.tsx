@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { Plus, Trash2, Loader2, Heart, Plane, Gift, Star, Sparkles } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { Fields } from "@/components/ui/Fields";
-import { AsyncButton, LoadError, Loading, StaleNote, useLoadStatus } from "@/components/ui/States";
+import { AsyncButton, LoadError, Loading, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
+import { useList } from "@/lib/rooms";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 
@@ -32,8 +33,6 @@ const iconsMap: Record<string, React.ComponentType<{ className?: string }>> = {
 };
 
 export default function TimelinePage() {
-  const [milestones, setMilestones] = useState<Milestone[]>([]);
-  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [error, setError] = useState("");
 
@@ -44,26 +43,7 @@ export default function TimelinePage() {
   const [icon, setIcon] = useState("heart");
   const [creating, setCreating] = useState(false);
 
-  const load = useLoadStatus();
-
-  const fetchMilestones = async () => {
-    try {
-      const response = await api.get("/timeline");
-      load.ok();
-      if (response.data.success) {
-        setMilestones(response.data.data);
-      }
-    } catch (err) {
-      load.fail();
-      console.error("Failed to fetch milestones:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    Promise.resolve().then(() => fetchMilestones());
-  }, []);
+  const { items: milestones, setItems: setMilestones, isPending: loading, isLoadingError, isRefetchError, refetch } = useList<Milestone>("timeline");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -117,11 +97,11 @@ export default function TimelinePage() {
       </div>
 
       {/* Content */}
-      {load.isRefetchError && <div className="mb-4"><StaleNote onRetry={() => fetchMilestones()} /></div>}
+      {isRefetchError && <div className="mb-4"><StaleNote onRetry={() => void refetch()} /></div>}
       {loading ? (
         <Loading label="Loading milestones" shape="card" count={3} className="block mx-auto max-w-3xl space-y-12 pl-20 sm:px-4 sm:[&>*]:w-[45%] sm:[&>*:nth-child(even)]:ml-auto" itemClassName="h-40" />
-      ) : load.isLoadingError ? (
-        <LoadError message="Couldn't load your milestones." onRetry={() => { setLoading(true); fetchMilestones(); }} />
+      ) : isLoadingError ? (
+        <LoadError message="Couldn't load your milestones." onRetry={() => void refetch()} />
       ) : milestones.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center p-8 bg-card border border-border rounded-2xl text-center">
           <Sparkles className="w-12 h-12 text-muted-foreground/30 mb-3" />

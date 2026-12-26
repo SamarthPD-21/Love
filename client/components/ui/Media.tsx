@@ -6,6 +6,6 @@ export function Media({ url, alt, className, video = isVideoUrl(url) }: { url: s
     <video key={url} src={url} controls preload="metadata" playsInline aria-label={alt} className={className} />
   ) : (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={url} alt={alt} className={className} />
+    <img decoding="async" src={url} alt={alt} className={className} />
   );
 }

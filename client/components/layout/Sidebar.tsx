@@ -2,11 +2,12 @@
 
 import { Loading } from "@/components/ui/States";
 import Link from "next/link";
+import { warmOn } from "@/lib/rooms";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { duration, ease } from "@/lib/motion";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { cn, daysBetween } from "@/lib/utils";
+import { cn, daysBetween, sized } from "@/lib/utils";
 import api from "@/lib/api";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { useToastStore } from "@/stores/useToastStore";
@@ -102,6 +103,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           {partner ? (
             <Link
               href="/profile"
+              {...warmOn("/profile")}
               onClick={() => {
                 playSound("tap");
                 onClose();
@@ -114,7 +116,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                 {partner.avatar ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={partner.avatar}
+                    decoding="async" src={sized(partner.avatar, 128)}
                     alt={partner.name}
                     className="w-full h-full object-cover transition-transform duration-350 group-hover:scale-105"
                   />
@@ -156,6 +158,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           ) : (
             <Link
               href="/settings"
+              {...warmOn("/settings")}
               onClick={() => {
                 playSound("tap");
                 onClose();
@@ -188,6 +191,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
               <Link
                 key={item.href}
                 href={item.href}
+                {...warmOn(item.href)}
                 aria-current={isActive ? "page" : undefined}
                 onClick={() => {
                   playSound("tap");

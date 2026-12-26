@@ -17,12 +17,14 @@ interface SegmentedControlProps {
   items: SegmentItem[];
   activeId: string;
   onChange: (id: string) => void;
+  /** A tab is being reached for: a pointer is down on it, or it has focus. */
+  onIntent?: (id: string) => void;
   className?: string;
   /** No tap sound. */
   quiet?: boolean;
 }
 
-export function SegmentedControl({ items, activeId, onChange, className, quiet }: SegmentedControlProps) {
+export function SegmentedControl({ items, activeId, onChange, onIntent, className, quiet }: SegmentedControlProps) {
   const { playSound } = useSoundEffects();
 
   return (
@@ -40,6 +42,8 @@ export function SegmentedControl({ items, activeId, onChange, className, quiet }
           <button
             key={item.id}
             type="button"
+            onPointerDown={() => onIntent?.(item.id)}
+            onFocus={() => onIntent?.(item.id)}
             aria-pressed={isActive}
             onClick={() => {
               if (!isActive) {

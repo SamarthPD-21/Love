@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { warmOn } from "@/lib/rooms";
 import { cn } from "@/lib/utils";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { useSoundStore } from "@/stores/useSoundStore";
@@ -140,6 +141,7 @@ export function BottomSheet({ open, onClose }: BottomSheetProps) {
             <button
               key={item.href}
               onClick={() => handleNavigate(item.href)}
+              {...warmOn(item.href)}
               aria-current={pathname === item.href ? "page" : undefined}
               className={cn(
                 "flex flex-col items-center gap-2 py-4 rounded-2xl transition-all cursor-pointer active:scale-95",

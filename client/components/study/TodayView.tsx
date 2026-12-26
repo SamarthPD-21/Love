@@ -31,6 +31,8 @@ function NextDeadline() {
 
 export function TodayView() {
   const { data, error, isError, refetch } = useStudyToday();
+  // The deadline line is asked for along with the day, not after it.
+  useStudyGoals();
   const name = useAuthStore((s) => s.user?.name) ?? "You";
   const uid = useAuthStore((s) => s.user?._id);
 

@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { BookOpen, Plus, Trash2, Loader2 } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { Fields } from "@/components/ui/Fields";
-import { AsyncButton, LoadError, Loading, StaleNote, useLoadStatus } from "@/components/ui/States";
+import { AsyncButton, LoadError, Loading, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
+import { useList } from "@/lib/rooms";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 
@@ -32,8 +33,6 @@ const moodEmojis: Record<string, string> = {
 };
 
 export default function JournalPage() {
-  const [entries, setEntries] = useState<JournalEntry[]>([]);
-  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [error, setError] = useState("");
 
@@ -43,26 +42,7 @@ export default function JournalPage() {
   const [mood, setMood] = useState<"loved" | "cozy" | "happy" | "excited" | "thoughtful">("cozy");
   const [submitting, setSubmitting] = useState(false);
 
-  const load = useLoadStatus();
-
-  const fetchEntries = async () => {
-    try {
-      const response = await api.get("/journal");
-      load.ok();
-      if (response.data.success) {
-        setEntries(response.data.data);
-      }
-    } catch (err) {
-      load.fail();
-      console.error("Failed to load journal entries:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    Promise.resolve().then(() => fetchEntries());
-  }, []);
+  const { items: entries, setItems: setEntries, isPending: loading, isLoadingError, isRefetchError, refetch } = useList<JournalEntry>("journal");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -115,11 +95,11 @@ export default function JournalPage() {
       </div>
 
       {/* Grid of Journal logs */}
-      {load.isRefetchError && <div className="mb-4"><StaleNote onRetry={() => fetchEntries()} /></div>}
+      {isRefetchError && <div className="mb-4"><StaleNote onRetry={() => void refetch()} /></div>}
       {loading ? (
         <Loading label="Loading journal" shape="card" count={4} className="grid grid-cols-1 md:grid-cols-2 gap-6" itemClassName="h-64" />
-      ) : load.isLoadingError ? (
-        <LoadError message="Couldn't load your journal." onRetry={() => { setLoading(true); fetchEntries(); }} />
+      ) : isLoadingError ? (
+        <LoadError message="Couldn't load your journal." onRetry={() => void refetch()} />
       ) : entries.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center p-8 bg-card border border-border rounded-2xl text-center">
           <BookOpen className="w-12 h-12 text-muted-foreground/30 mb-3" />

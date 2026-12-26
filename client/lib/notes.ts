@@ -32,7 +32,6 @@ export function useNotes(q = "") {
       (await api.get<{ data: NoteList }>("/study/notes", { params: q ? { q } : undefined })).data.data,
     placeholderData: keepPreviousData,
     staleTime: 30_000,
-    refetchOnMount: "always",
     refetchOnWindowFocus: "always",
   });
 }

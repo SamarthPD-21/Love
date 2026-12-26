@@ -5,12 +5,12 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Heart, Sparkles, Smile } from "lucide-react";
 import { LoadError, Loading } from "@/components/ui/States";
-import api from "@/lib/api";
+import { hugsQuery, meQuery } from "@/lib/rooms";
 import { HugBurst } from "@/components/animations/HugBurst";
 import { cn } from "@/lib/utils";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { useAuthStore } from "@/stores/useAuthStore";
-import { addHug, onHugChange, pendingHugs, type HugTotals } from "@/lib/hugs";
+import { addHug, onHugChange, pendingHugs } from "@/lib/hugs";
 import { onNotification } from "@/lib/socket";
 import type { AppNotification } from "@/types";
 
@@ -27,66 +27,30 @@ const COMFORT_QUOTES = [
 
 export default function ComfortPage() {
   const userId = useAuthStore((s) => s.user?._id);
-  const { data: profile } = useQuery({
-    queryKey: ["user-me"],
-    queryFn: async () => (await api.get("/users/me")).data.user,
-  });
+  const { data: profile } = useQuery(meQuery);
   const partnerName: string | undefined = profile?.partnerId?.name;
-  const [sent, setSent] = useState({ myHugs: 0, partnerHugs: 0 });
+  const { data: sent, isPending: loading, isLoadingError: loadFailed, refetch } = useQuery(hugsQuery);
   const [pending, setPending] = useState(() => (userId ? pendingHugs(userId) : 0));
-  const [loading, setLoading] = useState(true);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
   const [quoteIdx, setQuoteIdx] = useState(0);
   const [beat, setBeat] = useState(0);
   const { playSound } = useSoundEffects();
-  const myHugs = sent.myHugs + pending;
-  const partnerHugs = sent.partnerHugs;
+  const myHugs = (sent?.myHugs ?? 0) + pending;
+  const partnerHugs = sent?.partnerHugs ?? 0;
 
   useEffect(() => {
     if (!userId) return;
-    let active = true;
 
-    // An answer can be older than what is on screen, and counts only go up.
-    const show = (totals: HugTotals) => {
-      setSent((prev) => ({
-        myHugs: Math.max(prev.myHugs, totals.myHugs),
-        partnerHugs: Math.max(prev.partnerHugs, totals.partnerHugs),
-      }));
-      setPending(pendingHugs(userId));
-    };
-
-    const fetchHugs = async () => {
-      try {
-        const res = await api.get("/users/hugs");
-        if (res.data.success && active) {
-          show(res.data);
-          setLoadFailed(false);
-        }
-      } catch (e) {
-        console.error("Failed to load hugs count:", e);
-        if (active) setLoadFailed(true);
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-
-    const stopHugs = onHugChange(({ totals, sentElsewhere }) => {
-      if (totals) show(totals);
-      else if (sentElsewhere) void fetchHugs();
-      else setPending(pendingHugs(userId));
-    });
+    // The new totals reach the screen a tick later, so the waiting count is read after them.
+    const stopHugs = onHugChange(() => setTimeout(() => setPending(pendingHugs(userId))));
     const stopNotifications = onNotification((payload) => {
-      if ((payload as AppNotification).type === "hug_sent") void fetchHugs();
+      if ((payload as AppNotification).type === "hug_sent") void refetch();
     });
-    void fetchHugs();
 
     return () => {
-      active = false;
       stopHugs();
       stopNotifications();
     };
-  }, [userId, attempt]);
+  }, [userId, refetch]);
 
   const handleHugClick = () => {
     playSound("heartbeat");
@@ -141,7 +105,7 @@ export default function ComfortPage() {
             {loading ? (
               <Loading label="Loading hug counts" shape="block" count={2} className="grid grid-cols-2 gap-4 pt-4" itemClassName="h-20 rounded-2xl" />
             ) : loadFailed && !myHugs && !partnerHugs ? (
-              <LoadError bare message="Couldn't load your hug counts." onRetry={() => setAttempt((n) => n + 1)} />
+              <LoadError bare message="Couldn't load your hug counts." onRetry={() => void refetch()} />
             ) : (
               <div className="grid grid-cols-2 gap-4 pt-4 border-t border-zinc-100 dark:border-zinc-800/80">
                 <div className="p-3 bg-primary/5 dark:bg-primary/10 rounded-2xl border border-primary/15">

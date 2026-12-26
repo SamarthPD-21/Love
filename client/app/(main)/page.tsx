@@ -8,7 +8,7 @@ import { Heart, Gift, Camera, CloudSun, MessageCircleHeart, Clock, Sparkles, Arr
 import { useTimeOfDay } from "@/hooks/useTimeOfDay";
 import { useCountdown } from "@/hooks/useCountdown";
 import { useAuthStore } from "@/stores/useAuthStore";
-import { cn, daysBetween, formatNumber } from "@/lib/utils";
+import { cn, daysBetween, formatNumber, sized } from "@/lib/utils";
 import api from "@/lib/api";
 import { format, formatDistanceToNow } from "date-fns";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
@@ -362,7 +362,7 @@ export default function HomePage() {
                 <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-primary bg-primary/10 shadow-md transition-transform duration-350 group-hover:scale-105">
                   {profile?.avatar ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={profile.avatar} alt={profile?.name} className="w-full h-full object-cover" />
+                    <img decoding="async" src={sized(profile.avatar, 128)} alt={profile?.name} className="w-full h-full object-cover" />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center font-black text-primary text-xs">
                       {profile?.name?.slice(0, 2).toUpperCase()}
@@ -387,7 +387,7 @@ export default function HomePage() {
                   <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-secondary bg-secondary/10 shadow-md transition-transform duration-350 group-hover:scale-105">
                     {partner.avatar ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={partner.avatar} alt={partner.name} className="w-full h-full object-cover" />
+                      <img decoding="async" src={sized(partner.avatar, 128)} alt={partner.name} className="w-full h-full object-cover" />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center font-black text-secondary-foreground text-xs">
                         {partner.name.slice(0, 2).toUpperCase()}

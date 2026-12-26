@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import { motion } from "framer-motion";
 import { Music, Plus, Trash2, Loader2, Play, Sparkles } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { Fields } from "@/components/ui/Fields";
-import { AsyncButton, LoadError, Loading, StaleNote, useLoadStatus } from "@/components/ui/States";
+import { AsyncButton, LoadError, Loading, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
+import { useList } from "@/lib/rooms";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { useToastStore } from "@/stores/useToastStore";
@@ -42,8 +43,7 @@ const YoutubeIcon = ({ className }: { className?: string }) => (
 );
 
 export default function SongsPage() {
-  const [songs, setSongs] = useState<Song[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { items: songs, setItems: setSongs, isPending: loading, isLoadingError, isRefetchError, refetch } = useList<Song>("songs");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [error, setError] = useState("");
   const showToast = useToastStore((s) => s.showToast);
@@ -106,27 +106,6 @@ export default function SongsPage() {
       if (asked === search.current) setBotSearching(false);
     }
   };
-
-  const load = useLoadStatus();
-
-  const fetchSongs = async () => {
-    try {
-      const response = await api.get("/songs");
-      load.ok();
-      if (response.data.success) {
-        setSongs(response.data.data);
-      }
-    } catch (err) {
-      load.fail();
-      console.error("Failed to load songs:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    Promise.resolve().then(() => fetchSongs());
-  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -252,11 +231,11 @@ export default function SongsPage() {
       </div>
 
       {/* Content Grid */}
-      {load.isRefetchError && <div className="mb-4"><StaleNote onRetry={() => fetchSongs()} /></div>}
+      {isRefetchError && <div className="mb-4"><StaleNote onRetry={() => void refetch()} /></div>}
       {loading ? (
         <Loading label="Loading songs" shape="card" count={4} className="grid grid-cols-1 md:grid-cols-2 gap-6" itemClassName="h-64 [&>span:last-child]:h-28 [&>span:last-child]:w-full [&>span:last-child]:rounded-xl" />
-      ) : load.isLoadingError ? (
-        <LoadError message="Couldn't load your playlist." onRetry={() => { setLoading(true); fetchSongs(); }} />
+      ) : isLoadingError ? (
+        <LoadError message="Couldn't load your playlist." onRetry={() => void refetch()} />
       ) : songs.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center p-8 bg-card border border-border rounded-2xl text-center">
           <Music className="w-12 h-12 text-muted-foreground/30 mb-3" />
