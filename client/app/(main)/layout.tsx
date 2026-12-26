@@ -22,7 +22,7 @@ export default function MainLayout({
 
   if (isLoading) {
     return (
-      <div role="status" className="loading-area flex min-h-dvh bg-background">
+      <div role="status" className="loading-area flex min-h-svh bg-background">
         <span className="sr-only">Loading session</span>
         <div aria-hidden="true" className="hidden w-[280px] shrink-0 border-r border-border bg-card lg:block" />
         <div aria-hidden="true" className="min-w-0 flex-1">

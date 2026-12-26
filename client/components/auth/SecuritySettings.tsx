@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 
 const inputClass =
-  "w-full px-4 py-2.5 rounded-xl text-sm bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200";
+  "w-full px-4 py-2.5 rounded-xl text-sm bg-background border border-border text-foreground transition-all duration-200";
 const primaryButtonClass =
   "btn-primary w-full";
 const errorClass =
@@ -152,7 +152,7 @@ export function SecuritySettings({
             disabled={sendingLink || !email}
             className="w-full py-2 text-xs font-semibold text-muted-foreground hover:text-primary disabled:opacity-60 transition-colors cursor-pointer min-h-[44px]"
           >
-            {sendingLink ? "Sending..." : "Forgot your current password? Email me a link"}
+            {sendingLink ? "Sending..." : "Forgot it? Email me a link"}
           </button>
           {linkNotice && (
             <p role="status" className="text-xs text-foreground text-center">
@@ -184,7 +184,7 @@ export function SecuritySettings({
                   onClick={handleCopy}
                   className={cn(
                     "rounded-xl transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center",
-                    copied ? "bg-emerald-50 text-emerald-500" : "bg-card border border-border"
+                    copied ? "bg-emerald-50 dark:bg-emerald-950/20 text-emerald-500" : "bg-card border border-border"
                   )}
                 >
                   {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}

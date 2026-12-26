@@ -87,7 +87,7 @@ export default function TimelinePage() {
   return (
     <div className="flex flex-col pb-8">
       {/* Header */}
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-2 mb-4">
         <button
           onClick={() => setIsModalOpen(true)}
           className="btn-primary"
@@ -99,7 +99,7 @@ export default function TimelinePage() {
       {/* Content */}
       {isRefetchError && <div className="mb-4"><StaleNote onRetry={() => void refetch()} /></div>}
       {loading ? (
-        <Loading label="Loading milestones" shape="card" count={3} className="block mx-auto max-w-3xl space-y-12 pl-20 sm:px-4 sm:[&>*]:w-[45%] sm:[&>*:nth-child(even)]:ml-auto" itemClassName="h-40" />
+        <Loading label="Loading milestones" shape="card" count={3} className="block max-w-3xl space-y-12 pl-20" itemClassName="h-40" />
       ) : isLoadingError ? (
         <LoadError message="Couldn't load your milestones." onRetry={() => void refetch()} />
       ) : milestones.length === 0 ? (
@@ -111,34 +111,29 @@ export default function TimelinePage() {
           </p>
         </div>
       ) : (
-        <div className="relative flex-1 max-w-3xl mx-auto w-full px-4">
+        <div className="relative flex-1 max-w-3xl w-full">
           {/* Vertical Connecting Track */}
-          <div className="absolute left-[39px] sm:left-1/2 top-4 bottom-4 w-0.5 bg-border -translate-x-1/2" />
+          <div className="absolute left-6 top-4 bottom-4 w-0.5 bg-border -translate-x-1/2" />
 
           {/* Milestones list */}
           <div className="space-y-12">
-            {milestones.map((milestone, idx) => {
+            {milestones.map((milestone) => {
               const IconComponent = iconsMap[milestone.icon || "heart"] || Heart;
-              const isEven = idx % 2 === 0;
-
               return (
                 <motion.div
                   key={milestone._id}
-                  className={cn(
-                    "flex flex-row items-center w-full relative",
-                    isEven ? "sm:flex-row-reverse" : ""
-                  )}
+                  className="flex flex-row items-center w-full relative"
                 >
-                  {/* Left/Right Card spacing */}
-                  <div className="w-14 sm:w-1/2" />
+                  {/* Room for the track and dot */}
+                  <div className="w-14 shrink-0" />
 
                   {/* Icon Node */}
-                  <div className="absolute left-6 sm:left-1/2 w-12 h-12 rounded-full bg-background border-2 border-primary flex items-center justify-center -translate-x-1/2 z-10 shadow-md">
+                  <div className="absolute left-6 w-12 h-12 rounded-full bg-background border-2 border-primary flex items-center justify-center -translate-x-1/2 z-10 shadow-md">
                     <IconComponent className="w-5 h-5 text-primary fill-primary/10" />
                   </div>
 
                   {/* Card Container */}
-                  <div className="flex-1 sm:w-1/2 pl-6 sm:pl-12 sm:pr-12">
+                  <div className="min-w-0 flex-1 pl-6">
                     <motion.div
                       className="card-cozy p-6 relative group"
                       whileHover={{ scale: 1.01, y: -2 }}
@@ -149,7 +144,7 @@ export default function TimelinePage() {
                         </span>
                         <AsyncButton busyLabel="Deleting" aria-label="Delete"
                           onClick={() => handleDelete(milestone._id)}
-                          className="sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 rounded-lg text-muted-foreground hover:text-rose-500 transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
+                          className="sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 rounded-lg text-muted-foreground hover:text-destructive transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                         >
                           <Trash2 className="w-4 h-4" />
                         </AsyncButton>
@@ -186,7 +181,7 @@ export default function TimelinePage() {
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. The Day We Met, Our First Flight"
-                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-all duration-200"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground transition-all duration-200"
                   />
                 </div>
 
@@ -196,7 +191,7 @@ export default function TimelinePage() {
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Describe this beautiful moment..."
-                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-all duration-200"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground transition-all duration-200"
                   />
                 </div>
 
@@ -207,7 +202,7 @@ export default function TimelinePage() {
                     required
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-all duration-200"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground transition-all duration-200"
                   />
                 </div>
 

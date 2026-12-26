@@ -118,7 +118,7 @@ export default function MemoryJarPage() {
   return (
     <div className="flex flex-col pb-8">
       {/* Header */}
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-2 mb-4">
         <button
               onClick={() => {
                 playSound("tap");
@@ -166,10 +166,10 @@ export default function MemoryJarPage() {
                 onClick={handleDraw}
               >
                 {/* 3D Glass Jar Design */}
-                <div className="absolute inset-0 bg-gradient-to-b from-white/20 to-white/5 dark:from-white/10 dark:to-transparent border border-white/30 rounded-[30px] shadow-2xl backdrop-blur-xs overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-b from-foreground/5 to-transparent border border-foreground/20 rounded-[30px] shadow-2xl backdrop-blur-xs overflow-hidden">
                   {/* Highlight lines to make it look glass-like */}
-                  <div className="absolute top-0 left-4 right-4 h-[2px] bg-white/40" />
-                  <div className="absolute top-2 left-2 bottom-2 w-[1px] bg-white/20" />
+                  <div className="absolute top-0 left-4 right-4 h-[2px] bg-foreground/10" />
+                  <div className="absolute top-2 left-2 bottom-2 w-[1px] bg-foreground/10" />
                   <div className="absolute inset-x-0 bottom-0 h-4 bg-primary/10" />
                 </div>
 
@@ -178,8 +178,10 @@ export default function MemoryJarPage() {
                   className="w-full h-full text-primary/30 fill-transparent drop-shadow-lg relative z-10"
                 >
                   {/* Lid */}
-                  <path d="M30 6 h40 v10 h-40 z" fill="var(--primary)" className="opacity-90" />
-                  <path d="M32 16 h36 v4 h-36 z" fill="var(--primary-hover)" />
+                  <g opacity=".9">
+                    <path d="M30 6 h40 v10 h-40 z" fill="var(--primary)" />
+                    <path d="M32 16 h36 v4 h-36 z" fill="var(--primary-hover)" />
+                  </g>
                   {/* Jar body */}
                   <path
                     d="M32 20 h36 c2 12 12 18 12 36 v48 c0 8 -8 12 -14 12 h-40 c-6 0 -14 -4 -14 -12 v-48 c0 -18 10 -24 12 -36 z"
@@ -249,14 +251,14 @@ export default function MemoryJarPage() {
                 <div className="absolute top-0 right-0 p-3 flex gap-1 z-10">
                   <AsyncButton busyLabel="Deleting"
                     onClick={(e) => handleDelete(drawnNote._id, e)}
-                    className="rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/20 text-muted-foreground hover:text-rose-500 cursor-pointer transition-colors inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
+                    className="rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive cursor-pointer transition-colors inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                     title="Delete Note"
                   >
                     <Trash2 className="w-4 h-4" />
                   </AsyncButton>
                   <button aria-label="Close"
                     onClick={() => setDrawnNote(null)}
-                    className="rounded-lg hover:bg-black/5 dark:hover:bg-white/5 text-muted-foreground hover:text-zinc-600 dark:hover:text-zinc-200 cursor-pointer transition-colors inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
+                    className="rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -324,7 +326,7 @@ export default function MemoryJarPage() {
                 <span className="text-xs font-bold uppercase tracking-wider block">
                   {format(new Date(note.createdAt), "MMM d")}
                 </span>
-                <span className="text-xs opacity-70 block truncate w-full max-w-[80px] mt-0.5">
+                <span className="text-xs block truncate w-full max-w-[80px] mt-0.5">
                   {note.userId.name}
                 </span>
               </button>
@@ -346,7 +348,7 @@ export default function MemoryJarPage() {
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
                     placeholder="Write a sweet reminder, cute memory, or comforting message..."
-                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground transition-all duration-200"
                   />
                 </div>
 

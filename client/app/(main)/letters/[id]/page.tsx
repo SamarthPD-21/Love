@@ -99,7 +99,7 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
 
   if (missing || !letter) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-4">
+      <div className="flex flex-col items-center justify-center min-h-[60svh] text-center space-y-4">
         <span className="text-5xl">⚠️</span>
         <h2 className="text-lg font-bold">Letter not found</h2>
         <button
@@ -160,7 +160,7 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
               onClick={opening ? () => setOpening(false) : undefined}
             >
               {/* Backside flap & base pocket */}
-              <div className="absolute inset-0 bg-[#E0D9D0] dark:bg-[#2B2635] rounded-2xl shadow-xl border border-[#D5CDC3] dark:border-[#383144]" />
+              <div className="absolute inset-0 bg-envelope rounded-2xl shadow-xl border border-envelope-edge" />
 
               {opening && (
                 <motion.div
@@ -168,13 +168,13 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
                   initial={{ opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: "-42%" }}
                   transition={{ duration: 0.3, delay: 0.22, ease: ease.out }}
-                  className="absolute inset-x-5 top-4 bottom-4 z-20 rounded-lg bg-[#FAF9F6] dark:bg-zinc-800 border border-[#F0EFEA] dark:border-zinc-700 shadow-md"
+                  className="absolute inset-x-5 top-4 bottom-4 z-20 rounded-lg bg-paper border border-border shadow-md"
                 />
               )}
 
               {/* Triangular Front Pocket Cover (Z-index 25) */}
               <div
-                className="absolute inset-0 z-25 bg-[#D2CAC0] dark:bg-[#241F2D] rounded-2xl border-t border-white/5"
+                className="absolute inset-0 z-25 bg-envelope-fold rounded-2xl border-t border-envelope-edge/40"
                 style={{ clipPath: "polygon(0% 100%, 100% 100%, 100% 30%, 50% 65%, 0% 30%)" }}
               />
 
@@ -183,7 +183,7 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
                 style={{ clipPath: "polygon(0% 0%, 100% 0%, 50% 65%)", transformOrigin: "top" }}
                 animate={opening ? { rotateX: 165, zIndex: 10 } : { rotateX: 0, zIndex: 30 }}
                 transition={{ duration: duration.normal, delay: 0.08, ease: ease.standard, zIndex: { delay: 0.17, duration: 0 } }}
-                className="absolute inset-0 bg-[#E8E1D9] dark:bg-[#342D3E] rounded-t-2xl shadow-sm border-b border-black/5"
+                className="absolute inset-0 bg-envelope-flap rounded-t-2xl shadow-sm border-b border-envelope-edge/40"
               />
 
               <motion.div
@@ -249,13 +249,13 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
 
               {letter.unlockType === "manual" && (
                 <div className="space-y-3">
-                  <p className="text-xs text-muted-foreground italic handwritten text-sm">
+                  <p className="text-sm text-muted-foreground italic">
                     This letter requires manual unlock. Ready to break the seal?
                   </p>
                   <button
                     onClick={handleManualUnlock}
                     disabled={unlockMutation.isPending}
-                    className="px-6 py-3 bg-gradient-to-r from-primary to-accent text-primary-foreground font-extrabold text-xs rounded-xl shadow-md hover:shadow-lg transition-all inline-flex items-center gap-1.5 cursor-pointer hover:scale-[1.02]"
+                    className="btn-primary"
                   >
                     <Sparkles className="w-4 h-4" />
                     {unlockMutation.isPending ? "Opening…" : "Open letter"}
@@ -272,12 +272,12 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
             transition={{ duration: duration.normal, ease: ease.out }}
             className="space-y-6"
           >
-            <div className="bg-[#FAF9F6] dark:bg-zinc-800 text-zinc-800 dark:text-zinc-50 border border-[#F0EFEA] dark:border-zinc-700/50 shadow-lg rounded-2xl p-8 sm:p-12 relative overflow-hidden">
+            <div className="bg-paper text-foreground border border-border shadow-lg rounded-2xl p-8 sm:p-12 relative overflow-hidden">
               {/* Paper margin line decoration */}
-              <div className="absolute left-0 top-0 bottom-0 w-[1px] bg-red-200/50 dark:bg-red-900/30 ml-8 sm:ml-12" />
+              <div className="absolute left-0 top-0 bottom-0 w-[1px] bg-rose-200/50 dark:bg-rose-900/30 ml-8 sm:ml-12" />
 
               {/* Letter Header */}
-              <div className="relative pl-6 sm:pl-10 space-y-2 mb-6 border-b border-zinc-200/50 dark:border-zinc-700/50 pb-4">
+              <div className="relative pl-6 sm:pl-10 space-y-2 mb-6 border-b border-border pb-4">
                 <span className="text-xs text-muted-foreground uppercase tracking-widest font-semibold flex items-center gap-1">
                   <MailOpen className="w-4 h-4" />
                   Sealed {format(new Date(letter.createdAt), "MMMM d, yyyy")}
@@ -291,18 +291,18 @@ export default function LetterDetailPage({ params }: LetterDetailPageProps) {
                   }}
                   className="text-xl sm:text-2xl font-black tracking-tight leading-snug"
                 >{letter.title}</h2>
-                <span className="text-xs text-muted-foreground handwritten text-base block mt-2">
+                <span className="text-muted-foreground handwritten text-base block mt-2">
                   Dear Partner,
                 </span>
               </div>
 
               {/* Letter Content */}
-              <div className="relative pl-6 sm:pl-10 leading-relaxed text-lg sm:text-xl font-normal text-zinc-900 dark:text-zinc-100 whitespace-pre-wrap handwritten min-h-[25vh]">
+              <div className="relative pl-6 sm:pl-10 leading-relaxed text-lg sm:text-xl font-normal text-foreground whitespace-pre-wrap handwritten min-h-[25svh]">
                 {letter.content}
               </div>
 
               {/* Letter Footer */}
-              <div className="relative pl-6 sm:pl-10 mt-8 pt-4 border-t border-zinc-200/50 dark:border-zinc-700/50 text-right">
+              <div className="relative pl-6 sm:pl-10 mt-8 pt-4 border-t border-border text-right">
                 {letter.userId?.name && (
                   <>
                     <p className="text-xs text-muted-foreground uppercase tracking-wider font-extrabold">Written with love by</p>

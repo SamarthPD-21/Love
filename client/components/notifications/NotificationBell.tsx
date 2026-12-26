@@ -168,7 +168,7 @@ export function NotificationPanel({ open, onClose, variant = "mobile-header", tr
           animate={{ opacity: 1, y: 0, transition: { duration: 0.16, ease: ease.out } }}
           exit={{ opacity: 0, y: -6, transition: { duration: 0.1, ease: ease.in } }}
           className={cn(
-            "max-h-[65vh] bg-card border border-border rounded-2xl shadow-sm z-[100] flex flex-col overflow-hidden",
+            "max-h-[65svh] bg-card border border-border rounded-2xl shadow-sm z-[100] flex flex-col overflow-hidden",
             variant === "mobile-header"
               ? "absolute top-full right-0 mt-2 w-[340px] sm:w-[400px]"
               : "absolute top-full left-0 right-0 mt-2",
@@ -469,7 +469,7 @@ function NotificationItem({
 
       {/* Unread dot */}
       {!notif.isRead && (
-        <div className="mt-2 w-2 h-2 rounded-full bg-primary shrink-0 shadow-sm" />
+        <span className="mt-0.5 shrink-0 text-xs font-bold text-primary">New</span>
       )}
     </motion.a>
     <button

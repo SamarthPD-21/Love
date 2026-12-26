@@ -150,7 +150,7 @@ export default function MapPage() {
     markersGroup.clearLayers();
 
     const customIcon = (category: string) => {
-      const color = category === "visited" ? "#EF4444" : "#F59E0B";
+      const color = category === "visited" ? "var(--primary)" : "var(--accent)";
       return L.divIcon({
         className: "custom-map-pin",
         html: `
@@ -175,8 +175,8 @@ export default function MapPage() {
         <div class="p-3 space-y-1 rounded-xl select-text">
           <h4 class="font-bold text-xs text-foreground leading-tight m-0">${pin.title}</h4>
           <span class="text-xs uppercase tracking-wider font-extrabold text-primary">${pin.category} ${formattedDate ? `• ${formattedDate}` : ""}</span>
-          ${pin.description ? `<p class="text-xs text-muted-foreground m-0 mt-1 italic">&ldquo;${pin.description}&rdquo;</p>` : ""}
-          <p class="text-xs text-muted-foreground m-0 mt-1">Coords: ${pin.lat.toFixed(4)}, ${pin.lng.toFixed(4)}</p>
+          ${pin.description ? `<p class="quote pl-3 text-xs text-muted-foreground m-0 mt-1 italic">&ldquo;${pin.description}&rdquo;</p>` : ""}
+          <p class="text-xs text-muted-foreground m-0 mt-1">Coords: <span class="font-mono">${pin.lat.toFixed(4)}, ${pin.lng.toFixed(4)}</span></p>
         </div>
       `);
 
@@ -291,7 +291,7 @@ export default function MapPage() {
       />
 
       {/* Header */}
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-2 mb-4">
         <button
           onClick={() => {
             playSound("tap");
@@ -313,7 +313,7 @@ export default function MapPage() {
         <div className="lg:col-span-2 flex flex-col items-stretch p-3 bg-card border-2 border-border rounded-2xl relative min-h-[420px] shadow-sm select-none">
           <div 
             id="map-container"
-            className="flex-1 w-full rounded-2xl overflow-hidden z-0 border border-border bg-muted/20 relative"
+            className="flex-1 w-full rounded-2xl overflow-hidden z-0 border border-border bg-muted! relative"
           >
             {!leafletLoaded && (
               <Loading label="Loading map" shape="block" itemClassName="h-full rounded-2xl" className="absolute inset-0" />
@@ -370,14 +370,14 @@ export default function MapPage() {
 
                     <AsyncButton busyLabel="Deleting" aria-label="Delete"
                       onClick={(e) => handleDelete(pin._id, e)}
-                      className="rounded-lg text-muted-foreground hover:text-rose-500 transition-colors cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
+                      className="rounded-lg text-muted-foreground hover:text-destructive transition-colors cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                     >
                       <Trash2 className="w-4 h-4" />
                     </AsyncButton>
                   </div>
 
                   {pin.description && (
-                    <p className="text-xs text-muted-foreground mt-2 leading-relaxed italic border-t border-border/20 pt-1.5">
+                    <p className="quote pl-3 text-xs text-muted-foreground mt-2 leading-relaxed italic border-t border-border/20 pt-1.5">
                       &ldquo;{pin.description}&rdquo;
                     </p>
                   )}
@@ -409,7 +409,7 @@ export default function MapPage() {
                     value={googleMapsUrl}
                     onChange={(e) => handleGoogleMapsUrlChange(e.target.value)}
                     placeholder="Paste a Google Maps place link or coordinates..."
-                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground transition-all duration-200"
                   />
                   <p className="text-xs text-muted-foreground mt-1">
                     💡 Pre-fills location name and coordinates automatically from URLs.
@@ -424,7 +424,7 @@ export default function MapPage() {
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. Eiffel Tower, Our First Date Cafe"
-                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground "
                   />
                 </div>
 
@@ -434,7 +434,7 @@ export default function MapPage() {
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Describe what we did or what we plan to do here..."
-                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary resize-none"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground resize-none"
                     rows={2}
                   />
                 </div>
@@ -445,7 +445,7 @@ export default function MapPage() {
                     <select id="mapview-4"
                       value={category}
                       onChange={(e) => setCategory(e.target.value as "visited" | "planned")}
-                      className="w-full px-3 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
+                      className="w-full px-3 py-2.5 rounded-xl bg-background border border-border text-foreground cursor-pointer"
                     >
                       <option value="visited">Visited Spot 🏖️</option>
                       <option value="planned">Planned Spot ✈️</option>
@@ -458,7 +458,7 @@ export default function MapPage() {
                       type="date"
                       value={date}
                       onChange={(e) => setDate(e.target.value)}
-                      className="w-full px-3 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                      className="w-full px-3 py-2.5 rounded-xl bg-background border border-border text-foreground "
                     />
                   </div>
                 </div>
@@ -475,7 +475,7 @@ export default function MapPage() {
                       max={90}
                       value={lat}
                       onChange={(e) => setLat(parseFloat(e.target.value) || 0)}
-                      className="w-full px-3 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none"
+                      className="w-full px-3 py-2.5 rounded-xl bg-background border border-border text-foreground "
                     />
                   </div>
 
@@ -489,7 +489,7 @@ export default function MapPage() {
                       max={180}
                       value={lng}
                       onChange={(e) => setLng(parseFloat(e.target.value) || 0)}
-                      className="w-full px-3 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none"
+                      className="w-full px-3 py-2.5 rounded-xl bg-background border border-border text-foreground "
                     />
                   </div>
                 </div>

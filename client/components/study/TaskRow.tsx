@@ -48,7 +48,7 @@ export function TaskRow({
       inert={!present}
       className="flex items-start gap-1 border-t border-border py-1 first:border-t-0"
     >
-      <label className="flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center">
+      <label className="-ml-[11px] flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center">
         <span className="sr-only">
           Mark {task.title} as {task.done ? "not done" : "done"}
         </span>
@@ -58,7 +58,7 @@ export function TaskRow({
       </label>
       <button
         type="button"
-        className="min-h-[44px] min-w-0 flex-1 py-2 text-left motion-reduce:active:transform-none!"
+        className="-mx-2 min-h-[44px] min-w-0 flex-1 rounded-lg px-2 py-2 text-left hover:bg-muted/60 motion-reduce:active:transform-none!"
         onClick={() => onOpen(task)}
       >
         <span

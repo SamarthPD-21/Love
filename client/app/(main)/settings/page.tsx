@@ -145,7 +145,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="min-h-[calc(100dvh-6rem)] flex flex-col pb-8">
+    <div className="min-h-[calc(100svh-6rem)] flex flex-col pb-8">
       {/* Header */}
       <div className="mb-8">
         <h1 className="type-title flex items-center gap-2">
@@ -177,7 +177,7 @@ export default function SettingsPage() {
                   required
                   value={profileName}
                   onChange={(e) => setProfileName(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                  className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground transition-all duration-200"
                 />
               </div>
 
@@ -255,7 +255,7 @@ export default function SettingsPage() {
                   required
                   value={anniversary}
                   onChange={(e) => setAnniversary(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                  className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground transition-all duration-200"
                 />
               </div>
 
@@ -314,7 +314,7 @@ export default function SettingsPage() {
                         onClick={handleCopyCode}
                         className={cn(
                           "rounded-xl transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center",
-                          copied ? "bg-emerald-50 text-emerald-500" : "bg-card border border-border"
+                          copied ? "bg-emerald-50 dark:bg-emerald-950/20 text-emerald-500" : "bg-card border border-border"
                         )}
                       >
                         {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}

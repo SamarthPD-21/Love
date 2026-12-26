@@ -1,0 +1,15 @@
+export const openWhenCategories = [
+  { name: "Miss Me", emoji: "❤️", desc: "Open when you want to feel close.", color: "bg-rose-50 border-rose-200 text-rose-800 dark:text-rose-300 dark:bg-rose-950/20 dark:border-rose-900" },
+  { name: "Sad", emoji: "🌧", desc: "Open when you need a gentle hug.", color: "bg-blue-50 border-blue-200 text-blue-800 dark:text-blue-300 dark:bg-blue-950/20 dark:border-blue-900" },
+  { name: "Can't Sleep", emoji: "😴", desc: "Open when your thoughts won't quiet.", color: "bg-purple-50 border-purple-200 text-purple-800 dark:text-purple-300 dark:bg-purple-950/20 dark:border-purple-900" },
+  { name: "Crying", emoji: "😭", desc: "Open when the tears start falling.", color: "bg-blue-50 border-blue-200 text-blue-800 dark:text-blue-300 dark:bg-blue-950/20 dark:border-blue-900" },
+  { name: "Overwhelmed", emoji: "😞", desc: "Open when everything feels too heavy.", color: "bg-purple-50 border-purple-200 text-purple-800 dark:text-purple-300 dark:bg-purple-950/20 dark:border-purple-900" },
+  { name: "Need Motivation", emoji: "💪", desc: "Open when you need some strength.", color: "bg-amber-50 border-amber-200 text-amber-800 dark:text-amber-300 dark:bg-amber-950/20 dark:border-amber-900" },
+  { name: "Happy", emoji: "🎉", desc: "Open when you want to celebrate.", color: "bg-emerald-50 border-emerald-200 text-emerald-800 dark:text-emerald-300 dark:bg-emerald-950/20 dark:border-emerald-900" },
+  { name: "Need Reassurance", emoji: "🥹", desc: "Open when you doubt yourself.", color: "bg-purple-50 border-purple-200 text-purple-800 dark:text-purple-300 dark:bg-purple-950/20 dark:border-purple-900" },
+  { name: "Angry", emoji: "😡", desc: "Open when you need to let it out.", color: "bg-amber-50 border-amber-200 text-amber-800 dark:text-amber-300 dark:bg-amber-950/20 dark:border-amber-900" },
+  { name: "Lonely", emoji: "🤍", desc: "Open when the space feels too empty.", color: "bg-card border-border text-muted-foreground" },
+  { name: "Burnt Out", emoji: "🌸", desc: "Open when your energy is gone.", color: "bg-rose-50 border-rose-200 text-rose-800 dark:text-rose-300 dark:bg-rose-950/20 dark:border-rose-900" },
+  { name: "Need Hope", emoji: "✨", desc: "Open when you need a little magic.", color: "bg-amber-50 border-amber-200 text-amber-800 dark:text-amber-300 dark:bg-amber-950/20 dark:border-amber-900" },
+  { name: "Just Because", emoji: "💖", desc: "Open for no reason at all.", color: "bg-rose-50 border-rose-200 text-rose-800 dark:text-rose-300 dark:bg-rose-950/20 dark:border-rose-900" },
+];

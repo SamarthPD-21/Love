@@ -209,7 +209,7 @@ export default function SongsPage() {
   return (
     <div className="flex flex-col pb-8">
       {/* Header */}
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-2 mb-4">
         <button
           onClick={() => {
             setError("");
@@ -315,7 +315,7 @@ export default function SongsPage() {
                           href={song.spotifyUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="p-1.5 rounded-lg bg-[#1DB954]/10 text-[#1DB954] hover:bg-[#1DB954]/20 border border-[#1DB954]/20 transition-all flex items-center justify-center"
+                          className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20 border border-emerald-500/20 transition-all flex items-center justify-center"
                           title="Open on Spotify"
                         >
                           <SpotifyIcon className="w-4 h-4" />
@@ -338,7 +338,7 @@ export default function SongsPage() {
                       {/* Delete */}
                       <AsyncButton busyLabel="Deleting"
                         onClick={() => handleDelete(song._id)}
-                        className="rounded-lg text-muted-foreground hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
+                        className="rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                         title="Delete song"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -347,7 +347,7 @@ export default function SongsPage() {
                   </div>
 
                   {song.notes && (
-                    <p className="handwritten text-lg text-foreground bg-background border border-border p-3 rounded-xl mb-4 leading-relaxed italic">
+                    <p className="handwritten text-lg text-foreground bg-background border border-border quote py-3 pr-3 pl-5 rounded-xl mb-4 leading-relaxed italic">
                       &ldquo;{song.notes}&rdquo;
                     </p>
                   )}
@@ -366,7 +366,7 @@ export default function SongsPage() {
                             : "text-muted-foreground hover:text-foreground"
                         )}
                       >
-                        Full Audio (YouTube) 📺
+                        YouTube 📺
                       </button>
                       <button
                         onClick={() => setPlayerPreferences((prev) => ({ ...prev, [song._id]: "spotify" }))}
@@ -377,7 +377,7 @@ export default function SongsPage() {
                             : "text-muted-foreground hover:text-foreground"
                         )}
                       >
-                        Spotify Card 🎵
+                        Spotify 🎵
                       </button>
                     </div>
                   </div>
@@ -385,7 +385,7 @@ export default function SongsPage() {
 
                 {/* Embed player if valid */}
                 {embedSrc ? (
-                  <div className="mt-2 rounded-xl overflow-hidden bg-black/5 dark:bg-black/25">
+                  <div className="mt-2 rounded-xl overflow-hidden bg-muted">
                     <iframe
                       src={embedSrc}
                       width="100%"
@@ -438,7 +438,7 @@ export default function SongsPage() {
                     onChange={(e) => setBotQuery(e.target.value)}
                     aria-label="Song name or link"
                     placeholder="e.g. Vachindamma Telugu, or Spotify/YouTube link..."
-                    className="min-w-0 flex-1 px-3 py-2 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-1 focus:ring-primary focus:border-transparent"
+                    className="min-w-0 flex-1 px-3 py-2 rounded-xl bg-background border border-border text-foreground "
                   />
                   <button
                     type="submit"
@@ -466,7 +466,7 @@ export default function SongsPage() {
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. Lover"
-                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground transition-all duration-200"
                   />
                 </div>
 
@@ -478,7 +478,7 @@ export default function SongsPage() {
                     value={artist}
                     onChange={(e) => setArtist(e.target.value)}
                     placeholder="e.g. Taylor Swift"
-                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground transition-all duration-200"
                   />
                 </div>
 
@@ -489,7 +489,7 @@ export default function SongsPage() {
                     value={spotifyUrl}
                     onChange={(e) => setSpotifyUrl(e.target.value)}
                     placeholder="e.g. https://open.spotify.com/track/..."
-                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground transition-all duration-200"
                   />
                 </div>
 
@@ -506,7 +506,7 @@ export default function SongsPage() {
                       setYoutubeVideoId(id);
                     }}
                     placeholder="e.g. https://www.youtube.com/watch?v=..."
-                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground transition-all duration-200"
                   />
                 </div>
 
@@ -516,7 +516,7 @@ export default function SongsPage() {
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Why does this track remind you of us?"
-                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground transition-all duration-200"
                   />
                 </div>
 

@@ -122,7 +122,7 @@ export function BottomSheet({ open, onClose }: BottomSheetProps) {
         className={cn(
           "absolute bottom-0 left-0 right-0 z-10",
           "bg-card/95 backdrop-blur-xl border-t border-border/60 rounded-t-3xl shadow-2xl",
-          "max-h-[55dvh] overflow-y-auto",
+          "max-h-[55svh] overflow-y-auto",
           "pb-[env(safe-area-inset-bottom)]",
           "transition-[transform,opacity]",
           open
@@ -177,7 +177,7 @@ export function BottomSheet({ open, onClose }: BottomSheetProps) {
               icon={mounted ? (
                 resolvedTheme === "dark"
                   ? <Sun className="w-4 h-4 text-amber-400" />
-                  : <Moon className="w-4 h-4 text-indigo-500" />
+                  : <Moon className="w-4 h-4 text-purple-500" />
               ) : <div className="w-4 h-4" />}
               label={mounted ? (resolvedTheme === "dark" ? "Light" : "Dark") : "Theme"}
               onClick={handleThemeToggle}

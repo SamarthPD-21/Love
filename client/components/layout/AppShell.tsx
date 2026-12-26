@@ -77,7 +77,7 @@ export function AppShell({ children }: AppShellProps) {
   };
 
   return (
-    <div className="flex min-h-dvh lg:h-screen lg:overflow-hidden">
+    <div className="flex min-h-svh lg:h-svh lg:overflow-hidden">
       {/* Global confetti layer */}
       <Confetti />
 
@@ -89,7 +89,7 @@ export function AppShell({ children }: AppShellProps) {
       {/* Main content */}
       <main
         className={cn(
-          "flex-1 min-w-0 flex flex-col min-h-dvh lg:h-screen lg:overflow-y-auto relative z-10",
+          "flex-1 min-w-0 flex flex-col min-h-svh lg:h-svh lg:overflow-y-auto relative z-10",
           "pb-[80px] lg:pb-0", // Bottom nav padding on mobile (matches 68px bar + safe area)
         )}
       >
@@ -118,7 +118,7 @@ export function AppShell({ children }: AppShellProps) {
                 </div>
                 <span
                   className={cn(
-                    "absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-zinc-950",
+                    "absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-background",
                     partnerOnline ? "bg-emerald-500" : "bg-muted-foreground/50"
                   )}
                   role="img"

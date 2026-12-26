@@ -10,23 +10,8 @@ import { Fields, pendingIn } from "@/components/ui/Fields";
 import { useToastStore } from "@/stores/useToastStore";
 import { LoadError, Loading, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
+import { openWhenCategories as categories } from "@/lib/openWhen";
 import type { OpenWhenLetter } from "@/types";
-
-const categories = [
-  { name: "Miss Me", emoji: "❤️", desc: "Open when you want to feel close.", color: "bg-rose-50 border-rose-200 text-rose-800 dark:text-rose-300 dark:bg-rose-950/20 dark:border-rose-900" },
-  { name: "Sad", emoji: "🌧", desc: "Open when you need a gentle hug.", color: "bg-blue-50 border-blue-200 text-blue-800 dark:text-blue-300 dark:bg-blue-950/20 dark:border-blue-900" },
-  { name: "Can't Sleep", emoji: "😴", desc: "Open when your thoughts won't quiet.", color: "bg-indigo-50 border-indigo-200 text-indigo-800 dark:text-indigo-300 dark:bg-indigo-950/20 dark:border-indigo-900" },
-  { name: "Crying", emoji: "😭", desc: "Open when the tears start falling.", color: "bg-sky-50 border-sky-200 text-sky-800 dark:text-sky-300 dark:bg-sky-950/20 dark:border-sky-900" },
-  { name: "Overwhelmed", emoji: "😞", desc: "Open when everything feels too heavy.", color: "bg-purple-50 border-purple-200 text-purple-800 dark:text-purple-300 dark:bg-purple-950/20 dark:border-purple-900" },
-  { name: "Need Motivation", emoji: "💪", desc: "Open when you need some strength.", color: "bg-amber-50 border-amber-200 text-amber-800 dark:text-amber-300 dark:bg-amber-950/20 dark:border-amber-900" },
-  { name: "Happy", emoji: "🎉", desc: "Open when you want to celebrate.", color: "bg-emerald-50 border-emerald-200 text-emerald-800 dark:text-emerald-300 dark:bg-emerald-950/20 dark:border-emerald-900" },
-  { name: "Need Reassurance", emoji: "🥹", desc: "Open when you doubt yourself.", color: "bg-violet-50 border-violet-200 text-violet-800 dark:text-violet-300 dark:bg-violet-950/20 dark:border-violet-900" },
-  { name: "Angry", emoji: "😡", desc: "Open when you need to let it out.", color: "bg-orange-50 border-orange-200 text-orange-800 dark:text-orange-300 dark:bg-orange-950/20 dark:border-orange-900" },
-  { name: "Lonely", emoji: "🤍", desc: "Open when the space feels too empty.", color: "bg-slate-50 border-slate-200 text-slate-800 dark:text-slate-300 dark:bg-slate-950/20 dark:border-slate-900" },
-  { name: "Burnt Out", emoji: "🌸", desc: "Open when your energy is gone.", color: "bg-fuchsia-50 border-fuchsia-200 text-fuchsia-800 dark:text-fuchsia-300 dark:bg-fuchsia-950/20 dark:border-fuchsia-900" },
-  { name: "Need Hope", emoji: "✨", desc: "Open when you need a little magic.", color: "bg-yellow-50 border-yellow-200 text-yellow-800 dark:text-yellow-300 dark:bg-yellow-950/20 dark:border-yellow-900" },
-  { name: "Just Because", emoji: "💖", desc: "Open for no reason at all.", color: "bg-pink-50 border-pink-200 text-pink-800 dark:text-pink-300 dark:bg-pink-950/20 dark:border-pink-900" },
-];
 
 const bgOptions = [
   { label: "Creamy Peach 🍑", value: "peach" },
@@ -168,7 +153,7 @@ export default function OpenWhenPage() {
                     <select id="openwhenview-1"
                       value={category}
                       onChange={(e) => setCategory(e.target.value)}
-                      className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring appearance-none"
+                      className="w-full px-4 py-2.5 bg-background rounded-xl border border-border appearance-none"
                     >
                       {categories.map((c) => (
                         <option key={c.name} value={c.name}>
@@ -184,7 +169,7 @@ export default function OpenWhenPage() {
                     <select id="openwhenview-2"
                       value={customBg}
                       onChange={(e) => setCustomBg(e.target.value)}
-                      className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring appearance-none"
+                      className="w-full px-4 py-2.5 bg-background rounded-xl border border-border appearance-none"
                     >
                       {bgOptions.map((b) => (
                         <option key={b.value} value={b.value}>
@@ -204,7 +189,7 @@ export default function OpenWhenPage() {
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     required
-                    className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring"
+                    className="w-full px-4 py-2.5 bg-background rounded-xl border border-border "
                   />
                 </div>
 
@@ -217,7 +202,7 @@ export default function OpenWhenPage() {
                     onChange={(e) => setContent(e.target.value)}
                     required
                     rows={6}
-                    className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring resize-none handwritten text-lg"
+                    className="w-full px-4 py-2.5 bg-background rounded-xl border border-border resize-none handwritten text-lg"
                   />
                 </div>
 
@@ -235,7 +220,7 @@ export default function OpenWhenPage() {
                     placeholder="Spotify track url or YouTube video"
                     value={songLink}
                     onChange={(e) => setSongLink(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring"
+                    className="w-full px-4 py-2.5 bg-background rounded-xl border border-border "
                   />
                 </div>
 

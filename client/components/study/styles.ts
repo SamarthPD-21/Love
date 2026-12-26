@@ -16,8 +16,8 @@ export const checkbox = "h-[22px] w-[22px] shrink-0 cursor-pointer accent-[var(-
 
 /** Pine marks the signed-in person, clay the partner. */
 export const person = {
-  me: { text: "text-[#206149] dark:text-[#91D6B5]", fill: "bg-[#206149] dark:bg-[#91D6B5]" },
-  partner: { text: "text-[#963F30] dark:text-[#FFAC98]", fill: "bg-[#963F30] dark:bg-[#FFAC98]" },
+  me: { text: "text-me", fill: "bg-me" },
+  partner: { text: "text-partner", fill: "bg-partner" },
 } as const;
 export type Who = keyof typeof person;
 

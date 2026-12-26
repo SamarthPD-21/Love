@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { LayoutGroup } from "framer-motion";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -9,7 +9,7 @@ import { addDays, mondayFrom, useStudyProgress, type ProgressDay, type ProgressP
 import { card, formatDay, heading, person, type Who } from "./styles";
 import styles from "./ProgressCard.module.css";
 
-const muted = "text-[12px] text-muted-foreground";
+const muted = "text-xs text-muted-foreground";
 const preference = "study.progress.view";
 const modes = [{ id: "daily", label: "Daily" }, { id: "yearly", label: "Yearly" }];
 const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
@@ -54,7 +54,7 @@ function Daily({ days, who, select, step }: PlotProps & { step: number }) {
             <span className={`${person[who].fill} ${styles.bar} w-[calc(100%-2px)] max-w-[10px] rounded-t-[4px]`}
               style={{ height: `${day.minutes * 100 / (3 * step)}%` }} />
             {i === 0 || i === 13 ? (
-              <span className={`absolute top-full mt-1 whitespace-nowrap ${i ? "right-[-10px] text-[12px] font-semibold" : `left-0 ${muted}`}`}>
+              <span className={`absolute top-full mt-1 whitespace-nowrap ${i ? "right-[-10px] text-xs font-semibold" : `left-0 ${muted}`}`}>
                 {i ? "Today" : formatDay(day.date)}
               </span>
             ) : null}
@@ -95,12 +95,22 @@ function Yearly({ days, who, today, select }: PlotProps) {
   const end = days.findIndex((day) => day.date === today);
   const last = end < 0 ? days.length - 1 : end;
   const [active, setActive] = useState<number | null>(null);
-  const viewport = useRef<HTMLDivElement>(null);
+  const grid = useRef<HTMLDivElement>(null);
+  // Below xl the year is two halves, one under the other, each from its own first column.
+  const july = days.findIndex((day) => day.date.endsWith("-07-01"));
+  const julyOffset = (offset + july) % 7;
+  const columns = Math.ceil(Math.max(offset + july, julyOffset + days.length - july) / 7);
 
-  useLayoutEffect(() => {
-    const el = viewport.current;
-    if (el) el.scrollLeft = el.scrollWidth * (last + offset) / (days.length + offset) - el.clientWidth / 2;
-  }, [last, offset, days.length]);
+  function place(index: number, header = false) {
+    const second = index >= july;
+    const column = Math.floor((second ? julyOffset + index - july : offset + index) / 7) + 2;
+    const row = (header ? 1 : (offset + index) % 7 + 2) + (second ? 8 : 0);
+    return {
+      "--c": column, "--r": row,
+      "--cx": Math.floor((offset + index) / 7) + 2, "--rx": header ? 1 : (offset + index) % 7 + 2,
+    } as CSSProperties;
+  }
+  const placed = "[grid-column:var(--c)] [grid-row:var(--r)] xl:[grid-column:var(--cx)] xl:[grid-row:var(--rx)]";
 
   function move(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     const steps: Record<string, number> = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 };
@@ -108,44 +118,46 @@ function Yearly({ days, who, today, select }: PlotProps) {
     if (!step) return;
     event.preventDefault();
     const next = Math.min(last, Math.max(0, index + step));
-    viewport.current?.querySelector<HTMLButtonElement>(`[data-index="${next}"]`)?.focus();
+    grid.current?.querySelector<HTMLButtonElement>(`[data-index="${next}"]`)?.focus();
   }
 
   return (
     <>
-      {/* The whole year fits beside the sidebar on a wide screen; smaller ones scroll it with cells large enough to tap. */}
-      <div className="flex gap-1 [--cell:26px] xl:[--cell:17px]">
-        <div aria-hidden className={`mt-[24px] grid grid-rows-7 items-center self-start h-[calc(7*var(--cell))] leading-none ${muted}`}>
-          {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <span key={i}>{d}</span>)}
-        </div>
-        <div ref={viewport} className="min-w-0 overflow-x-auto overscroll-x-contain" tabIndex={-1}>
-          <div role="group" aria-label="Focus calendar. Use arrow keys to move by day or week."
-            className="grid w-max grid-flow-col auto-cols-[var(--cell)] grid-rows-[24px_repeat(7,var(--cell))]">
-            {days.map((day, i) => {
-              const position = { gridColumn: Math.floor((offset + i) / 7) + 1, gridRow: (offset + i) % 7 + 2 };
-              const month = Number(day.date.slice(5, 7)) - 1;
-              return (
-                <div className="contents" key={day.date}>
-                  {day.date.endsWith("-01") ? (
-                    <span aria-hidden className={`pl-1 ${muted}`} style={{ ...position, gridRow: 1 }}>{months[month]}</span>
-                  ) : null}
-                  {i > last ? (
-                    <span style={position} className="m-[3px] rounded-[4px] border border-dashed border-border xl:m-[1.5px]" />
-                  ) : (
-                    <button type="button" style={position} tabIndex={i === (active ?? last) ? 0 : -1} data-index={i}
-                      aria-label={detail(day)} aria-current={i === end ? "date" : undefined}
-                      onKeyDown={(e) => move(e, i)}
-                      onFocus={() => { setActive(i); select(day); }}
-                      onClick={() => { setActive(i); select(day); }} onMouseEnter={() => select(day)}
-                      className="rounded-[5px] p-[3px] xl:p-[1.5px] hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2">
-                      <span className={`block size-full ${cell(who, day.minutes)} ${i === end ? "ring-1 ring-foreground ring-offset-1 ring-offset-card" : ""}`} />
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
+      <div ref={grid} role="group" aria-label="Focus calendar. Use arrow keys to move by day or week."
+        style={{ "--n": columns } as CSSProperties}
+        className="grid grid-cols-[auto_repeat(var(--n),minmax(0,1fr))] xl:grid-cols-[auto_repeat(54,minmax(0,1fr))]">
+        {[2, 4, 6, 10, 12, 14].map((row) => (
+          // No height of their own, so a letter never stretches its row of cells.
+          <span key={row} aria-hidden style={{ gridColumn: 1, gridRow: row }}
+            className={`flex h-0 items-center self-center pr-1 leading-none ${muted} ${row > 8 ? "xl:hidden" : ""}`}>
+            {["M", "W", "F"][(row % 8) / 2 - 1]}
+          </span>
+        ))}
+        {days.map((day, i) => {
+          const month = Number(day.date.slice(5, 7)) - 1;
+          return (
+            <div className="contents" key={day.date}>
+              {day.date.endsWith("-01") ? (
+                <span aria-hidden style={place(i, true)}
+                  className={`whitespace-nowrap ${month >= 6 ? "pt-2 xl:pt-0" : ""} ${placed} ${muted}`}>
+                  {months[month]}
+                </span>
+              ) : null}
+              {i > last ? (
+                <span style={place(i)} className={`m-px aspect-square rounded-[4px] border border-dashed border-border xl:m-[1.5px] ${placed}`} />
+              ) : (
+                <button type="button" style={place(i)} tabIndex={i === (active ?? last) ? 0 : -1} data-index={i}
+                  aria-label={detail(day)} aria-current={i === end ? "date" : undefined}
+                  onKeyDown={(e) => move(e, i)}
+                  onFocus={() => { setActive(i); select(day); }}
+                  onClick={() => { setActive(i); select(day); }} onMouseEnter={() => select(day)}
+                  className={`aspect-square min-w-0 rounded-[5px] p-px xl:p-[1.5px] hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 ${placed}`}>
+                  <span className={`block size-full ${cell(who, day.minutes)} ${i === end ? "ring-1 ring-foreground ring-offset-1 ring-offset-card" : ""}`} />
+                </button>
+              )}
+            </div>
+          );
+        })}
       </div>
       <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${muted}`}>
         Minutes
@@ -176,7 +188,7 @@ function PersonGraph({ data, who, today, year, step }: {
     : `${duration(total)} of focus over the last 14 days, averaging ${average} minutes per day.`;
 
   return (
-    <section aria-label={name} className="min-w-0 space-y-3 text-[14px] text-foreground tabular-nums">
+    <section aria-label={name} className="min-w-0 space-y-3 text-sm text-foreground tabular-nums">
       <h3 className="flex items-center gap-2 font-semibold">
         <span className={`size-[9px] shrink-0 rounded-full ${person[who].fill}`} />
         <span className="min-w-0 break-words">{name}</span>
@@ -206,7 +218,7 @@ function PersonGraph({ data, who, today, year, step }: {
           <Daily {...props} step={step} />
         </>
       )}
-      <p className="rounded-lg bg-muted px-2 py-2 text-[12px]">{detail(shown)}</p>
+      <p className="-mx-2 rounded-lg bg-muted px-2 py-2 text-xs">{detail(shown)}</p>
       <details>
         <summary className={`min-h-[44px] cursor-pointer py-3 ${muted}`}>Show as a list</summary>
         <ul className={`max-h-[240px] space-y-1 overflow-y-auto ${muted}`}>
@@ -239,7 +251,7 @@ export function ProgressCard({ paired }: { paired: boolean }) {
   const recent = data ? [...data.me.recent, ...(data.partner?.recent ?? [])] : [];
   const step = scaleStep(Math.max(0, ...recent.map((day) => day.minutes)));
   const nav = "grid size-[44px] place-items-center rounded-full hover:bg-muted disabled:opacity-40";
-  const height = yearly ? "min-h-[535px] xl:min-h-[400px]" : "min-h-[370px]";
+  const height = yearly ? "min-h-[470px] xl:min-h-[370px]" : "min-h-[370px]";
 
   return (
     <section className={`${card} min-w-0 space-y-4`}>
@@ -247,7 +259,7 @@ export function ProgressCard({ paired }: { paired: boolean }) {
         <h2 className={heading}>Progress</h2>
         <LayoutGroup id="study-progress">
           <SegmentedControl items={modes} activeId={mode} onChange={switchView} quiet
-            className="w-fit sm:mx-0 [&_button]:text-[14px]" />
+            className="w-fit [&_button]:text-sm" />
         </LayoutGroup>
       </div>
       {!data ? (
@@ -264,7 +276,7 @@ export function ProgressCard({ paired }: { paired: boolean }) {
             <div className="flex items-center justify-center gap-3 text-foreground">
               <button type="button" className={nav} aria-label="Previous year" disabled={isPlaceholderData || data.year <= data.firstYear}
                 onClick={() => setYear(data.year - 1)}><ChevronLeft size={18} /></button>
-              <span aria-live="polite" className="text-[15px] font-semibold tabular-nums">{data.year}</span>
+              <span aria-live="polite" className="text-base font-semibold tabular-nums">{data.year}</span>
               <button type="button" className={nav} aria-label="Next year" disabled={isPlaceholderData || data.year >= current}
                 onClick={() => setYear(data.year + 1 === current ? null : data.year + 1)}><ChevronRight size={18} /></button>
             </div>

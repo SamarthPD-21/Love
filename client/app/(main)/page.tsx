@@ -179,37 +179,30 @@ export default function HomePage() {
     "bg-time-night": timeOfDay === "night",
   });
 
-  // Dynamic text color classes for the hero banner to keep text highly visible in both light/dark modes
+  // At night the hero is dark whatever the theme, so it takes the dark tokens.
   const isNight = timeOfDay === "night";
-  const titleColor = isNight ? "text-slate-100" : "text-slate-900 dark:text-slate-100";
-  const subGreetingColor = isNight ? "text-slate-300/90" : "text-slate-700/90 dark:text-slate-300/90";
-  const messageLabelColor = isNight ? "text-slate-400" : "text-slate-500 dark:text-slate-400";
-  const messageColor = isNight ? "text-slate-200" : "text-slate-800 dark:text-slate-200";
-  const borderDividerColor = isNight ? "border-slate-200/15" : "border-foreground/10";
 
   return (
     <>
       <AmbientHearts />
-      <div className="min-h-[calc(100dvh-6rem)] flex flex-col pb-8">
+      <div className="min-h-[calc(100svh-6rem)] flex flex-col pb-8">
         {/* ── Hero Greeting ── */}
         <motion.div
+          data-theme={isNight ? "dark" : undefined}
           className={cn(
-            "rounded-3xl p-6 sm:p-10 mb-8 relative overflow-hidden shadow-xl border border-white/10 glass",
+            "rounded-3xl p-6 sm:p-10 mb-8 relative overflow-hidden shadow-xl border border-foreground/10 glass",
             bgClass,
           )}
         >
           <div className="relative z-10 space-y-4">
             <div className="space-y-1">
               <motion.h1
-                className={cn("text-3.5xl sm:text-4xl font-bold tracking-tight font-display", titleColor)}
+                className="text-3xl sm:text-4xl font-bold tracking-tight font-display text-foreground"
               >
                 Our Little Universe <span className="inline-block">💫</span>
               </motion.h1>
               <motion.p
-                className={cn(
-                  "min-h-[2lh] sm:min-h-[1lh] text-base sm:text-lg font-medium handwritten text-xl italic leading-relaxed",
-                  subGreetingColor,
-                )}
+                className="min-h-[2lh] sm:min-h-[1lh] text-base sm:text-lg font-medium handwritten text-xl italic leading-relaxed text-foreground/80"
               >
                 {subGreeting}
               </motion.p>
@@ -220,13 +213,13 @@ export default function HomePage() {
               <Loading label="Loading daily message" shape="block" count={2} className="block h-26 space-y-3 pt-4" itemClassName="h-5 w-2/3 rounded-full" />
             ) : (
               <motion.div
-                className={cn("pt-4 border-t flex flex-col gap-1.5", borderDividerColor)}
+                className="pt-4 border-t border-foreground/10 flex flex-col gap-1.5"
               >
-                <div className={cn("flex items-center gap-1.5 text-xs font-black uppercase tracking-widest", messageLabelColor)}>
+                <div className="flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-foreground/70">
                   <MessageCircleHeart className="w-4 h-4 text-primary fill-primary" />
                   <span>{dailyMessageResponse?.message && !dailyMessageResponse.isFallback ? "Today's Message" : "A general note"}</span>
                 </div>
-                <p className={cn("min-h-[2lh] font-display text-lg sm:text-xl leading-relaxed italic pl-3 border-l border-primary/30", messageColor)}>
+                <p className="quote min-h-[2lh] font-display text-lg sm:text-xl leading-relaxed italic pl-4 border-l border-primary/30 text-foreground/90">
                   &ldquo;{dailyMessageResponse?.message || "You're the best part of every single day. Never forget that. ❤️"}&rdquo;
                 </p>
               </motion.div>
@@ -249,7 +242,7 @@ export default function HomePage() {
                 Recent Activity
               </span>
             </div>
-            <div className="flex h-[52px] gap-2 overflow-x-auto pb-2 scrollbar-none">
+            <div className="flex flex-wrap min-h-[52px] gap-2">
               {notifsFailed && (
                 <p className="flex items-center gap-2 text-sm text-muted-foreground" role="alert">
                   Couldn&apos;t load activity.
@@ -258,7 +251,7 @@ export default function HomePage() {
               )}
               {!notifsFailed && recentNotifs.length === 0 && (
                 notifsPending ? (
-                  <Loading label="Loading activity" shape="block" count={3} className="flex w-max gap-2" itemClassName="h-11 w-44 rounded-full" />
+                  <Loading label="Loading activity" shape="block" count={3} className="flex flex-wrap gap-2" itemClassName="h-11 w-44 rounded-full" />
                 ) : <p className="self-center text-sm text-muted-foreground" role="status">Nothing new yet.</p>
               )}
               {recentNotifs.slice(0, 5).map((notif: AppNotification) => (
@@ -269,8 +262,8 @@ export default function HomePage() {
                     if (!notif.isRead) markRead.mutate(notif._id);
                   }}
                   className={cn(
-                    "flex-shrink-0 flex min-h-[44px] items-center gap-2 px-3 py-2 rounded-xl border",
-                    "bg-card dark:bg-card border-border shadow-sm",
+                    "flex min-h-[44px] max-w-full items-center gap-2 px-3 py-2 rounded-xl border max-sm:nth-[n+4]:hidden",
+                    "bg-card border-border shadow-sm",
                     "hover:border-primary/30 transition-all cursor-pointer group",
                     !notif.isRead && "border-primary/20 bg-primary/[0.03]"
                   )}
@@ -294,17 +287,17 @@ export default function HomePage() {
           className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8"
         >
           {[
-            { label: "Scrapbook", href: "/scrapbook", emoji: "📸", colorClass: "hover:border-primary/50 hover:shadow-[0_0_15px_rgba(232,88,122,0.15)]", color: "from-[#F2D4D8] to-[#E8B8C4] dark:from-[#3D1520] dark:to-[#4D1A2A]" },
-            { label: "Letters", href: "/letters", emoji: "💌", colorClass: "hover:border-secondary/50 hover:shadow-[0_0_15px_rgba(184,169,201,0.15)]", color: "from-[#E8D4EC] to-[#D4B8E0] dark:from-[#2A1840] dark:to-[#361E52]" },
-            { label: "Comfort", href: "/comfort", emoji: "🫂", colorClass: "hover:border-accent/50 hover:shadow-[0_0_15px_rgba(212,165,116,0.15)]", color: "from-[#F0DCC8] to-[#E8C8A0] dark:from-[#3A2010] dark:to-[#4A2A18]" },
-            { label: "Lounge", href: "/lounge", emoji: "🎵", colorClass: "hover:border-success/50 hover:shadow-[0_0_15px_rgba(88,168,112,0.15)]", color: "from-[#D8E8D0] to-[#C0D8B8] dark:from-[#1A2E1A] dark:to-[#244024]" },
+            { label: "Scrapbook", href: "/scrapbook", emoji: "📸", colorClass: "hover:border-primary/50 hover:shadow-[0_0_15px_color-mix(in_srgb,var(--primary)_18%,transparent)]", color: "from-rose-100 to-rose-200 dark:from-rose-950 dark:to-rose-900" },
+            { label: "Letters", href: "/letters", emoji: "💌", colorClass: "hover:border-secondary/50 hover:shadow-[0_0_15px_color-mix(in_srgb,var(--secondary)_18%,transparent)]", color: "from-purple-100 to-purple-200 dark:from-purple-950 dark:to-purple-900" },
+            { label: "Comfort", href: "/comfort", emoji: "🫂", colorClass: "hover:border-accent/50 hover:shadow-[0_0_15px_color-mix(in_srgb,var(--accent)_18%,transparent)]", color: "from-amber-100 to-amber-200 dark:from-amber-950 dark:to-amber-900" },
+            { label: "Lounge", href: "/lounge", emoji: "🎵", colorClass: "hover:border-success/50 hover:shadow-[0_0_15px_color-mix(in_srgb,var(--success)_18%,transparent)]", color: "from-emerald-100 to-emerald-200 dark:from-emerald-950 dark:to-emerald-900" },
           ].map((action, idx) => (
             <Link
               key={idx}
               href={action.href}
               onClick={() => playSound("tap")}
               className={cn(
-                "flex flex-col items-center justify-center p-4 rounded-2xl bg-card dark:bg-card border border-border hover:bg-card hover:shadow-sm transition-all duration-300 text-center group cursor-pointer active:scale-95 shadow-sm",
+                "flex flex-col items-center justify-center p-4 rounded-2xl bg-card border border-border hover:bg-card hover:shadow-sm transition-all duration-300 text-center group cursor-pointer active:scale-95 shadow-sm",
                 action.colorClass
               )}
             >
@@ -438,11 +431,14 @@ export default function HomePage() {
               countdownTimer.isExpired ? (
                 <p className="text-xl font-bold text-success ">It&apos;s time! 🎉</p>
               ) : (
-                <div className="flex gap-2">
-                  <TimeBlock value={countdownTimer.days} label="days" />
-                  <TimeBlock value={countdownTimer.hours} label="hours" />
-                  <TimeBlock value={countdownTimer.minutes} label="min" />
-                </div>
+                <>
+                  {countdownTimer.days === 0 && <p className="mb-2 text-sm font-bold text-destructive">Less than a day to go</p>}
+                  <div className="flex gap-2">
+                    <TimeBlock value={countdownTimer.days} label="days" />
+                    <TimeBlock value={countdownTimer.hours} label="hours" />
+                    <TimeBlock value={countdownTimer.minutes} label="min" />
+                  </div>
+                </>
               )
             ) : (
               <div className="flex flex-col justify-center min-h-14">
@@ -644,12 +640,12 @@ export default function HomePage() {
                 className="min-h-14 self-start text-sm font-bold text-primary hover:underline cursor-pointer text-left"
               >
                 Show my weather
-                <span className="block text-sm font-normal text-muted-foreground">
+                <span className="block text-sm text-muted-foreground">
                   Uses your location on this device only for the forecast.
                 </span>
               </button>
             )}
-            <p className="text-muted-foreground mt-3 handwritten text-sm">
+            <p className="text-muted-foreground mt-3 text-sm">
               We&apos;re under the same sky ✨
             </p>
           </motion.div>

@@ -104,7 +104,7 @@ export function Sheet({
       onClick={(e) => {
         if (e.target === ref.current && pressedOutside.current) dismiss();
       }}
-      className="sheet m-auto mb-0 max-h-[90dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl border border-border bg-card p-0 text-left text-foreground sm:mb-auto sm:rounded-2xl"
+      className="sheet m-auto mb-0 max-h-[90svh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl border border-border bg-card p-0 text-left text-foreground sm:mb-auto sm:rounded-2xl"
     >
       <div className="p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         <div className="sticky top-0 z-10 -mx-4 -mt-4 mb-2 flex items-center justify-between gap-3 bg-card px-4 pt-4 pb-1">

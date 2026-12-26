@@ -71,7 +71,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           !isOpen && "max-lg:invisible",
           "transition-transform duration-300 ease-in-out",
           isOpen ? "translate-x-0 flex" : "-translate-x-full hidden lg:flex",
-          "lg:translate-x-0 lg:relative lg:h-screen lg:z-auto"
+          "lg:translate-x-0 lg:relative lg:h-svh lg:z-auto"
         )}
       >
         {/* Logo */}
@@ -108,7 +108,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                 playSound("tap");
                 onClose();
               }}
-              className="flex items-center gap-3 p-3 rounded-2xl bg-card/40 dark:bg-[#120B20]/40 backdrop-blur-md border border-border hover:bg-card dark:hover:bg-[#120B20]/80 hover:border-primary/20 transition-all duration-300 group cursor-pointer shadow-sm active:scale-[0.98]"
+              className="flex items-center gap-3 p-3 rounded-2xl bg-card/40 backdrop-blur-md border border-border hover:bg-card hover:border-primary/20 transition-all duration-300 group cursor-pointer shadow-sm active:scale-[0.98]"
             >
               {/* Partner Avatar */}
               <div className="relative shrink-0">
@@ -214,8 +214,9 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                 <span className="text-base group-hover:scale-110 transition-transform duration-200">{item.emoji}</span>
                 <span>{item.label}</span>
                 {item.href === "/comfort" && unread > 0 && (
-                  <span className="ml-auto h-2.5 w-2.5 rounded-full bg-primary">
-                    <span className="sr-only">Unread messages</span>
+                  <span className="ml-auto min-w-5 rounded-full bg-primary px-1 text-center text-xs font-bold leading-5 text-primary-foreground">
+                    {unread > 99 ? "99+" : unread}
+                    <span className="sr-only"> unread messages</span>
                   </span>
                 )}
               </Link>
@@ -227,7 +228,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         <div className="p-4 border-t border-border flex flex-col items-center gap-3 w-full">
           <GlobalRefreshButton />
           <ThemeToggle />
-          <p className="text-xs text-muted-foreground text-center handwritten text-base">
+          <p className="text-xs text-muted-foreground text-center">
             Made with love ♥
           </p>
         </div>
@@ -304,7 +305,7 @@ function ThemeToggle() {
         {resolvedTheme === "dark" ? (
           <Sun className="w-4 h-4 text-amber-400 group-hover:rotate-45 transition-transform duration-500" />
         ) : (
-          <Moon className="w-4 h-4 text-indigo-500 group-hover:-rotate-12 transition-transform duration-500" />
+          <Moon className="w-4 h-4 text-purple-500 group-hover:-rotate-12 transition-transform duration-500" />
         )}
         <span>{resolvedTheme === "dark" ? "Light Mode" : "Dark Mode"}</span>
       </span>

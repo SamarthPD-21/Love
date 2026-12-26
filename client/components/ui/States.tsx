@@ -27,7 +27,7 @@ function LoadingItem({ shape, itemClassName = "", index }: Pick<LoadingProps, "s
       return <span className={`loading-shape rounded-2xl ${index % 2 ? "ml-auto h-11 w-2/5 rounded-br-sm" : "h-16 w-3/5 rounded-bl-sm"}`} />;
     case "envelope":
       return (
-        <span className="loading-shape aspect-[1.6] w-full max-w-sm rounded-xl">
+        <span className="loading-shape aspect-[1.6] w-full rounded-xl">
           <span className="block h-1/2 bg-primary/5 [clip-path:polygon(0_0,50%_100%,100%_0)]" />
         </span>
       );

@@ -148,7 +148,7 @@ export default function ChatView() {
     return isError ? (
       <LoadError message={errorText(error, "Couldn't load your messages.")} onRetry={() => void refetch()} />
     ) : (
-      <Loading label="Loading your messages" shape="chat" count={5} className="flex min-h-[55dvh] flex-col justify-end gap-3 p-4" />
+      <Loading label="Loading your messages" shape="chat" count={5} className="flex min-h-[55svh] flex-col justify-end gap-3 p-4" />
     );
   }
   if (!linked) {

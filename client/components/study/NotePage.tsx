@@ -306,7 +306,7 @@ export function NotePage({ id: asked }: { id: string }) {
           </div>
           <div>
             <label className={label} htmlFor="note-body-field">Text</label>
-            <textarea id="note-body-field" ref={text} className={`${field} min-h-[50dvh] py-2`} value={draft.body}
+            <textarea id="note-body-field" ref={text} className={`${field} min-h-[50svh] py-2`} value={draft.body}
               readOnly={busy} aria-invalid={bodyLength > NOTE_BODY} onChange={(e) => change({ body: e.target.value })} />
             {bodyLength > NOTE_BODY - 1000 ? <p className={meta}>{bodyLength} of {NOTE_BODY} characters</p> : null}
           </div>
@@ -346,7 +346,7 @@ export function NotePage({ id: asked }: { id: string }) {
               <p className={meta}>Nothing of yours is lost. Their version · {formatMoment(theirs.updatedAt)}</p>
             </div>
             <p className="break-words text-base font-semibold text-foreground [overflow-wrap:anywhere]">{theirs.title}</p>
-            <div className="max-h-[50dvh] overflow-y-auto" tabIndex={0} role="group" aria-label="Their text">
+            <div className="max-h-[50svh] overflow-y-auto" tabIndex={0} role="group" aria-label="Their text">
               <Body text={theirs.body} />
             </div>
             {leaving === "theirs" ? (

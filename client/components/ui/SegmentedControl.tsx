@@ -30,7 +30,7 @@ export function SegmentedControl({ items, activeId, onChange, onIntent, classNam
   return (
     <div
       className={cn(
-        "flex w-full gap-1 rounded-full border border-border bg-muted p-1 sm:mx-auto sm:w-fit",
+        "flex w-full gap-1 rounded-full border border-border bg-muted p-1 sm:w-fit",
         className
       )}
     >

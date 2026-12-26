@@ -41,7 +41,7 @@ const refocus = (id: string) => (element: HTMLAnchorElement | null) => {
 export const editorName = (id: string, data: Pick<NoteList, "me" | "partner">) =>
   id === data.me._id ? "you" : (data.partner?.name ?? "your partner");
 
-const rowStyle = "block min-h-[44px] rounded-lg py-2 hover:bg-muted/50";
+const rowStyle = "-mx-2 block min-h-[44px] rounded-lg px-2 py-2 hover:bg-muted/60";
 
 function Row({ note, data, kept }: { note: NoteSummary; data: NoteList; kept: ReturnType<typeof drafts> }) {
   return (
@@ -59,7 +59,7 @@ function Row({ note, data, kept }: { note: NoteSummary; data: NoteList; kept: Re
       </Jump>
       {kept.length > 1 && kept.map((draft, index) => (
         <Jump key={draft.id} href={noteUrl(draft.id.includes("~") ? draft.id : `${draft.id}~`)}
-          className={`${rowStyle} break-words pl-4 text-sm font-semibold text-primary`}>
+          className={`${rowStyle} break-words pl-6 text-sm font-semibold text-primary`}>
           Unsaved draft {index + 1} · {draft.title || "Untitled note"}
         </Jump>
       ))}

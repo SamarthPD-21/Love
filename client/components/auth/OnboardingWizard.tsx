@@ -248,7 +248,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="your@email.com"
                         required
-                        className="w-full pl-10 pr-4 py-3 rounded-xl bg-muted/30 border border-border text-foreground transition-all duration-200 focus:border-primary focus:ring-1 focus:ring-primary focus:bg-background"
+                        className="w-full pl-10 pr-4 py-3 rounded-xl bg-muted/30 border border-border text-foreground transition-all duration-200 focus:bg-background"
                       />
                     </div>
                   </div>
@@ -264,7 +264,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••"
                         required
-                        className="w-full pl-10 pr-12 py-3 rounded-xl bg-muted/30 border border-border text-foreground transition-all duration-200 focus:border-primary focus:ring-1 focus:ring-primary focus:bg-background"
+                        className="w-full pl-10 pr-12 py-3 rounded-xl bg-muted/30 border border-border text-foreground transition-all duration-200 focus:bg-background"
                       />
                       <button
                         type="button"
@@ -350,7 +350,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="you@example.com"
-                        className="w-full pl-10 pr-4 py-3 rounded-xl bg-muted/30 border border-border text-foreground transition-all duration-200 focus:border-primary focus:ring-1 focus:ring-primary focus:bg-background"
+                        className="w-full pl-10 pr-4 py-3 rounded-xl bg-muted/30 border border-border text-foreground transition-all duration-200 focus:bg-background"
                       />
                     </div>
                   </div>
@@ -369,7 +369,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                         value={resetCode}
                         onChange={(e) => setResetCode(e.target.value.toUpperCase())}
                         placeholder="ABCD2345"
-                        className="w-full pl-10 pr-4 py-3 rounded-xl font-mono tracking-widest bg-muted/30 border border-border text-foreground transition-all duration-200 focus:border-primary focus:ring-1 focus:ring-primary focus:bg-background"
+                        className="w-full pl-10 pr-4 py-3 rounded-xl font-mono tracking-widest bg-muted/30 border border-border text-foreground transition-all duration-200 focus:bg-background"
                       />
                     </div>
                   </div>
@@ -387,7 +387,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="At least 6 characters"
-                        className="w-full pl-10 pr-12 py-3 rounded-xl bg-muted/30 border border-border text-foreground transition-all duration-200 focus:border-primary focus:ring-1 focus:ring-primary focus:bg-background"
+                        className="w-full pl-10 pr-12 py-3 rounded-xl bg-muted/30 border border-border text-foreground transition-all duration-200 focus:bg-background"
                       />
                       <button
                         type="button"
@@ -468,7 +468,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                         onChange={(e) => setName(e.target.value)}
                         placeholder="What should they call you?"
                         required
-                        className="w-full pl-10 pr-4 py-3 rounded-xl bg-muted/30 border border-border text-foreground transition-all duration-200 focus:border-primary focus:ring-1 focus:ring-primary focus:bg-background"
+                        className="w-full pl-10 pr-4 py-3 rounded-xl bg-muted/30 border border-border text-foreground transition-all duration-200 focus:bg-background"
                       />
                     </div>
                   </div>
@@ -484,7 +484,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="your@email.com"
                         required
-                        className="w-full pl-10 pr-4 py-3 rounded-xl bg-muted/30 border border-border text-foreground transition-all duration-200 focus:border-primary focus:ring-1 focus:ring-primary focus:bg-background"
+                        className="w-full pl-10 pr-4 py-3 rounded-xl bg-muted/30 border border-border text-foreground transition-all duration-200 focus:bg-background"
                       />
                     </div>
                   </div>
@@ -501,7 +501,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                         placeholder="At least 6 characters"
                         required
                         minLength={6}
-                        className="w-full pl-10 pr-12 py-3 rounded-xl bg-muted/30 border border-border text-foreground transition-all duration-200 focus:border-primary focus:ring-1 focus:ring-primary focus:bg-background"
+                        className="w-full pl-10 pr-12 py-3 rounded-xl bg-muted/30 border border-border text-foreground transition-all duration-200 focus:bg-background"
                       />
                       <button
                         type="button"
@@ -568,7 +568,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                         onChange={(e) => setInviteCode(e.target.value)}
                         placeholder="Enter the 8-character code"
                         required
-                        className="w-full pl-10 pr-4 py-3 rounded-xl bg-muted/30 border border-border text-foreground transition-all duration-200 focus:border-primary focus:ring-1 focus:ring-primary focus:bg-background"
+                        className="w-full pl-10 pr-4 py-3 rounded-xl bg-muted/30 border border-border text-foreground transition-all duration-200 focus:bg-background"
                       />
                     </div>
                   </div>
@@ -584,7 +584,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                         onChange={(e) => setName(e.target.value)}
                         placeholder="What should they call you?"
                         required
-                        className="w-full pl-10 pr-4 py-3 rounded-xl bg-muted/30 border border-border text-foreground transition-all duration-200 focus:border-primary focus:ring-1 focus:ring-primary focus:bg-background"
+                        className="w-full pl-10 pr-4 py-3 rounded-xl bg-muted/30 border border-border text-foreground transition-all duration-200 focus:bg-background"
                       />
                     </div>
                   </div>
@@ -600,7 +600,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="your@email.com"
                         required
-                        className="w-full pl-10 pr-4 py-3 rounded-xl bg-muted/30 border border-border text-foreground transition-all duration-200 focus:border-primary focus:ring-1 focus:ring-primary focus:bg-background"
+                        className="w-full pl-10 pr-4 py-3 rounded-xl bg-muted/30 border border-border text-foreground transition-all duration-200 focus:bg-background"
                       />
                     </div>
                   </div>
@@ -617,7 +617,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                         placeholder="At least 6 characters"
                         required
                         minLength={6}
-                        className="w-full pl-10 pr-12 py-3 rounded-xl bg-muted/30 border border-border text-foreground transition-all duration-200 focus:border-primary focus:ring-1 focus:ring-primary focus:bg-background"
+                        className="w-full pl-10 pr-12 py-3 rounded-xl bg-muted/30 border border-border text-foreground transition-all duration-200 focus:bg-background"
                       />
                       <button
                         type="button"
@@ -675,7 +675,7 @@ export function OnboardingWizard({ defaultStep = "login" }: { defaultStep?: Wiza
                     >
                       {generatedCode}
                       {copied ? (
-                        <Check className="w-6 h-6 text-green-500" />
+                        <Check className="w-6 h-6 text-emerald-500" />
                       ) : (
                         <Copy className="w-5 h-5 text-muted-foreground hover:text-primary transition-colors" />
                       )}

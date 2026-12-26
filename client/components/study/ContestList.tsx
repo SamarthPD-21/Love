@@ -64,7 +64,7 @@ export function ContestList({ contests, me, partner }: Pick<StudyPractice, "cont
         ))}
       </ul>
       {sorted.length > SHOWN ? (
-        <button type="button" className={linkButton} aria-expanded={all} onClick={() => setAll(!all)}>
+        <button type="button" className={`${linkButton} -ml-2`} aria-expanded={all} onClick={() => setAll(!all)}>
           {all ? "Show fewer" : `Show all ${sorted.length}`}
         </button>
       ) : null}

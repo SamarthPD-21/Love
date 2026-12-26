@@ -437,6 +437,14 @@ export function useSaveCheckin(date: string) {
 const stamp = (day: string) => new Date(`${day}T00:00:00Z`);
 export const addDays = (day: string, n: number) =>
   new Date(stamp(day).getTime() + n * 86_400_000).toISOString().slice(0, 10);
+/** How soon a day is, in words; null when it is more than a week off. */
+export function dueInWords(day: string, today: string): string | null {
+  const n = Math.round((stamp(day).getTime() - stamp(today).getTime()) / 86_400_000);
+  if (n < 0) return n === -1 ? "Overdue by 1 day" : `Overdue by ${-n} days`;
+  if (n === 0) return "Due today";
+  if (n === 1) return "Due tomorrow";
+  return n <= 7 ? `Due in ${n} days` : null;
+}
 /** The Monday of the week a date from the address falls in; null when it is not a real date. */
 export function mondayFrom(value: string | null): string | null {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;

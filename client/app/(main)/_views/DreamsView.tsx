@@ -13,6 +13,7 @@ import { StudyLink } from "@/components/study/StudyLink";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
+import { dueInWords } from "@/lib/study";
 import { formatDay } from "@/components/study/styles";
 
 interface Dream {
@@ -110,7 +111,7 @@ export default function DreamsPage() {
   return (
     <div className="flex flex-col pb-8">
       {/* Header */}
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-2 mb-4">
         <button
           onClick={() => setIsModalOpen(true)}
           className="btn-primary"
@@ -130,9 +131,9 @@ export default function DreamsPage() {
           </div>
           <div className="w-full h-3 bg-muted border border-border/50 rounded-full overflow-hidden">
             <motion.div
-              className="h-full bg-primary"
-              initial={{ width: 0 }}
-              animate={{ width: `${progressPercent}%` }}
+              className="h-full w-full origin-left bg-primary"
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: progressPercent / 100 }}
               transition={{ duration: 0.8, ease: "easeOut" }}
             />
           </div>
@@ -196,7 +197,7 @@ export default function DreamsPage() {
                     </span>
                     {dream.study ? <StudyLink title={dream.title} /> : <AsyncButton busyLabel="Deleting" aria-label="Delete"
                       onClick={(e) => handleDelete(dream._id, e)}
-                      className="rounded-lg text-muted-foreground hover:text-rose-500 transition-colors cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
+                      className="rounded-lg text-muted-foreground hover:text-destructive transition-colors cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                     >
                       <Trash2 className="w-4 h-4" />
                     </AsyncButton>}
@@ -226,12 +227,18 @@ export default function DreamsPage() {
                   )}
                 </div>
 
-                {dream.targetDate && (
-                  <div className="mt-4 pl-8 flex items-center gap-1.5 text-xs text-muted-foreground font-semibold uppercase tracking-wider">
-                    <Calendar className="w-4 h-4 text-primary" />
-                    <span>Target: {dream.study ? formatDay(dream.targetDate.slice(0, 10)) : format(new Date(dream.targetDate), "PP")}</span>
-                  </div>
-                )}
+                {dream.targetDate && (() => {
+                  const day = dream.study ? dream.targetDate.slice(0, 10) : format(new Date(dream.targetDate), "yyyy-MM-dd");
+                  const today = format(new Date(), "yyyy-MM-dd");
+                  const due = dream.isCompleted ? null : dueInWords(day, today);
+                  return (
+                    <div className="mt-4 pl-8 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground font-semibold uppercase tracking-wider">
+                      <Calendar className="w-4 h-4 text-primary" />
+                      {due && <span className={day <= today ? "font-bold text-destructive" : undefined}>{due}</span>}
+                      <span>Target: {dream.study ? formatDay(day) : format(new Date(dream.targetDate), "PP")}</span>
+                    </div>
+                  );
+                })()}
               </motion.div>
             ))}
           </AnimatePresence>
@@ -251,7 +258,7 @@ export default function DreamsPage() {
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. Travel to Switzerland, Buy an apartment"
-                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground transition-all duration-200"
                   />
                 </div>
 
@@ -261,7 +268,7 @@ export default function DreamsPage() {
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="How are we going to make this dream happen?"
-                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground transition-all duration-200"
                   />
                 </div>
 
@@ -271,7 +278,7 @@ export default function DreamsPage() {
                     <select id="dreamsview-3"
                       value={category}
                       onChange={(e) => setCategory(e.target.value as "travel" | "fun" | "house" | "career" | "general")}
-                      className="w-full px-3 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200 cursor-pointer"
+                      className="w-full px-3 py-2.5 rounded-xl bg-background border border-border text-foreground transition-all duration-200 cursor-pointer"
                     >
                       <option value="general">General</option>
                       <option value="travel">Travel</option>
@@ -287,7 +294,7 @@ export default function DreamsPage() {
                       type="date"
                       value={targetDate}
                       onChange={(e) => setTargetDate(e.target.value)}
-                      className="w-full px-3 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                      className="w-full px-3 py-2.5 rounded-xl bg-background border border-border text-foreground transition-all duration-200"
                     />
                   </div>
                 </div>

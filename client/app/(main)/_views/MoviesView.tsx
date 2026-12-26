@@ -298,13 +298,13 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
   return (
     <div className="flex flex-col pb-8">
       {/* Full-screen Theater Date Experience Banner */}
-      <div className="relative overflow-hidden rounded-3xl p-5 mb-8 bg-gradient-to-r from-rose-500/10 via-purple-500/10 to-amber-500/10 border border-primary/20 backdrop-blur-sm flex flex-col sm:flex-row items-center justify-between gap-4 shadow-lg">
+      <div className="relative overflow-hidden rounded-3xl p-5 mb-8 bg-primary/10 border border-primary/20 backdrop-blur-sm flex flex-col sm:flex-row items-center justify-between gap-4 shadow-lg">
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 rounded-2xl bg-primary/15 border border-primary/20 flex items-center justify-center text-primary shrink-0 shadow-inner">
             <Tv className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="font-extrabold text-foreground text-sm sm:text-base font-display">
+            <h3 className="font-extrabold text-foreground text-base font-display">
               Want a real movie date experience?
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
@@ -335,29 +335,31 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
       </div>
 
       {/* Tabs Menu */}
-      <div className="flex border-b border-border/80 mb-6">
-        <button
-          onClick={() => setActiveTab("watchlist")}
-          className={cn(
-            "px-6 py-3 font-semibold text-sm transition-all border-b-2 cursor-pointer",
-            activeTab === "watchlist"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground"
-          )}
-        >
-          Watch Queue {!loading && !isLoadingError && `(${movies.filter((m) => m.status === "watchlist").length})`}
-        </button>
-        <button
-          onClick={() => setActiveTab("watched")}
-          className={cn(
-            "px-6 py-3 font-semibold text-sm transition-all border-b-2 cursor-pointer",
-            activeTab === "watched"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground"
-          )}
-        >
-          Already Watched {!loading && !isLoadingError && `(${movies.filter((m) => m.status === "watched").length})`}
-        </button>
+      <div className="border-b border-border/80 mb-6">
+        <div className="flex flex-wrap gap-x-6">
+          <button
+            onClick={() => setActiveTab("watchlist")}
+            className={cn(
+              "py-3 font-semibold text-sm transition-all border-b-2 cursor-pointer",
+              activeTab === "watchlist"
+                ? "border-primary text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            )}
+          >
+            Watch Queue {!loading && !isLoadingError && `(${movies.filter((m) => m.status === "watchlist").length})`}
+          </button>
+          <button
+            onClick={() => setActiveTab("watched")}
+            className={cn(
+              "py-3 font-semibold text-sm transition-all border-b-2 cursor-pointer",
+              activeTab === "watched"
+                ? "border-primary text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            )}
+          >
+            Already Watched {!loading && !isLoadingError && `(${movies.filter((m) => m.status === "watched").length})`}
+          </button>
+        </div>
       </div>
 
       {/* Grid List */}
@@ -423,7 +425,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                       ) : (
                         <div className="absolute inset-0 bg-gradient-to-br from-secondary to-background flex flex-col items-center justify-center text-muted-foreground">
                           <Film className="w-10 h-10 opacity-40 mb-2" />
-                          <span className="text-xs font-semibold uppercase tracking-widest opacity-60">No Poster</span>
+                          <span className="text-xs font-semibold uppercase tracking-widest">No Poster</span>
                         </div>
                       )}
                       
@@ -440,14 +442,14 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                     </div>
 
                     {/* Right side: Content */}
-                    <div className="flex flex-col flex-1 p-4 sm:p-5 justify-between gap-4">
+                    <div className="flex min-w-0 flex-col flex-1 p-4 sm:p-5 justify-between gap-4">
                       <div>
                         <div className="flex items-start justify-between gap-3 mb-2">
                           <div className="flex flex-col gap-1.5 min-w-0 flex-1">
                             <span className="self-start text-xs font-bold text-primary uppercase tracking-wider bg-primary/10 py-0.5 px-2 rounded-full border border-primary/20">
                               {movie.type}
                             </span>
-                            <h3 className="font-extrabold text-foreground text-lg sm:text-xl leading-tight line-clamp-2">
+                            <h3 className="font-extrabold text-foreground text-lg sm:text-xl leading-tight line-clamp-2 break-words">
                               {movie.title}
                             </h3>
                           </div>
@@ -458,7 +460,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                             <div className="relative" ref={sourceDropdownOpen === movie._id ? dropdownRef : null}>
                               <button
                                 onClick={() => setSourceDropdownOpen(sourceDropdownOpen === movie._id ? null : movie._id)}
-                                className="rounded-xl bg-secondary/80 hover:bg-secondary border border-border/50 text-muted-foreground hover:text-foreground transition-all cursor-pointer gap-1 inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
+                                className="rounded-xl bg-card hover:bg-muted border border-border text-muted-foreground hover:text-foreground transition-all cursor-pointer gap-1 inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                                 title="Select Streaming Source"
                               >
                                 <Settings className="w-4 h-4" />
@@ -466,7 +468,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                               </button>
                               
                               {sourceDropdownOpen === movie._id && (
-                                <div className="absolute right-0 top-full mt-2 w-56 bg-popover text-popover-foreground border border-border rounded-xl shadow-2xl p-1 z-50 origin-top-right">
+                                <div className="absolute right-0 top-full mt-2 w-56 bg-card text-foreground border border-border rounded-xl shadow-2xl p-1 z-50 origin-top-right">
                                   <div className="px-3 py-2 border-b border-border/50 mb-1">
                                     <span className="text-xs font-bold uppercase text-muted-foreground tracking-wider">Select Source</span>
                                   </div>
@@ -479,7 +481,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                                           handleSaveWatchLink(undefined, movie._id, generatedUrl);
                                           setSourceDropdownOpen(null);
                                         }}
-                                        className="w-full text-left px-3 py-2 rounded-lg text-sm text-foreground hover:bg-accent flex items-center justify-between group transition-colors cursor-pointer min-h-[44px]"
+                                        className="w-full text-left px-3 py-2 rounded-lg text-sm text-foreground hover:bg-muted flex items-center justify-between group transition-colors cursor-pointer min-h-[44px]"
                                       >
                                         <span className="flex items-center gap-2">
                                           <span>{src.emoji}</span>
@@ -510,7 +512,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                             <button
                               onClick={() => handleToggleStatus(movie)}
                               title="Mark as Watched"
-                              className="rounded-xl bg-secondary/80 hover:bg-secondary border border-border/50 text-muted-foreground hover:text-emerald-500 hover:border-emerald-500/30 hover:bg-emerald-500/10 transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
+                              className="rounded-xl bg-card hover:bg-muted border border-border text-muted-foreground hover:text-emerald-500 hover:border-emerald-500/30 hover:bg-emerald-500/10 transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                             >
                               <CheckCircle2 className="w-4 h-4" />
                             </button>
@@ -519,7 +521,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                             <AsyncButton busyLabel="Deleting"
                               onClick={(e) => handleDelete(movie._id, e)}
                               title="Delete"
-                              className="rounded-xl bg-secondary/80 hover:bg-secondary border border-border/50 text-muted-foreground hover:text-rose-500 hover:border-rose-500/30 hover:bg-rose-500/10 transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
+                              className="rounded-xl bg-card hover:bg-muted border border-border text-muted-foreground hover:text-destructive hover:border-destructive/30 hover:bg-destructive/10 transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                             >
                               <Trash2 className="w-4 h-4" />
                             </AsyncButton>
@@ -564,7 +566,8 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                     initial={{ opacity: 0, scale: 0.95 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.95 }}
-                    className="group relative rounded-2xl overflow-hidden bg-zinc-900 border border-white/10 aspect-[2/3] shadow-lg hover:shadow-2xl transition-all duration-300"
+                    data-theme="dark"
+                    className="group relative rounded-2xl overflow-hidden bg-card border border-border aspect-[2/3] shadow-lg hover:shadow-2xl transition-all duration-300"
                   >
                     {movie.posterUrl ? (
                       <img 
@@ -573,21 +576,21 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                         className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                     ) : (
-                      <div className="absolute inset-0 bg-gradient-to-br from-zinc-800 to-black flex flex-col items-center justify-center text-muted-foreground">
+                      <div className="absolute inset-0 bg-gradient-to-br from-muted to-background flex flex-col items-center justify-center text-muted-foreground">
                         <Film className="w-12 h-12 opacity-50 mb-2" />
                         <span className="text-xs font-semibold uppercase tracking-widest text-center px-4 leading-tight">{movie.title}</span>
                       </div>
                     )}
                     
                     {/* Watched Overlay */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent opacity-80 group-hover:opacity-90 transition-opacity" />
+                    <div className="absolute inset-0 fade-up [--fade:rgb(6_2_16)] opacity-90 group-hover:opacity-100 transition-opacity" />
                     
                     <div className="absolute inset-0 p-4 flex flex-col justify-end">
                       <div className="transform translate-y-2 group-hover:translate-y-0 transition-transform duration-300">
                         <span className="text-xs font-bold text-primary uppercase tracking-wider bg-primary/20 py-0.5 px-2 rounded-full border border-primary/30 inline-block mb-1.5">
                           {movie.type}
                         </span>
-                        <h3 className="font-bold text-white text-base leading-tight mb-2">
+                        <h3 className="font-bold text-foreground text-base leading-tight mb-2">
                           {movie.title}
                         </h3>
                         
@@ -600,7 +603,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                                   "w-4 h-4",
                                   idx < movie.rating!
                                     ? "text-amber-400 fill-amber-400"
-                                    : "text-white/20"
+                                    : "text-foreground/20"
                                 )}
                               />
                             ))}
@@ -608,26 +611,26 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                         ) : null}
 
                         {movie.review && (
-                          <p className="text-xs text-zinc-300 line-clamp-3 italic opacity-0 group-hover:opacity-100 transition-opacity duration-300 delay-100 handwritten">
-                            "{movie.review}"
+                          <p className="quote pl-3 text-sm text-foreground line-clamp-3 italic sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity duration-300 delay-100">
+                            &ldquo;{movie.review}&rdquo;
                           </p>
                         )}
                       </div>
                     </div>
                     
                     {/* Top actions hidden by default, visible on hover */}
-                    <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                    <div className="absolute top-2 right-2 flex gap-1 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity duration-300">
                       <AsyncButton busyLabel="Updating movie"
                         onClick={() => handleToggleStatus(movie)}
                         title="Mark as Unwatched"
-                        className="rounded-lg bg-black/60 backdrop-blur-md border border-white/20 text-white hover:text-primary transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
+                        className="rounded-lg bg-card/70 backdrop-blur-md border border-border text-foreground hover:text-primary transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                       >
                         <CheckCircle2 className="w-4 h-4" />
                       </AsyncButton>
                       <AsyncButton busyLabel="Deleting"
                         onClick={(e) => handleDelete(movie._id, e)}
                         title="Delete"
-                        className="rounded-lg bg-black/60 backdrop-blur-md border border-white/20 text-white hover:text-rose-500 transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
+                        className="rounded-lg bg-card/70 backdrop-blur-md border border-border text-foreground hover:text-destructive transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                       >
                         <Trash2 className="w-4 h-4" />
                       </AsyncButton>
@@ -653,7 +656,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. Inception, The Office"
-                    className="w-full px-4 py-3 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-3 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground transition-all duration-200"
                   />
                 </div>
 
@@ -712,7 +715,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                           value={watchLink}
                           onChange={(e) => setWatchLink(e.target.value)}
                           placeholder="e.g. https://vidsrc.to/embed/..."
-                          className="w-full px-4 py-3 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                          className="w-full px-4 py-3 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground transition-all"
                         />
                       </motion.div>
                     )}
@@ -723,7 +726,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                           value={watchLink}
                           onChange={(e) => setWatchLink(e.target.value)}
                           placeholder="Paste Google Drive sharing link here..."
-                          className="w-full px-4 py-3 rounded-xl bg-blue-500/5 border border-blue-500/30 text-foreground placeholder:text-blue-500/40 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                          className="w-full px-4 py-3 rounded-xl bg-blue-500/5 border border-blue-500/30 text-foreground placeholder:text-blue-500/40 transition-all"
                         />
                       </motion.div>
                     )}
@@ -774,7 +777,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                         <Star
                           className={cn(
                             "w-8 h-8 transition-colors duration-200",
-                            idx < ratingVal ? "text-amber-400 fill-amber-400" : "text-zinc-700"
+                            idx < ratingVal ? "text-amber-400 fill-amber-400" : "text-foreground/20"
                           )}
                         />
                       </button>
@@ -789,7 +792,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                     value={reviewText}
                     onChange={(e) => setReviewText(e.target.value)}
                     placeholder="Write your review notes (e.g. loved the soundtrack, cried three times!)"
-                    className="w-full px-4 py-3 rounded-xl bg-black/50 border border-white/10 text-white placeholder:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all resize-none handwritten"
+                    className="w-full px-4 py-3 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground transition-all resize-none handwritten"
                   />
                 </div>
 
@@ -826,7 +829,7 @@ export default function MoviesPage({ onStartCinema }: { onStartCinema?: () => vo
                     value={editLinkValue}
                     onChange={(e) => setEditLinkValue(e.target.value)}
                     placeholder="https://..."
-                    className="w-full px-4 py-3 rounded-xl bg-black/50 border border-white/10 text-white placeholder:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all"
+                    className="w-full px-4 py-3 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground transition-all"
                   />
                   <p className="text-xs text-muted-foreground leading-relaxed mt-2">
                     Enter the exact URL you want to embed in the theater or open in a new tab.

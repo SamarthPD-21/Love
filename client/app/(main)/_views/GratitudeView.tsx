@@ -98,7 +98,7 @@ export default function GratitudePage() {
               onChange={(e) => setContent(e.target.value)}
               aria-label="What are you grateful for today?"
               placeholder="What are you grateful for today? e.g. Grateful that you listened to me complain about work..."
-              className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+              className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground transition-all duration-200"
             />
             <button
               type="submit"
@@ -163,7 +163,7 @@ export default function GratitudePage() {
                           </span>
                         </div>
 
-                        <p className="handwritten text-2xl text-foreground leading-relaxed mb-4">
+                        <p className="quote pl-3 handwritten text-2xl text-foreground leading-relaxed mb-4">
                           &ldquo;{item.content}&rdquo;
                         </p>
                       </div>
@@ -173,13 +173,13 @@ export default function GratitudePage() {
                         <button
                           onClick={() => handleLike(item._id, !hasLiked)}
                           className={cn(
-                            "flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider py-1 px-2.5 rounded-lg transition-all cursor-pointer min-h-[44px]",
+                            "flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider py-1 px-2.5 -ml-2.5 rounded-lg transition-all cursor-pointer min-h-[44px]",
                             hasLiked
                               ? "bg-rose-50 dark:bg-rose-950/20 text-primary border border-rose-100 dark:border-rose-900/30"
-                              : "text-muted-foreground hover:text-rose-500"
+                              : "text-muted-foreground hover:text-primary"
                           )}
                         >
-                          <Heart className={cn("w-4 h-4", hasLiked ? "fill-rose-500 text-rose-500" : "")} />
+                          <Heart className={cn("w-4 h-4", hasLiked ? "fill-primary text-primary" : "")} />
                           <span>{item.likes.length || ""} Like</span>
                         </button>
 
@@ -187,7 +187,7 @@ export default function GratitudePage() {
                         {user?._id === item.userId._id && (
                           <AsyncButton busyLabel="Deleting" aria-label="Delete"
                             onClick={() => handleDelete(item._id)}
-                            className="text-muted-foreground hover:text-rose-500 transition-colors cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
+                            className="text-muted-foreground hover:text-destructive transition-colors cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                           >
                             <Trash2 className="w-4 h-4" />
                           </AsyncButton>

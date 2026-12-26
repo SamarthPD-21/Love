@@ -211,8 +211,8 @@ export function AudioRecorder({ onUploadComplete, className }: AudioRecorderProp
       <div className="text-center">
         {isRecording ? (
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping" />
-            <p className="text-sm font-semibold text-rose-500 tabular-nums">
+            <span className="w-2.5 h-2.5 rounded-full bg-destructive animate-ping" />
+            <p className="text-sm font-semibold text-destructive tabular-nums">
               Recording {formatTime(recordTime)}
             </p>
           </div>
@@ -251,11 +251,11 @@ export function AudioRecorder({ onUploadComplete, className }: AudioRecorderProp
             className={cn(
               "w-16 h-16 rounded-full flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-all duration-200",
               isRecording
-                ? "bg-rose-500 text-white animate-pulse"
+                ? "bg-destructive text-destructive-foreground animate-pulse"
                 : "bg-primary text-primary-foreground"
             )}
           >
-            {isRecording ? <Square className="w-6 h-6 fill-white" /> : <Mic className="w-7 h-7" />}
+            {isRecording ? <Square className="w-6 h-6 fill-current" /> : <Mic className="w-7 h-7" />}
           </button>
         ) : (
           /* Play Preview Toggle */
@@ -264,7 +264,7 @@ export function AudioRecorder({ onUploadComplete, className }: AudioRecorderProp
             onClick={togglePreview}
             className="w-16 h-16 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-all duration-200"
           >
-            {isPlayingPreview ? <Pause className="w-6 h-6 fill-white" /> : <Play className="w-6 h-6 fill-white ml-0.5" />}
+            {isPlayingPreview ? <Pause className="w-6 h-6 fill-current" /> : <Play className="w-6 h-6 fill-current ml-0.5" />}
           </button>
         )}
 

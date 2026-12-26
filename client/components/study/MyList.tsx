@@ -126,7 +126,7 @@ export function MyList({ day, name }: { day: StudyToday; name: string }) {
               {tasks.length === 0 ? "No tasks planned" : `${done.length} of ${tasks.length} done`}
             </p>
           </div>
-          <button type="button" className={linkButton} onClick={() => setTracksOpen(true)}>
+          <button type="button" className={`${linkButton} -mr-2`} onClick={() => setTracksOpen(true)}>
             Tracks
           </button>
         </div>

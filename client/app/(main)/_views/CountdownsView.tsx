@@ -80,7 +80,7 @@ export default function CountdownsPage() {
   return (
     <div className="flex flex-col pb-8">
       {/* Header */}
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-2 mb-4">
         <button
           onClick={() => setIsModalOpen(true)}
           className="btn-primary"
@@ -124,7 +124,7 @@ export default function CountdownsPage() {
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. Next Hug, Trip to Beach"
-                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground transition-all duration-200"
                   />
                 </div>
 
@@ -134,7 +134,7 @@ export default function CountdownsPage() {
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Describe what we are waiting for!"
-                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground transition-all duration-200"
                   />
                 </div>
 
@@ -145,7 +145,7 @@ export default function CountdownsPage() {
                     required
                     value={targetDate}
                     onChange={(e) => setTargetDate(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground transition-all duration-200"
                   />
                 </div>
 
@@ -195,7 +195,7 @@ function CountdownCard({ countdown, onDelete }: { countdown: Countdown; onDelete
           </h3>
           {countdown.study ? <StudyLink title={countdown.title} /> : <AsyncButton busyLabel="Deleting"
             onClick={() => onDelete(countdown._id)}
-            className="rounded-lg text-muted-foreground hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
+            className="rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
             title="Delete countdown"
           >
             <Trash2 className="w-4 h-4" />
@@ -226,6 +226,8 @@ function CountdownCard({ countdown, onDelete }: { countdown: Countdown; onDelete
             It&apos;s time! 🎉
           </div>
         ) : (
+          <>
+          {timer.days === 0 && <p className="mb-2 text-sm font-bold text-destructive">Less than a day to go</p>}
           <div className="grid grid-cols-4 gap-2 text-center bg-background border border-border/50 rounded-2xl p-3">
             <div className="flex flex-col">
               <span className="text-xl sm:text-2xl font-bold text-foreground tabular-nums">
@@ -252,6 +254,7 @@ function CountdownCard({ countdown, onDelete }: { countdown: Countdown; onDelete
               <span className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Sec</span>
             </div>
           </div>
+          </>
         )}
       </div>
     </motion.div>

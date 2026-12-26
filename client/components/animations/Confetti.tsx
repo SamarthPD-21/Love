@@ -19,14 +19,13 @@ interface Particle {
 }
 
 const COLORS = [
-  "#E8587A", // primary rose
-  "#B8A9C9", // mauve
-  "#D4A574", // gold
-  "#FFD700", // gold-bright
-  "#FF6B9D", // pink
-  "#C084FC", // purple
-  "#F97316", // orange
-  "#34D399", // emerald
+  "#BE3A6F", // primary
+  "#E4588D", // primary, dark theme
+  "#B6AACA", // secondary
+  "#D4A574", // accent
+  "#5B9A6F", // success
+  "#E9C5A0", // warm
+  "#D0A239", // warning
 ];
 
 // Particle count caps — keeps total GPU/CPU work bounded

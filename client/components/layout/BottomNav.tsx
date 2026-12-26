@@ -44,7 +44,7 @@ export function BottomNav({ onMenuOpen, menuOpen }: BottomNavProps) {
       className={cn(
         "fixed bottom-0 left-0 right-0 z-50 lg:hidden",
         "bg-card backdrop-blur-xl border-t border-border",
-        "shadow-[0_-1px_20px_rgba(0,0,0,0.06)]",
+        "shadow-[0_-1px_20px_rgb(var(--shadow-ink)/8%)]",
         "pb-[env(safe-area-inset-bottom)]"
       )}
     >
@@ -85,8 +85,9 @@ export function BottomNav({ onMenuOpen, menuOpen }: BottomNavProps) {
                 {item.emoji}
               </span>
               {item.href === "/comfort" && unread > 0 && (
-                <span className="absolute left-1/2 top-1.5 ml-2.5 h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-card">
-                  <span className="sr-only">Unread messages</span>
+                <span className="absolute left-1/2 top-0.5 ml-2 min-w-5 rounded-full bg-primary px-1 text-center text-xs font-bold leading-5 text-primary-foreground ring-2 ring-card">
+                  {unread > 99 ? "99+" : unread}
+                  <span className="sr-only"> unread messages</span>
                 </span>
               )}
               <span className={cn(

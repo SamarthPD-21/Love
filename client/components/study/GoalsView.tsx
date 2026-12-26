@@ -7,7 +7,7 @@ import { Check, ChevronRight } from "lucide-react";
 import { LoadError, Loading, StaleNote } from "@/components/ui/States";
 import { duration, ease } from "@/lib/motion";
 import {
-  daysInWords, errorText, goalsKey, useGoalChange, useStudyGoals, useTickStep, whoseDeadline,
+  daysInWords, dueInWords, errorText, goalsKey, useGoalChange, useStudyGoals, useTickStep, whoseDeadline,
   type Deadline, type Goal, type StudyGoals,
 } from "@/lib/study";
 import { DeadlineSheet } from "./DeadlineSheet";
@@ -52,7 +52,7 @@ function Deadlines({ data }: { data: StudyGoals }) {
         return (
           <li key={d._id} className="border-t border-border py-1 first:border-t-0">
             {d.canEdit ? (
-              <button type="button" id={`deadline-${d._id}`} className="block min-h-[44px] w-full py-1 text-left"
+              <button type="button" id={`deadline-${d._id}`} className="-mx-2 block min-h-[44px] w-[calc(100%+16px)] rounded-lg px-2 py-1 text-left hover:bg-muted/60"
                 onClick={() => setEditing(d)}>
                 {body}
                 <span className="sr-only">Edit deadline</span>
@@ -134,6 +134,7 @@ function GoalCard({
           <p className={`break-words ${meta}`}>
             {[
               track ? trackLabel(track) : null,
+              !goal.done && goal.targetDay ? dueInWords(goal.targetDay, data.today) : null,
               goal.targetDay ? `By ${formatDay(goal.targetDay)}` : null,
               steps.length ? `${done} of ${steps.length} steps` : null,
             ]
@@ -143,7 +144,7 @@ function GoalCard({
           {goal.description ? <p className={`break-words ${meta}`}>{goal.description}</p> : null}
         </div>
         {onEdit ? (
-          <button type="button" id={`goal-${goal._id}`} className={linkButton} onClick={onEdit}>
+          <button type="button" id={`goal-${goal._id}`} className={`${linkButton} -mr-2`} onClick={onEdit}>
             Edit<span className="sr-only"> {goal.title}</span>
           </button>
         ) : null}

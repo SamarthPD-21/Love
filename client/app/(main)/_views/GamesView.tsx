@@ -70,7 +70,7 @@ export default function GamesPage() {
   return (
     <div className="flex flex-col pb-8">
       {/* Header */}
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-2 mb-4">
 
         {/* Sound toggle button */}
         <button

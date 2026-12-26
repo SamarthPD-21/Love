@@ -10,7 +10,7 @@ import { Logo } from "@/components/ui/Logo";
 import { useAuthStore } from "@/stores/useAuthStore";
 
 const inputClass =
-  "w-full pl-10 pr-12 py-3 rounded-xl text-sm bg-muted/30 border border-border text-foreground transition-all duration-200 focus:border-primary focus:ring-1 focus:ring-primary focus:bg-background";
+  "w-full pl-10 pr-12 py-3 rounded-xl text-sm bg-muted/30 border border-border text-foreground transition-all duration-200 focus:bg-background";
 
 export function ResetPasswordForm({ email, token }: { email: string; token: string }) {
   const router = useRouter();

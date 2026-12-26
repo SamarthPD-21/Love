@@ -43,7 +43,7 @@ export default function MemoryDetailPage() {
 
   if (isLoading) {
     return (
-      <Loading label="Loading memory" shape="photo" className="block max-w-4xl mx-auto pt-16" itemClassName="[&>span:first-child]:mx-auto [&>span:first-child]:max-w-[calc(70dvh*4/3)]" />
+      <Loading label="Loading memory" shape="photo" className="block max-w-4xl mx-auto pt-16" itemClassName="[&>span:first-child]:mx-auto [&>span:first-child]:max-w-[calc(70svh*4/3)]" />
     );
   }
 
@@ -54,7 +54,7 @@ export default function MemoryDetailPage() {
 
   if (missing || !memory) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[50vh] text-center space-y-4">
+      <div className="flex flex-col items-center justify-center min-h-[50svh] text-center space-y-4">
         <span aria-hidden="true" className="text-5xl">💔</span>
         <h1 className="type-section">This memory is no longer available</h1>
         <button onClick={() => router.push("/scrapbook")} className="btn-primary">
@@ -94,7 +94,7 @@ export default function MemoryDetailPage() {
         {media.length > 0 ? (
           <div className="p-3 pb-0">
             {/* 4:3 like the card, reserved before the photo arrives. */}
-            <div ref={frame} className="relative z-10 mx-auto aspect-[4/3] w-full max-w-[calc(70dvh*4/3)] overflow-hidden rounded-lg bg-muted">
+            <div ref={frame} className="relative z-10 mx-auto aspect-[4/3] w-full max-w-[calc(70svh*4/3)] overflow-hidden rounded-lg bg-muted">
               <Media url={current} video={isVideo(current)} alt={memory.title} className="w-full h-full object-contain" />
               {memory.favorite && (
                 <span role="img" aria-label="Favourite" className="absolute top-3 right-3 rounded-full bg-card p-2 text-primary shadow-sm">
@@ -119,7 +119,7 @@ export default function MemoryDetailPage() {
             </div>
 
             {media.length > 1 && (
-              <div className="flex overflow-x-auto gap-2 py-3 hide-scrollbar">
+              <div className="flex flex-wrap gap-2 py-3">
                 {media.map((url, index) => (
                   <button
                     key={index}

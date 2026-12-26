@@ -131,7 +131,7 @@ export function AlbumTabs({
                   value={newAlbumName}
                   onChange={(e) => setNewAlbumName(e.target.value)}
                   required
-                  className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="w-full px-4 py-2.5 bg-background rounded-xl border border-border"
                 />
               </div>
 
@@ -142,7 +142,7 @@ export function AlbumTabs({
                   value={newAlbumDesc}
                   onChange={(e) => setNewAlbumDesc(e.target.value)}
                   rows={3}
-                  className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+                  className="w-full px-4 py-2.5 bg-background rounded-xl border border-border resize-none"
                 />
               </div>
 

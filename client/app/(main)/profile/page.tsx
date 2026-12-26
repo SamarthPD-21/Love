@@ -131,7 +131,7 @@ export default function ProfilePage() {
 
   return (
     <>
-      <div className="min-h-[calc(100dvh-6rem)] pb-12 max-w-5xl mx-auto px-4 sm:px-6">
+      <div className="min-h-[calc(100svh-6rem)] pb-12 max-w-5xl mx-auto px-4 sm:px-6">
         
         {/* Title Banner */}
         <div className="mb-10 text-center sm:text-left relative py-6">
@@ -194,7 +194,7 @@ export default function ProfilePage() {
                       type="text"
                       value={editName}
                       onChange={(e) => setEditName(e.target.value)}
-                      className="w-full px-4 py-2 rounded-xl bg-muted/50 border border-border/80 focus:border-primary focus:outline-none transition-all font-semibold"
+                      className="w-full px-4 py-2 rounded-xl bg-muted/50 border border-border/80 transition-all font-semibold"
                       placeholder="Your name"
                       required
                     />
@@ -404,7 +404,7 @@ export default function ProfilePage() {
             onClick={handleSendHug}
             whileHover={{ scale: 1.04 }}
             whileTap={{ scale: 0.96 }}
-            className="min-h-[44px] px-6 py-3 rounded-full bg-gradient-to-r from-primary to-accent text-primary-foreground font-extrabold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 mx-auto cursor-pointer"
+            className="btn-primary mx-auto"
           >
             <span>🫂</span> Send a Hug!
           </motion.button>
@@ -428,19 +428,19 @@ export default function ProfilePage() {
             </div>
 
             <form onSubmit={handleSaveAnniversary} className="w-full md:w-auto shrink-0">
-            <Fields saving={isSavingAnniversary} className="flex flex-col sm:flex-row gap-3">
+            <Fields saving={isSavingAnniversary} className="flex flex-wrap gap-3">
               <input
                 type="date"
                 aria-label="Anniversary date"
                 value={anniversaryDate}
                 onChange={(e) => setDateEdit(e.target.value)}
-                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-muted/50 border border-border/80 focus:border-primary focus:outline-none transition-all font-semibold cursor-pointer"
+                className="min-w-36 flex-1 sm:flex-none px-4 py-2 rounded-xl bg-muted/50 border border-border/80 transition-all font-semibold cursor-pointer"
                 required
               />
               <button
                 type="submit"
                 disabled={isSavingAnniversary}
-                className="btn-primary w-full sm:w-auto"
+                className="btn-primary flex-1 sm:flex-none"
               >
                 {isSavingAnniversary ? (
                   <Loader2 className="w-4 h-4 animate-spin" />

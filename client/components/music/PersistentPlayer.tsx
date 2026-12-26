@@ -198,7 +198,7 @@ export default function PersistentPlayer() {
                 setIsMinimized(false);
               }}
               className={cn(
-                "fixed z-40 w-12 h-12 rounded-full bg-gradient-to-tr from-primary to-accent border border-primary/20 flex items-center justify-center text-white shadow-2xl cursor-pointer active:scale-95",
+                "fixed z-40 w-12 h-12 rounded-full bg-primary border border-primary/20 flex items-center justify-center text-primary-foreground shadow-2xl cursor-pointer active:scale-95",
                 "bottom-24 right-4 sm:bottom-6 sm:right-6" // position adjustments
               )}
               whileHover={{ scale: 1.05 }}
@@ -226,13 +226,10 @@ export default function PersistentPlayer() {
               exit={{ opacity: 0, y: 50, scale: 0.95 }}
               transition={{ type: "spring", stiffness: 220, damping: 22 }}
               className={cn(
-                "fixed z-40 border border-border shadow-2xl backdrop-blur-md bg-card/85 dark:bg-[#0B0615]/85 rounded-2xl p-4 flex flex-col gap-3",
+                "fixed z-40 border border-border shadow-2xl backdrop-blur-md bg-card/90 rounded-2xl p-4 flex flex-col gap-3",
                 "bottom-24 left-4 right-4 sm:left-auto sm:w-80 sm:bottom-6 sm:right-6" // Bottom right on desktop
               )}
             >
-              {/* Ambient Background Glow */}
-              <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-primary/5 via-accent/5 to-transparent pointer-events-none" />
-
               {/* Header info */}
               <div className="flex items-center justify-between gap-3 relative z-10">
                 <div className="flex items-center gap-3 min-w-0">
@@ -242,7 +239,7 @@ export default function PersistentPlayer() {
                       playSound("tap");
                       setIsMinimized(true);
                     }}
-                    className="relative w-10 h-10 rounded-full bg-gradient-to-tr from-primary to-accent border border-primary/20 flex items-center justify-center text-white shrink-0 shadow-md cursor-pointer active:scale-95 hover:brightness-105 group"
+                    className="relative w-10 h-10 rounded-full bg-primary border border-primary/20 flex items-center justify-center text-primary-foreground shrink-0 shadow-md cursor-pointer active:scale-95 hover:brightness-105 group"
                     title="Click to minimize player"
                   >
                     <motion.div
@@ -275,20 +272,14 @@ export default function PersistentPlayer() {
                     {[1, 2, 3, 4].map((bar) => (
                       <motion.div
                         key={bar}
-                        animate={
-                          isPlaying
-                            ? {
-                                height: [4, bar * 4, 4],
-                              }
-                            : { height: 4 }
-                        }
+                        animate={{ scaleY: isPlaying ? [0.25, bar / 4, 0.25] : 0.25 }}
                         transition={{
                           duration: 0.8,
                           repeat: Infinity,
                           delay: bar * 0.15,
                           ease: "easeInOut",
                         }}
-                        className="w-0.5 bg-primary rounded-full"
+                        className="h-4 w-0.5 origin-bottom bg-primary rounded-full"
                       />
                     ))}
                   </div>
@@ -302,7 +293,7 @@ export default function PersistentPlayer() {
                       "rounded-lg transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center",
                       showVideo 
                         ? "text-primary hover:bg-primary/10" 
-                        : "text-muted-foreground hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5"
+                        : "text-muted-foreground hover:text-foreground hover:bg-muted"
                     )}
                     title={showVideo ? "Hide Video Preview" : "Show Video Preview"}
                   >
@@ -314,7 +305,7 @@ export default function PersistentPlayer() {
                       playSound("tap");
                       setIsMinimized(true);
                     }}
-                    className="rounded-lg text-muted-foreground hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5 transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
+                    className="rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                     title="Minimize"
                   >
                     <Minimize2 className="w-4 h-4" />
@@ -325,7 +316,7 @@ export default function PersistentPlayer() {
                       playSound("tap");
                       stopSong();
                     }}
-                    className="rounded-lg text-muted-foreground hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
+                    className="rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                     title="Close Player"
                   >
                     <X className="w-4 h-4" />
@@ -342,7 +333,7 @@ export default function PersistentPlayer() {
                   max={duration || 100}
                   value={currentTime}
                   onChange={handleSliderChange}
-                  className="w-full h-1.5 rounded-lg bg-border accent-primary cursor-pointer appearance-none outline-none focus:outline-none transition-all"
+                  className="w-full h-1.5 rounded-lg bg-border accent-primary cursor-pointer appearance-none transition-all"
                 />
                 <div className="flex justify-between items-center text-xs text-muted-foreground font-semibold">
                   <span>{formatTime(currentTime)}</span>
@@ -356,19 +347,21 @@ export default function PersistentPlayer() {
                 <div className="flex items-center gap-2">
                   <button
                     onClick={handlePlayPause}
-                    className="w-8 h-8 rounded-lg bg-primary hover:bg-primary-hover text-white flex items-center justify-center shadow-md active:scale-95 transition-all cursor-pointer"
+                    aria-label={isPlaying ? "Pause" : "Play"}
+                    className="w-8 h-8 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground flex items-center justify-center shadow-md active:scale-95 transition-all cursor-pointer"
                   >
-                    {isPlaying ? <Pause className="w-4 h-4 fill-white" /> : <Play className="w-4 h-4 fill-white ml-0.5" />}
+                    {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
                   </button>
                   <button
                     onClick={() => {
                       playSound("tap");
                       stopSong();
                     }}
-                    className="w-8 h-8 rounded-lg bg-muted hover:bg-muted-hover text-muted-foreground hover:text-foreground flex items-center justify-center active:scale-95 transition-all cursor-pointer"
+                    className="w-8 h-8 rounded-lg bg-muted hover:bg-border text-muted-foreground hover:text-foreground flex items-center justify-center active:scale-95 transition-all cursor-pointer"
                     title="Stop"
+                    aria-label="Stop"
                   >
-                    <Square className="w-4 h-4 fill-muted-foreground/35" />
+                    <Square className="w-4 h-4 fill-current" />
                   </button>
                 </div>
 
@@ -391,7 +384,7 @@ export default function PersistentPlayer() {
                       setVolume(v);
                       if (v > 0) setMuted(false);
                     }}
-                    className="w-16 h-1 rounded bg-border accent-primary cursor-pointer appearance-none outline-none"
+                    className="w-16 h-1 rounded bg-border accent-primary cursor-pointer appearance-none"
                   />
                 </div>
               </div>

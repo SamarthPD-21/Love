@@ -95,7 +95,7 @@ export function AudioPlayer({
         onClick={togglePlay}
         className="w-10 h-10 rounded-xl bg-primary text-primary-foreground flex items-center justify-center flex-shrink-0 hover:bg-primary-hover transition-colors shadow-sm"
       >
-        {isPlaying ? <Pause className="w-4 h-4 fill-white" /> : <Play className="w-4 h-4 fill-white ml-0.5" />}
+        {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
       </button>
 
       {/* Info & Controls */}
@@ -133,7 +133,7 @@ export function AudioPlayer({
           max={playerDuration || 100}
           value={currentTime}
           onChange={handleSeek}
-          className="w-full h-1 bg-muted rounded-lg appearance-none cursor-pointer accent-primary border-none outline-none"
+          className="w-full h-1 bg-muted rounded-lg appearance-none cursor-pointer accent-primary border-none"
         />
       </div>
 
@@ -156,7 +156,7 @@ export function AudioPlayer({
             setVolume(parseFloat(e.target.value));
             setIsMuted(false);
           }}
-          className="w-16 h-1 bg-muted rounded-lg appearance-none cursor-pointer accent-primary border-none outline-none"
+          className="w-16 h-1 bg-muted rounded-lg appearance-none cursor-pointer accent-primary border-none"
         />
       </div>
     </div>

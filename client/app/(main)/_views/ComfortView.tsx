@@ -68,7 +68,7 @@ export default function ComfortPage() {
     <div className="flex flex-col pb-8">
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch flex-1">
         {/* Left/Middle Column: Reassurance card & Hug Button */}
-        <div className="lg:col-span-2 bg-white/80 dark:bg-zinc-900/80 border border-zinc-200/50 dark:border-zinc-800/50 backdrop-blur-md rounded-3xl p-6 sm:p-10 text-center relative overflow-hidden flex flex-col items-center justify-center space-y-8 min-h-[400px] shadow-xl">
+        <div className="lg:col-span-2 bg-card border border-border backdrop-blur-md rounded-3xl p-6 sm:p-10 text-center relative overflow-hidden flex flex-col items-center justify-center space-y-8 min-h-[400px] shadow-xl">
           {/* Ambient Glows */}
           <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 blur-3xl rounded-full -translate-y-1/2 translate-x-1/2" />
           <div className="absolute bottom-0 left-0 w-32 h-32 bg-secondary/10 blur-3xl rounded-full translate-y-1/2 -translate-x-1/2" />
@@ -81,7 +81,7 @@ export default function ComfortPage() {
               whileTap={{ scale: 0.95 }}
               className={cn(
                 "w-36 h-36 rounded-full flex flex-col items-center justify-center gap-2 cursor-pointer shadow-lg border border-primary/20",
-                "bg-gradient-to-br from-[#FFE4E6] to-[#FFE4CC] dark:from-[#3D1F2D] dark:to-[#2D1F3D]",
+                "bg-gradient-to-br from-rose-100 to-amber-100 dark:from-rose-950 dark:to-purple-950",
                 "text-primary hover:shadow-xl transition-all duration-200"
               )}
             >
@@ -107,13 +107,13 @@ export default function ComfortPage() {
             ) : loadFailed && !myHugs && !partnerHugs ? (
               <LoadError bare message="Couldn't load your hug counts." onRetry={() => void refetch()} />
             ) : (
-              <div className="grid grid-cols-2 gap-4 pt-4 border-t border-zinc-100 dark:border-zinc-800/80">
+              <div className="grid grid-cols-2 gap-4 pt-4 border-t border-border">
                 <div className="p-3 bg-primary/5 dark:bg-primary/10 rounded-2xl border border-primary/15">
-                  <p className="text-xs font-bold text-primary uppercase tracking-wider">My Hugs Sent</p>
+                  <p className="text-xs font-bold text-primary uppercase tracking-wider whitespace-nowrap">My hugs</p>
                   <p className="text-2xl font-black text-foreground mt-1">{myHugs}</p>
                 </div>
                 <div className="p-3 bg-secondary/5 dark:bg-secondary/10 rounded-2xl border border-secondary/15">
-                  <p className="text-xs font-bold text-secondary-foreground uppercase tracking-wider">Partner Hugs Sent</p>
+                  <p className="text-xs font-bold text-secondary-foreground uppercase tracking-wider truncate">{partnerName ?? "Partner"}&apos;s</p>
                   <p className="text-2xl font-black text-foreground mt-1">{partnerHugs}</p>
                 </div>
               </div>
@@ -128,7 +128,7 @@ export default function ComfortPage() {
               <Sparkles className="w-4 h-4" /> Reassurance Notes
             </span>
 
-            <div className="min-h-[160px] flex items-center justify-center">
+            <div className="min-h-[160px] flex items-center">
               <AnimatePresence mode="wait">
                 <motion.p
                   key={quoteIdx}
@@ -136,7 +136,7 @@ export default function ComfortPage() {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.2, ease: "easeInOut" }}
-                  className="handwritten text-2xl leading-normal text-foreground"
+                  className="quote w-full pl-3 text-left handwritten text-2xl leading-normal text-foreground"
                 >
                   &ldquo;{COMFORT_QUOTES[quoteIdx]}&rdquo;
                 </motion.p>

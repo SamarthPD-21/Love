@@ -28,7 +28,7 @@ export function Composer() {
   return (
     <div className="shrink-0 space-y-2 border-t border-border p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:pb-2">
       {!draft && (
-        <div className="flex gap-2 overflow-x-auto" role="group" aria-label="Quick cheers">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Quick cheers">
           {QUICK_CHEERS.map((cheer) => (
             <button key={cheer} type="button" className={chip} onClick={() => void sendMessage(cheer)}>
               {cheer}

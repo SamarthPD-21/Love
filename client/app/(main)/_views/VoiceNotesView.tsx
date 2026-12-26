@@ -131,7 +131,7 @@ export default function VoiceNotesPage() {
                   placeholder="e.g. Good Morning Love, Listen before sleep"
                   value={noteTitle}
                   onChange={(e) => setNoteTitle(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="w-full px-4 py-2.5 bg-background rounded-xl border border-border "
                 />
               </div>
 
@@ -140,7 +140,7 @@ export default function VoiceNotesPage() {
                 <select id="voicenotesview-2"
                   value={noteCategory}
                   onChange={(e) => setNoteCategory(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring appearance-none"
+                  className="w-full px-4 py-2.5 bg-background rounded-xl border border-border appearance-none"
                 >
                   {voiceCategories.map((c) => (
                     <option key={c.value} value={c.value}>
@@ -163,7 +163,7 @@ export default function VoiceNotesPage() {
         )}
 
         {/* Categories filters */}
-        <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-none -mx-4 px-4 sm:mx-0 sm:px-0">
+        <div className="flex flex-wrap gap-2">
           <button
             onClick={() => setSelectedCategory(null)}
             className={cn(
@@ -201,7 +201,7 @@ export default function VoiceNotesPage() {
           <div className="flex flex-col items-center justify-center py-20 text-center glass rounded-2xl border border-border/40 p-8 space-y-2">
             <span className="text-5xl">🎙️</span>
             <h3 className="text-lg font-bold text-foreground">No voice notes</h3>
-            <p className="text-xs text-muted-foreground max-w-sm handwritten text-base">
+            <p className="text-base text-muted-foreground max-w-sm">
               {selectedCategory
                 ? "No notes found in this category."
                 : "Your partner hasn't recorded a whisper yet. Tap 'Record Note' to send a sweet note."}
@@ -229,14 +229,14 @@ export default function VoiceNotesPage() {
                       <button aria-label="Delete"
                         disabled={deleteMutation.isPending && deleteMutation.variables === note._id}
                         onClick={() => handleDelete(note._id)}
-                        className="disabled:opacity-50 bg-muted hover:bg-destructive/10 hover:text-destructive text-muted-foreground rounded-xl transition-all sm:opacity-0 sm:group-hover:opacity-100 inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
+                        className="disabled:opacity-50 bg-muted hover:bg-destructive/10 hover:text-destructive text-muted-foreground rounded-xl transition-all sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                       >
                         {deleteMutation.isPending && deleteMutation.variables === note._id ? <BusySpinner label="Deleting" /> : <Trash2 className="w-4 h-4" />}
                       </button>
                     </div>
                   </div>
                   {(note.letterId || note.openWhenLetterId) && (
-                    <div className="px-3 py-1 text-xs text-muted-foreground flex items-center gap-1.5 bg-muted/20 border border-dashed border-border/40 rounded-lg max-w-fit ml-1">
+                    <div className="px-3 py-1 text-xs text-muted-foreground flex items-center gap-1.5 bg-muted/20 border border-dashed border-border/40 rounded-lg max-w-fit">
                       <span>📎</span>
                       {note.letterId ? (
                         <Link href={`/letters/${note.letterId._id}`} className="text-primary hover:underline font-bold">

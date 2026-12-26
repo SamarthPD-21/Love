@@ -85,7 +85,7 @@ export default function JournalPage() {
   return (
     <div className="flex flex-col pb-8">
       {/* Header */}
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-2 mb-4">
         <button
           onClick={() => setIsModalOpen(true)}
           className="btn-primary"
@@ -150,7 +150,7 @@ export default function JournalPage() {
 
                 <AsyncButton busyLabel="Deleting" aria-label="Delete"
                   onClick={(e) => handleDelete(entry._id, e)}
-                  className="text-muted-foreground hover:text-rose-500 transition-colors cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
+                  className="text-muted-foreground hover:text-destructive transition-colors cursor-pointer inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center"
                 >
                   <Trash2 className="w-4 h-4" />
                 </AsyncButton>
@@ -173,7 +173,7 @@ export default function JournalPage() {
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. A Cozy Evening, Missing You Extra Today"
-                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground transition-all duration-200"
                   />
                 </div>
 
@@ -207,7 +207,7 @@ export default function JournalPage() {
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
                     placeholder="Write your thoughts..."
-                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground transition-all duration-200"
                   />
                 </div>
 

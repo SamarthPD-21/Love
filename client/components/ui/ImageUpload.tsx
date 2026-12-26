@@ -151,8 +151,8 @@ export function ImageUpload({
               </p>
               <div className="w-48 bg-muted rounded-full h-1.5 overflow-hidden">
                 <div
-                  className="bg-primary h-1.5 transition-all duration-300"
-                  style={{ width: `${progress}%` }}
+                  className="bg-primary h-1.5 w-full origin-left transition-transform duration-300 ease-linear"
+                  style={{ transform: `scaleX(${progress / 100})` }}
                 />
               </div>
             </div>
@@ -181,7 +181,7 @@ export function ImageUpload({
               className="relative aspect-square rounded-xl overflow-hidden border border-border group"
             >
               {isVideoUrl(url) ? (
-                <div className="w-full h-full bg-slate-900 flex items-center justify-center relative">
+                <div className="w-full h-full bg-muted text-foreground flex items-center justify-center relative">
                   <video src={url} className="w-full h-full object-cover" />
                   <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
                     <Film className="w-6 h-6 text-white" />
@@ -196,7 +196,7 @@ export function ImageUpload({
                 type="button"
                 aria-label="Remove photo"
                 onClick={() => removeFile(idx)}
-                className="absolute top-2 right-2 p-1.5 rounded-full bg-black/60 text-white hover:bg-black/80 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                className="absolute top-2 right-2 p-1.5 rounded-full bg-black/60 text-white hover:bg-black/80 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity duration-200"
               >
                 <X className="w-4 h-4" />
               </button>

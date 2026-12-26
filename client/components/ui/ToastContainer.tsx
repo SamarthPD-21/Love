@@ -66,7 +66,7 @@ function ToastCard({ toast, onClose }: { toast: Toast; onClose: () => void }) {
           borderClass: "border-l-4 border-l-amber-400",
           icon: <PartyPopper className="w-5 h-5 text-amber-500 shrink-0" />,
           containerClass:
-            "bg-gradient-to-r from-amber-50/90 via-pink-50/90 to-purple-50/90 dark:from-amber-950/40 dark:via-pink-950/40 dark:to-purple-950/40",
+            "bg-gradient-to-r from-amber-50/90 via-rose-50/90 to-purple-50/90 dark:from-amber-950/40 dark:via-rose-950/40 dark:to-purple-950/40",
         };
       case "info":
       default:

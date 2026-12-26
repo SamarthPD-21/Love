@@ -126,7 +126,7 @@ export default function NewLetterPage() {
               type="text"
               placeholder="e.g. Open on your graduation, Read when you miss me"
               {...register("title")}
-              className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring"
+              className="w-full px-4 py-2.5 bg-background rounded-xl border border-border "
             />
             {errors.title && (
               <p className="text-xs text-destructive">{errors.title.message}</p>
@@ -142,7 +142,7 @@ export default function NewLetterPage() {
               </label>
               <select id="letters-new-page-2"
                 {...register("unlockType")}
-                className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring appearance-none"
+                className="w-full px-4 py-2.5 bg-background rounded-xl border border-border appearance-none"
               >
                 <option value="manual">Manual unlock (Open when wanted)</option>
                 <option value="date">Unlocks on a specific date 📅</option>
@@ -160,7 +160,7 @@ export default function NewLetterPage() {
                 <input id="letters-new-page-3"
                   type="date"
                   {...register("unlockDate")}
-                  className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="w-full px-4 py-2.5 bg-background rounded-xl border border-border "
                 />
                 {errors.unlockDate && (
                   <p className="text-xs text-destructive">{errors.unlockDate.message}</p>
@@ -175,7 +175,7 @@ export default function NewLetterPage() {
                   type="text"
                   placeholder="e.g. After exams, Birthday morning"
                   {...register("unlockEvent")}
-                  className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="w-full px-4 py-2.5 bg-background rounded-xl border border-border "
                 />
                 {errors.unlockEvent && (
                   <p className="text-xs text-destructive">{errors.unlockEvent.message}</p>
@@ -191,7 +191,7 @@ export default function NewLetterPage() {
               placeholder="Start writing your thoughts here... Take your time. 🤍"
               {...register("content")}
               rows={8}
-              className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring resize-none handwritten text-lg"
+              className="w-full px-4 py-2.5 bg-background rounded-xl border border-border resize-none handwritten text-lg"
             />
             {errors.content && (
               <p className="text-xs text-destructive">{errors.content.message}</p>
@@ -218,7 +218,7 @@ export default function NewLetterPage() {
                 type="text"
                 placeholder="https://open.spotify.com/track/..."
                 {...register("songLink")}
-                className="w-full px-4 py-2.5 bg-background rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-ring"
+                className="w-full px-4 py-2.5 bg-background rounded-xl border border-border "
               />
             </div>
 
