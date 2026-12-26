@@ -8,6 +8,7 @@ import { CheckinCard } from "./CheckinCard";
 import { FocusCard } from "./FocusCard";
 import { MyList } from "./MyList";
 import { PartnerList } from "./PartnerList";
+import { ProgressCard } from "./ProgressCard";
 import { LoadError, Loading, StaleNote } from "@/components/ui/States";
 import { formatDay, meta } from "./styles";
 
@@ -59,6 +60,7 @@ export function TodayView() {
         </div>
       </div>
       <CheckinCard day={data} />
+      <ProgressCard paired={!!data.partner} />
     </div>
   );
 }
