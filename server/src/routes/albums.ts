@@ -1,7 +1,6 @@
 import { Router, Response } from "express";
-import { authMiddleware } from "../middleware/auth";
+import { accountOf, authMiddleware } from "../middleware/auth";
 import { Album } from "../models/Album";
-import { User } from "../models/User";
 import { Memory } from "../models/Memory";
 import { z } from "zod";
 import { buildCacheKey, getCache, setCache, invalidateCachePattern, invalidateCacheKeys } from "../config/cache";
@@ -32,8 +31,8 @@ async function invalidateAlbumsCache(relId: string, albumId?: string) {
  */
 router.get("/", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -47,20 +46,21 @@ router.get("/", async (req: any, res: Response) => {
       return;
     }
 
-    const albums = await Album.find({ relationshipId: user.relationshipId }).sort({ createdAt: -1 });
+    const [albums, counts] = await Promise.all([
+      Album.find({ relationshipId: user.relationshipId }).sort({ createdAt: -1 }),
+      Memory.aggregate<{ _id: unknown; count: number }>([
+        { $match: { relationshipId: user.relationshipId } },
+        { $group: { _id: "$albumId", count: { $sum: 1 } } },
+      ]),
+    ]);
 
-    // Aggregate memory counts per album
-    const albumWithCounts = await Promise.all(
-      albums.map(async (album) => {
-        const count = await Memory.countDocuments({ albumId: album._id });
-        return {
-          ...album.toJSON(),
-          memoryCount: count,
-        };
-      })
-    );
+    const countOf = new Map(counts.map(({ _id, count }) => [String(_id), count]));
+    const albumWithCounts = albums.map((album) => ({
+      ...album.toJSON(),
+      memoryCount: countOf.get(String(album._id)) ?? 0,
+    }));
 
-    await setCache(cacheKey, albumWithCounts, 120);
+    void setCache(cacheKey, albumWithCounts, 120);
 
     res.json({ success: true, data: albumWithCounts });
   } catch (error: any) {
@@ -74,8 +74,8 @@ router.get("/", async (req: any, res: Response) => {
  */
 router.get("/:id", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -89,24 +89,23 @@ router.get("/:id", async (req: any, res: Response) => {
       return;
     }
 
-    const album = await Album.findOne({
-      _id: req.params.id,
-      relationshipId: user.relationshipId,
-    });
+    // The count is dropped unless the album turns out to be theirs.
+    const [album, count] = await Promise.all([
+      Album.findOne({ _id: req.params.id, relationshipId: user.relationshipId }),
+      Memory.countDocuments({ relationshipId: user.relationshipId, albumId: req.params.id }),
+    ]);
 
     if (!album) {
       res.status(404).json({ error: "Album not found" });
       return;
     }
 
-    const count = await Memory.countDocuments({ albumId: album._id });
-
     const albumData = {
       ...album.toJSON(),
       memoryCount: count,
     };
 
-    await setCache(cacheKey, albumData, 120);
+    void setCache(cacheKey, albumData, 120);
 
     res.json({
       success: true,
@@ -129,8 +128,8 @@ router.post("/", async (req: any, res: Response) => {
       return;
     }
 
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -167,8 +166,8 @@ router.put("/:id", async (req: any, res: Response) => {
       return;
     }
 
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -198,8 +197,8 @@ router.put("/:id", async (req: any, res: Response) => {
  */
 router.delete("/:id", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }

@@ -1,7 +1,6 @@
 import { Router, Response } from "express";
-import { authMiddleware } from "../middleware/auth";
+import { accountOf, authMiddleware } from "../middleware/auth";
 import { VoiceNote } from "../models/VoiceNote";
-import { User } from "../models/User";
 import { Letter } from "../models/Letter";
 import { OpenWhenLetter } from "../models/OpenWhenLetter";
 import { audible } from "../services/letters";
@@ -37,8 +36,8 @@ async function invalidateVoiceNotesCache(relId: string) {
  */
 router.get("/", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -68,7 +67,7 @@ router.get("/", async (req: any, res: Response) => {
     ]);
 
     // Short, so a letter that reaches its date is not held back for long.
-    await setCache(cacheKey, voiceNotes, 30);
+    void setCache(cacheKey, voiceNotes, 30);
 
     res.json({ success: true, data: voiceNotes });
   } catch (error: any) {
@@ -88,8 +87,8 @@ router.post("/", async (req: any, res: Response) => {
       return;
     }
 
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -131,8 +130,8 @@ router.post("/", async (req: any, res: Response) => {
  */
 router.delete("/:id", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }

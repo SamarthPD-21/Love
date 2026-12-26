@@ -1,9 +1,8 @@
+import type { Account } from "../../middleware/auth";
 import { Router, type Response } from "express";
 import { z } from "zod";
 import { IStudyNote, NOTE_BODY, NOTE_TITLE, StudyNote } from "../../models/StudyNote";
-import { IUser } from "../../models/User";
-import { isMember } from "../../services/couple";
-import { home } from "./goals";
+import { home, joinedHome } from "./goals";
 import { announce, handle, notFound, parse, parseChange, people, recordId, text } from "./today";
 
 const router = Router();
@@ -39,16 +38,16 @@ const noteView = (note: IStudyNote) => ({
   createdAt: note.createdAt,
 });
 
-const names = (me: IUser, partner: IUser | null) => ({
+const names = (me: Account, partner: Account | null) => ({
   me: { _id: me._id, name: me.name },
   partner: partner && { _id: partner._id, name: partner.name },
 });
 
 /** Every note belongs to the home, and both people in it may do anything with it. */
-const ofHome = (me: IUser, id: string) => ({ _id: id, relationshipId: me.relationshipId });
+const ofHome = (me: Account, id: string) => ({ _id: id, relationshipId: me.relationshipId });
 
 /** Why a change that named a version found nothing to change. */
-async function refuse(me: IUser, id: string, res: Response): Promise<void> {
+async function refuse(me: Account, id: string, res: Response): Promise<void> {
   const current = await StudyNote.findOne(ofHome(me, id));
   if (!current) throw notFound();
   res.status(409).json({ error: "This note changed in the meantime", note: noteView(current) });
@@ -58,8 +57,8 @@ router.get(
   "/notes",
   handle(async (req, res) => {
     const q = req.query.q === undefined ? "" : parse(z.string().max(200), req.query.q).trim();
-    const { me, partner } = await people(req.userId!);
-    const joined = await isMember(me);
+    const { me, partner } = await people(req);
+    const joined = await joinedHome(me, partner);
     const scope = { relationshipId: me.relationshipId };
     // What was typed is looked for as it is, never read as a pattern.
     const wanted = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
@@ -81,7 +80,7 @@ router.get(
   "/notes/:id",
   handle(async (req, res) => {
     const id = recordId(req.params.id);
-    const { me, partner } = await home(req.userId!);
+    const { me, partner } = await home(req);
     const note = await StudyNote.findOne(ofHome(me, id));
     if (!note) throw notFound();
     res.json({ success: true, data: { ...names(me, partner), note: noteView(note) } });
@@ -92,7 +91,7 @@ router.post(
   "/notes",
   handle(async (req, res) => {
     const input = parse(newNote, req.body);
-    const { me, partner } = await home(req.userId!);
+    const { me, partner } = await home(req);
     const mine = { relationshipId: me.relationshipId, createdBy: me._id };
     // Making one note per request id relies on the unique index being in place.
     await StudyNote.init();
@@ -123,7 +122,7 @@ router.patch(
     const id = recordId(req.params.id);
     const { version, ...change } = parse(noteChange, req.body);
     parseChange(noteFields.partial(), change);
-    const { me, partner } = await home(req.userId!);
+    const { me, partner } = await home(req);
     // The version is checked by the same update that writes, so two saves cannot both pass.
     const note = await StudyNote.findOneAndUpdate(
       { ...ofHome(me, id), version },
@@ -141,7 +140,7 @@ router.delete(
   handle(async (req, res) => {
     const id = recordId(req.params.id);
     const version = parse(startedFrom, Number(req.query.version));
-    const { me, partner } = await home(req.userId!);
+    const { me, partner } = await home(req);
     if (!(await StudyNote.findOneAndDelete({ ...ofHome(me, id), version }))) return refuse(me, id, res);
     announce(me, partner, "notes");
     res.json({ success: true, data: { _id: id } });

@@ -1,7 +1,7 @@
 import { Router, Request, Response, NextFunction } from "express";
 import { handleSchema } from "../../services/studyFields";
 import { z } from "zod";
-import { User, IUser } from "../../models/User";
+import { accountOf, type Account } from "../../middleware/auth";
 import { PracticeHandle } from "../../models/PracticeHandle";
 import { PracticeSolve } from "../../models/PracticeSolve";
 import { PracticeContest } from "../../models/PracticeContest";
@@ -21,17 +21,13 @@ const router = Router();
 const targetSchema = z.object({ target: z.number().int().min(1).max(20) });
 const planSchema = z.object({ going: z.boolean() });
 
-type Couple = { me: IUser; partner: IUser | null };
+type Couple = { me: Account; partner: Account | null };
 
 /** Wraps a handler with the signed-in user and, if linked, their partner. */
 function withCouple(handler: (couple: Couple, req: Request, res: Response) => Promise<void>) {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const me = await User.findById(req.userId);
-      if (!me) {
-        res.status(404).json({ error: "User not found" });
-        return;
-      }
+      const me = accountOf(req);
       const partner = await linkedPartner(me);
       await handler({ me, partner }, req, res);
     } catch (error) {
@@ -61,7 +57,7 @@ function safeUrl(value: string | null): string | null {
   }
 }
 
-async function personView(user: IUser, today: string) {
+async function personView(user: Account, today: string) {
   const dates = Array.from({ length: HISTORY_DAYS }, (_, i) => addDays(today, i - HISTORY_DAYS + 1));
   const [handles, target] = await Promise.all([
     PracticeHandle.find({ userId: user._id }).sort({ platform: 1 }).lean(),
@@ -139,12 +135,12 @@ router.get(
   withCouple(async (couple, _req, res) => {
     const now = syncDeps.now();
     const today = studyToday(new Date(now));
-    const [me, partner, contests] = await Promise.all([
+    const reading = Promise.all([
       personView(couple.me, today),
       couple.partner ? personView(couple.partner, today) : null,
       contestViews(couple, now),
     ]);
-    const syncing = await syncIfStale(membersOf(couple));
+    const [[me, partner, contests], syncing] = await Promise.all([reading, syncIfStale(membersOf(couple), reading)]);
     res.json({ success: true, data: { today, me, partner, contests, syncing } });
   }),
 );

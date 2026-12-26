@@ -1,3 +1,4 @@
+import type { Account } from "../../middleware/auth";
 import { Router } from "express";
 import { checkinChange, classFields, blockFields } from "../../services/studyFields";
 import { Types } from "mongoose";
@@ -13,10 +14,8 @@ import {
   StudyCheckin,
   StudyClass,
 } from "../../models/StudyWeek";
-import { IUser } from "../../models/User";
-import { isMember } from "../../services/couple";
 import { addDays, daySchema, isEvening, mondayOf, studyClock, studyToday, weekdayOf } from "../../services/studyDay";
-import { deadlineView, goalView, home } from "./goals";
+import { deadlineView, goalView, home, joinedHome } from "./goals";
 import {
   Refusal,
   announce,
@@ -47,7 +46,7 @@ router.patch(
     const date = parse(daySchema, req.params.date);
     if (date > studyToday()) throw new Refusal(400, "A later day can't be checked in yet");
     const change = parseChange(checkinChange, req.body);
-    const { me, partner } = await people(req.userId!);
+    const { me, partner } = await people(req);
     // One record a day relies on the unique index being in place.
     await StudyCheckin.init();
     // A single update of only what was sent, so two devices cannot undo each other.
@@ -61,9 +60,9 @@ router.patch(
   })
 );
 
-const mayChange = (record: IStudyClass, me: IUser) => !record.who || String(record.who) === String(me._id);
+const mayChange = (record: IStudyClass, me: Account) => !record.who || String(record.who) === String(me._id);
 
-const classView = (record: IStudyClass, me: IUser) => ({
+const classView = (record: IStudyClass, me: Account) => ({
   _id: record._id,
   title: record.title,
   weekday: record.weekday,
@@ -75,7 +74,7 @@ const classView = (record: IStudyClass, me: IUser) => ({
   canEdit: mayChange(record, me),
 });
 
-const blockView = (record: IStudyBlock, me: IUser) => ({
+const blockView = (record: IStudyBlock, me: Account) => ({
   _id: record._id,
   userId: record.userId,
   date: record.date,
@@ -88,7 +87,7 @@ const blockView = (record: IStudyBlock, me: IUser) => ({
   canEdit: String(record.userId) === String(me._id),
 });
 
-function requireOwnOrBoth(me: IUser, who: string | null | undefined): void {
+function requireOwnOrBoth(me: Account, who: string | null | undefined): void {
   if (who && who !== String(me._id)) throw new Refusal(403, "A class can be for you or for both of you");
 }
 
@@ -105,7 +104,7 @@ function inOrder({ start, end }: { start?: string; end?: string }) {
 }
 
 /** A class this person may change: theirs, or one for both. */
-const theirClass = (me: IUser, id: string) => ({
+const theirClass = (me: Account, id: string) => ({
   _id: id,
   relationshipId: me.relationshipId,
   who: { $in: [null, me._id] },
@@ -115,7 +114,7 @@ router.post(
   "/classes",
   handle(async (req, res) => {
     const input = parse(newClass, req.body);
-    const { me, partner } = await home(req.userId!);
+    const { me, partner } = await home(req);
     requireOwnOrBoth(me, input.who);
     inOrder(input);
     const record = await StudyClass.create({ ...input, relationshipId: me.relationshipId, userId: me._id });
@@ -129,7 +128,7 @@ router.patch(
   handle(async (req, res) => {
     const id = recordId(req.params.id);
     const change = parseChange(classFields.partial(), req.body);
-    const { me, partner } = await home(req.userId!);
+    const { me, partner } = await home(req);
     requireOwnOrBoth(me, change.who);
     const record = await StudyClass.findOneAndUpdate(
       { ...theirClass(me, id), ...inOrder(change) },
@@ -146,20 +145,20 @@ router.delete(
   "/classes/:id",
   handle(async (req, res) => {
     const id = recordId(req.params.id);
-    const { me, partner } = await home(req.userId!);
+    const { me, partner } = await home(req);
     if (!(await StudyClass.findOneAndDelete(theirClass(me, id)))) throw notFound();
     announce(me, partner, "week");
     res.json({ success: true, data: { _id: id } });
   })
 );
 
-const myBlock = (me: IUser, id: string) => ({ _id: id, relationshipId: me.relationshipId, userId: me._id });
+const myBlock = (me: Account, id: string) => ({ _id: id, relationshipId: me.relationshipId, userId: me._id });
 
 router.post(
   "/blocks",
   handle(async (req, res) => {
     const input = parse(newBlock, req.body);
-    const { me, partner } = await home(req.userId!);
+    const { me, partner } = await home(req);
     inOrder(input);
     await requireTrack(me._id, input.trackId);
     const record = await StudyBlock.create({ ...input, relationshipId: me.relationshipId, userId: me._id });
@@ -174,7 +173,7 @@ router.patch(
   handle(async (req, res) => {
     const id = recordId(req.params.id);
     const change = parseChange(blockFields.partial(), req.body);
-    const { me, partner } = await home(req.userId!);
+    const { me, partner } = await home(req);
     const later = change.date !== undefined && change.date > studyToday();
     if (later && change.done) throw new Refusal(400, "Time planned for a later day can't be done yet");
     await requireTrack(me._id, change.trackId);
@@ -207,7 +206,7 @@ router.delete(
   "/blocks/:id",
   handle(async (req, res) => {
     const id = recordId(req.params.id);
-    const { me, partner } = await home(req.userId!);
+    const { me, partner } = await home(req);
     if (!(await StudyBlock.findOneAndDelete(myBlock(me, id)))) throw notFound();
     announce(me, partner, "week");
     res.json({ success: true, data: { _id: id } });
@@ -262,8 +261,8 @@ router.get(
     if (weekdayOf(from) !== 1) throw new Refusal(400, "A week starts on a Monday");
     const dates = Array.from({ length: 7 }, (_, i) => addDays(from, i));
     const to = dates[6];
-    const { me, partner } = await people(req.userId!);
-    const joined = await isMember(me);
+    const { me, partner } = await people(req);
+    const joined = await joinedHome(me, partner);
     const members = partner ? [me._id, partner._id] : [me._id];
     const home = { relationshipId: me.relationshipId };
     const study = { ...home, study: true };

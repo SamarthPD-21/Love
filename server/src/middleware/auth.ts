@@ -1,13 +1,17 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { isValidObjectId } from "mongoose";
-import { User } from "../models/User";
+import { User, IUser } from "../models/User";
+
+/** What routes may know about the signed-in person without reading them again. No secrets. */
+export type Account = Pick<IUser, "_id" | "name" | "avatar" | "partnerId" | "relationshipId" | "locationSharing">;
 
 // Extend Express Request to include userId
 declare global {
   namespace Express {
     interface Request {
       userId?: string;
+      account?: Account;
     }
   }
 }
@@ -19,12 +23,19 @@ interface JwtPayload {
   exp: number;
 }
 
+/** The signed-in person, as read when this request's token was checked. */
+export const accountOf = (req: Request): Account => req.account!;
+
 /**
  * The user id behind a token, or null when the token is invalid, expired,
  * belongs to a deleted account or predates a password change.
  * Throws if the database can't be read.
  */
 export async function sessionUserId(token: string, secret: string): Promise<string | null> {
+  return (await sessionAccount(token, secret)) && (jwt.decode(token) as JwtPayload).userId;
+}
+
+async function sessionAccount(token: string, secret: string): Promise<Account | null> {
   let decoded: JwtPayload;
   try {
     decoded = jwt.verify(token, secret) as JwtPayload;
@@ -33,10 +44,14 @@ export async function sessionUserId(token: string, secret: string): Promise<stri
   }
   if (!isValidObjectId(decoded.userId)) return null;
 
-  const user = await User.findById(decoded.userId).select("tokenVersion").lean();
+  const user = await User.findById(decoded.userId)
+    .select("tokenVersion name avatar partnerId relationshipId locationSharing")
+    .lean();
   // Tokens and accounts from before versioning both count as version 0.
   if (!user || (user.tokenVersion ?? 0) !== (decoded.tokenVersion ?? 0)) return null;
-  return decoded.userId;
+  const { tokenVersion: _, ...account } = user;
+  // A lean read skips the schema's default.
+  return { ...account, avatar: account.avatar ?? "" } as Account;
 }
 
 export async function authMiddleware(
@@ -59,9 +74,9 @@ export async function authMiddleware(
     return;
   }
 
-  let userId: string | null;
+  let account: Account | null;
   try {
-    userId = await sessionUserId(token, secret);
+    account = await sessionAccount(token, secret);
   } catch (error) {
     // Not a 401: the client signs the user out on one.
     console.error("Session check error:", error);
@@ -69,11 +84,12 @@ export async function authMiddleware(
     return;
   }
 
-  if (!userId) {
+  if (!account) {
     res.status(401).json({ error: "Invalid or expired token" });
     return;
   }
 
-  req.userId = userId;
+  req.userId = String(account._id);
+  req.account = account;
   next();
 }

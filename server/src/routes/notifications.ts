@@ -1,7 +1,6 @@
 import { Router, Response } from "express";
-import { authMiddleware } from "../middleware/auth";
+import { accountOf, authMiddleware } from "../middleware/auth";
 import { Notification } from "../models/Notification";
-import { User } from "../models/User";
 import { buildCacheKey, getCache, setCache, invalidateCacheKeys } from "../config/cache";
 
 const router = Router();
@@ -16,11 +15,7 @@ router.use(authMiddleware);
  */
 router.get("/", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user) {
-      res.status(404).json({ error: "User not found" });
-      return;
-    }
+    const user = accountOf(req);
 
     const limit = Math.min(parseInt(req.query.limit as string) || 30, 100);
     const before = req.query.before ? new Date(req.query.before as string) : undefined;
@@ -33,7 +28,8 @@ router.get("/", async (req: any, res: Response) => {
     const notifications = await Notification.find(filter)
       .populate("actorUserId", "name avatar")
       .sort({ createdAt: -1 })
-      .limit(limit);
+      .limit(limit)
+      .lean();
 
     res.json({ success: true, data: notifications });
   } catch (error: any) {
@@ -47,11 +43,7 @@ router.get("/", async (req: any, res: Response) => {
  */
 router.get("/unread-count", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user) {
-      res.status(404).json({ error: "User not found" });
-      return;
-    }
+    const user = accountOf(req);
 
     const cacheKey = buildCacheKey("notif-unread", req.userId);
     const cachedCount = await getCache<number>(cacheKey);
@@ -66,7 +58,7 @@ router.get("/unread-count", async (req: any, res: Response) => {
       isRead: false,
     });
 
-    await setCache(cacheKey, count, 15);
+    void setCache(cacheKey, count, 15);
 
     res.json({ success: true, count });
   } catch (error: any) {
@@ -80,11 +72,7 @@ router.get("/unread-count", async (req: any, res: Response) => {
  */
 router.patch("/read", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user) {
-      res.status(404).json({ error: "User not found" });
-      return;
-    }
+    const user = accountOf(req);
 
     await Notification.updateMany(
       { recipientUserId: user._id, isRead: false },
@@ -105,11 +93,7 @@ router.patch("/read", async (req: any, res: Response) => {
  */
 router.patch("/:id/read", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user) {
-      res.status(404).json({ error: "User not found" });
-      return;
-    }
+    const user = accountOf(req);
 
     const ids = req.params.id.split(",");
     if (ids.length > 1) {
@@ -147,11 +131,7 @@ router.patch("/:id/read", async (req: any, res: Response) => {
  */
 router.delete("/:id", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user) {
-      res.status(404).json({ error: "User not found" });
-      return;
-    }
+    const user = accountOf(req);
 
     const notification = await Notification.findOneAndDelete({
       _id: req.params.id,

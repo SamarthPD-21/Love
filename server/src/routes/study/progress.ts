@@ -1,9 +1,9 @@
+import type { Account } from "../../middleware/auth";
 import { Router } from "express";
 import { Types } from "mongoose";
 import { z } from "zod";
 import { StudyFocus } from "../../models/StudyFocus";
 import { StudyTask } from "../../models/StudyTask";
-import { IUser } from "../../models/User";
 import { addDays, studyToday } from "../../services/studyDay";
 import { handle, parse, people, Refusal } from "./today";
 
@@ -37,7 +37,7 @@ router.get(
     const year = Number(parse(z.string().regex(/^\d{4}$/), req.query.year ?? String(current)));
     if (year < 2000 || year > current) throw new Refusal(400, "Choose a year from 2000 through this year");
 
-    const { me, partner } = await people(req.userId!);
+    const { me, partner } = await people(req);
     const match = { userId: { $in: partner ? [me._id, partner._id] : [me._id] }, date: { $lte: today } };
     const group = { userId: "$userId", date: "$date" };
     const [focus, tasks] = await Promise.all([
@@ -52,7 +52,7 @@ router.get(
     ]);
 
     let firstYear = current;
-    function view(user: IUser) {
+    function view(user: Account) {
       const totals = new Map<string, Day>();
       const day = (date: string) => totals.get(date) ?? { date, minutes: 0, tasks: 0 };
       for (const [field, rows] of [["minutes", focus], ["tasks", tasks]] as const) {

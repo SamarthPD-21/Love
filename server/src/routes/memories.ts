@@ -1,7 +1,6 @@
 import { Router, Response } from "express";
-import { authMiddleware } from "../middleware/auth";
+import { accountOf, authMiddleware } from "../middleware/auth";
 import { Memory } from "../models/Memory";
-import { User } from "../models/User";
 import { createNotification } from "../services/notify";
 import { z } from "zod";
 import { buildCacheKey, getCache, setCache, invalidateCachePattern, invalidateCacheKeys } from "../config/cache";
@@ -39,8 +38,8 @@ async function invalidateMemoriesCache(relId: string, memoryId?: string) {
  */
 router.get("/", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -83,7 +82,7 @@ router.get("/", async (req: any, res: Response) => {
       .populate("userId", "name avatar")
       .sort({ date: -1, createdAt: -1 });
 
-    await setCache(cacheKey, memories, 60);
+    void setCache(cacheKey, memories, 60);
 
     res.json({ success: true, data: memories });
   } catch (error: any) {
@@ -97,8 +96,8 @@ router.get("/", async (req: any, res: Response) => {
  */
 router.get("/:id", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -124,7 +123,7 @@ router.get("/:id", async (req: any, res: Response) => {
       return;
     }
 
-    await setCache(cacheKey, memory, 60);
+    void setCache(cacheKey, memory, 60);
 
     res.json({ success: true, data: memory });
   } catch (error: any) {
@@ -144,8 +143,8 @@ router.post("/", async (req: any, res: Response) => {
       return;
     }
 
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -188,8 +187,8 @@ router.put("/:id", async (req: any, res: Response) => {
       return;
     }
 
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -224,8 +223,8 @@ router.put("/:id", async (req: any, res: Response) => {
  */
 router.delete("/:id", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -261,8 +260,8 @@ router.delete("/:id", async (req: any, res: Response) => {
  */
 router.post("/:id/favorite", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -301,8 +300,8 @@ router.post("/:id/comments", async (req: any, res: Response) => {
       return;
     }
 
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
@@ -348,8 +347,8 @@ router.post("/:id/comments", async (req: any, res: Response) => {
  */
 router.delete("/:id/comments/:commentId", async (req: any, res: Response) => {
   try {
-    const user = await User.findById(req.userId);
-    if (!user || !user.relationshipId) {
+    const user = accountOf(req);
+    if (!user.relationshipId) {
       res.status(404).json({ error: "Relationship not found" });
       return;
     }
