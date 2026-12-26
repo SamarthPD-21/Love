@@ -1,10 +1,8 @@
-import axios from "axios";
+import axios, { type InternalAxiosRequestConfig } from "axios";
+import { apiUrl, findServer } from "@/lib/backend";
 import { endSession } from "@/lib/session";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
-
 const api = axios.create({
-  baseURL: API_BASE_URL,
   headers: {
     "Content-Type": "application/json",
   },
@@ -12,6 +10,7 @@ const api = axios.create({
 
 // Attach auth token to every request
 api.interceptors.request.use((config) => {
+  config.baseURL = apiUrl();
   if (typeof window !== "undefined") {
     const token = localStorage.getItem("home-token");
     if (token) {
@@ -19,6 +18,19 @@ api.interceptors.request.use((config) => {
     }
   }
   return config;
+});
+
+// When a server doesn't answer, look for one that does and ask it again. Only reads and sign-in are sent
+// twice: anything else may have been saved before the connection dropped, so the person decides.
+type SentConfig = InternalAxiosRequestConfig & { resent?: boolean };
+api.interceptors.response.use(undefined, async (error) => {
+  const config: SentConfig | undefined = error.config;
+  const unanswered = error.response ? [502, 503, 504].includes(error.response.status) : !axios.isCancel(error);
+  if (!config || !unanswered || config.resent) return Promise.reject(error);
+  const search = findServer();
+  const safe = config.method === "get" || config.url === "/auth/login";
+  if (!safe || !(await search) || config.signal?.aborted) return Promise.reject(error);
+  return api.request({ ...config, resent: true } as SentConfig);
 });
 
 // Handle 401 responses (expired/invalid token)

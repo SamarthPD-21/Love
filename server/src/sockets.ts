@@ -6,6 +6,7 @@ import { Movie } from "./models/Movie";
 import { corsOrigin } from "./config/env";
 import { sessionUserId } from "./middleware/auth";
 import { isMember, linkedPartner } from "./services/couple";
+import { forgetFilm, savedFilm, saveFilm } from "./services/filmCopy";
 
 let io: SocketServer | null = null;
 
@@ -33,7 +34,14 @@ export function initSockets(server: HttpServer): SocketServer {
   // A password reset from outside this process can only be seen by looking.
   const recheck = setInterval(() => void revalidateSessions(), 60_000);
   recheck.unref();
-  server.on("close", () => clearInterval(recheck));
+  const copy = setInterval(() => {
+    for (const [coupleId, session] of activeCinemaSessions) void saveFilm(coupleId, session);
+  }, 5_000);
+  copy.unref();
+  server.on("close", () => {
+    clearInterval(recheck);
+    clearInterval(copy);
+  });
 
   // Auth middleware — same session check as the REST API.
   io.use(async (socket: Socket, next) => {
@@ -239,6 +247,11 @@ const announcePresence = async (userId: string): Promise<void> => {
         joinedId = relationshipId;
         await socket.join(`cinema:${relationshipId}`);
 
+        if (!activeCinemaSessions.has(relationshipId)) {
+          const saved = await savedFilm<CinemaSession>(relationshipId);
+          // The partner may have opened the room meanwhile.
+          if (saved && !activeCinemaSessions.has(relationshipId)) activeCinemaSessions.set(relationshipId, saved);
+        }
         let session = activeCinemaSessions.get(relationshipId);
         if (!session) {
           session = {
@@ -612,12 +625,16 @@ const announcePresence = async (userId: string): Promise<void> => {
       joinedId = "";
       await socket.leave(room);
       updateCinemaRoomParticipants(relationshipId);
+      // Leaving on purpose ends the film; only a lost connection keeps the copy.
+      if (!activeCinemaSessions.has(relationshipId)) await forgetFilm(relationshipId);
       if (wasIn && !stillIn(room)) socket.to(room).emit("partner_left_cinema", { userId });
     });
 
     socket.on("disconnect", () => {
       if (joinedId) {
+        const session = activeCinemaSessions.get(joinedId);
         updateCinemaRoomParticipants(joinedId);
+        if (session && !activeCinemaSessions.has(joinedId)) void saveFilm(joinedId, session);
         if (!stillIn(`cinema:${joinedId}`)) {
           socket.to(`cinema:${joinedId}`).emit("partner_left_cinema", { userId });
         }

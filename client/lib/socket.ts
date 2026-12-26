@@ -1,18 +1,5 @@
 import { io, Socket } from "socket.io-client";
-
-/**
- * The socket.io URL is the API origin without the "/api" path.
- * Falls back to the explicit NEXT_PUBLIC_SOCKET_URL, else derives from
- * NEXT_PUBLIC_API_URL, else the browser origin (same-origin in prod).
- */
-function getSocketUrl(): string {
-  if (process.env.NEXT_PUBLIC_SOCKET_URL) {
-    return process.env.NEXT_PUBLIC_SOCKET_URL;
-  }
-  const apiBase =
-    process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
-  return apiBase.replace(/\/api\/?$/, "");
-}
+import { findServer, onServerChange, socketUrl } from "@/lib/backend";
 
 /** Sent by the server when it could not check the session, as opposed to refusing it. */
 const SERVER_BUSY = "Service temporarily unavailable";
@@ -32,10 +19,9 @@ export function getSocket(): Socket | null {
     const token = localStorage.getItem("home-token");
     if (!token) return null;
 
-    const socketUrl = getSocketUrl();
-    localStorage.setItem("home-socket-url", socketUrl);
+    localStorage.setItem("home-socket-url", socketUrl());
 
-    socket = io(socketUrl, {
+    socket = io(socketUrl(), {
       auth: { token },
       transports: ["polling", "websocket"],
       reconnection: true,
@@ -48,6 +34,8 @@ export function getSocket(): Socket | null {
     // socket.io never retries a refused handshake by itself, so retry when the refusal was temporary.
     const current = socket;
     current.on("connect_error", (error) => {
+      // An active socket could not reach the server and keeps retrying; a refused one is not active.
+      if (current.active) void findServer();
       if (error.message !== SERVER_BUSY) return;
       setTimeout(() => {
         if (socket === current && !current.connected) current.connect();
@@ -57,6 +45,14 @@ export function getSocket(): Socket | null {
 
   return socket;
 }
+
+// Move the same socket to the server that took over, keeping everyone's listeners.
+onServerChange(() => {
+  if (!socket) return;
+  localStorage.setItem("home-socket-url", socketUrl());
+  (socket.io as unknown as { uri: string }).uri = socketUrl();
+  socket.disconnect().connect();
+});
 
 /**
  * Re-create the socket after a login/token change so the new JWT is used.

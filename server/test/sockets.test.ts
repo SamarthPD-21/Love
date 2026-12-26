@@ -1,6 +1,7 @@
 import { after, afterEach, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
+import mongoose from "mongoose";
 import { io, Socket } from "socket.io-client";
 import { makeCouple, start, stop, tokenFor } from "./helper";
 import { initSockets, revalidateSessions } from "../src/sockets";
@@ -145,6 +146,47 @@ test("leaving and rejoining at once ends up in the room", async () => {
   await settle();
 
   assert.equal(got(b, "cinema_session_state").at(-1).participants.length, 2);
+});
+
+test("a film outlives a lost connection, but not leaving or a long break", async () => {
+  const { a: userA, relationship } = await makeCouple("filmcopy");
+  const rel = String(relationship._id);
+  const copies = mongoose.connection.collection<{ _id: string; at: Date }>("cinemacopies");
+  const saved = () => copies.findOne({ _id: rel });
+  const film = async () => {
+    const a = await connect(userA._id);
+    await join(a, rel);
+    return { a, session: got(a, "cinema_session_state").at(-1) };
+  };
+  const drop = async (a: Client) => {
+    a.disconnect();
+    await settle();
+  };
+
+  const { a: first } = await film();
+  first.emit("start_cinema", { relationshipId: rel, ...movie("kept") });
+  first.emit("cinema_state_change", { relationshipId: rel, status: "playing", currentTime: 1200 });
+  await settle();
+  await drop(first);
+
+  const back = await film();
+  assert.equal(back.session.movieId, "kept");
+  assert.equal(back.session.currentTime, 1200);
+  assert.deepEqual(back.session.participants, [String(userA._id)]);
+
+  await drop(back.a);
+  await copies.updateOne({ _id: rel }, { $set: { at: new Date(Date.now() - 10 * 60_000) } });
+  const late = await film();
+  assert.equal(late.session.movieId, "");
+
+  late.a.emit("start_cinema", { relationshipId: rel, ...movie("left") });
+  await settle();
+  await drop(late.a);
+  assert.ok(await saved());
+  const last = await film();
+  last.a.emit("leave_cinema", { relationshipId: rel });
+  await settle();
+  assert.equal(await saved(), null);
 });
 
 test("a couple linked after the socket connected can use the room", async () => {
