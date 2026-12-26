@@ -28,7 +28,8 @@ api.interceptors.response.use(undefined, async (error) => {
   const unanswered = error.response ? [502, 503, 504].includes(error.response.status) : !axios.isCancel(error);
   if (!config || !unanswered || config.resent) return Promise.reject(error);
   const search = findServer();
-  const safe = config.method === "get" || config.url === "/auth/login";
+  // Drawing from the jar is a GET that takes a note out, so it is never sent twice.
+  const safe = (config.method === "get" && config.url !== "/memory-jar/draw") || config.url === "/auth/login";
   if (!safe || !(await search) || config.signal?.aborted) return Promise.reject(error);
   return api.request({ ...config, resent: true } as SentConfig);
 });
