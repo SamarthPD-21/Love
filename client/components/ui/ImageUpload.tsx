@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { UploadCloud, X, Film, Loader2 } from "lucide-react";
 import api from "@/lib/api";
 import { useToastStore } from "@/stores/useToastStore";
-import { cn, isVideoUrl } from "@/lib/utils";
+import { cn, isVideoUrl, sized } from "@/lib/utils";
 
 interface ImageUploadProps {
   value: string[];
@@ -189,7 +189,7 @@ export function ImageUpload({
                 </div>
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={url} alt={`Upload preview ${idx}`} className="w-full h-full object-cover" />
+                <img decoding="async" src={sized(url, 320)} alt={`Upload preview ${idx}`} className="w-full h-full object-cover" />
               )}
               {/* Delete Button */}
               <button

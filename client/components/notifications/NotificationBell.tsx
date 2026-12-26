@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { duration, ease } from "@/lib/motion";
 import { Bell, X } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
-import { cn } from "@/lib/utils";
+import { cn, sized } from "@/lib/utils";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import {
   useUnreadCount,
@@ -36,7 +36,7 @@ export function NotificationPanel({ open, onClose, variant = "mobile-header", tr
   const celebrate = useCelebration();
 
   const { data: count = 0 } = useUnreadCount();
-  const { data: notifications = [], isPending, refetch } = useNotifications(30);
+  const { data: notifications = [], isPending, refetch } = useNotifications(30, open);
   const markAllRead = useMarkAllRead();
   const dismiss = useDismissNotification();
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -134,7 +134,8 @@ export function NotificationPanel({ open, onClose, variant = "mobile-header", tr
 
   // Refetch when opened
   useEffect(() => {
-    if (open) refetch();
+    // Joins the request that opening has just started, if any.
+    if (open) void refetch({ cancelRefetch: false });
   }, [open, refetch]);
 
   // Close on outside click (excluding the toggle button itself)
@@ -445,7 +446,7 @@ function NotificationItem({
       <div className="relative w-9 h-9 rounded-lg overflow-hidden bg-primary/10 flex items-center justify-center shrink-0 border border-primary/10">
         {actor?.avatar ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={actor.avatar} alt={actor.name} className="w-full h-full object-cover" />
+          <img decoding="async" loading="lazy" src={sized(actor.avatar, 128)} alt={actor.name} className="w-full h-full object-cover" />
         ) : (
           <span className="text-xs font-bold text-primary uppercase">
             {actor?.name?.slice(0, 2) || "☕"}

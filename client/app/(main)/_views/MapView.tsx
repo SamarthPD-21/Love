@@ -4,8 +4,9 @@ import { useState, useEffect, useMemo } from "react";
 import { Plus, Trash2, MapPin, Loader2, Search } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { Fields } from "@/components/ui/Fields";
-import { AsyncButton, LoadError, Loading, StaleNote, useLoadStatus } from "@/components/ui/States";
+import { AsyncButton, LoadError, Loading, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
+import { useList } from "@/lib/rooms";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
@@ -29,7 +30,7 @@ interface TravelPin {
 }
 
 export default function MapPage() {
-  const [pins, setPins] = useState<TravelPin[]>([]);
+  const { items: pins, setItems: setPins, isPending, isLoadingError, isRefetchError, refetch } = useList<TravelPin>("map");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [error, setError] = useState("");
   const { playSound } = useSoundEffects();
@@ -62,24 +63,7 @@ export default function MapPage() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [markersGroup, setMarkersGroup] = useState<any>(null);
 
-  const load = useLoadStatus();
-
-  const fetchPins = async () => {
-    try {
-      const response = await api.get("/map");
-      load.ok();
-      if (response.data.success) {
-        setPins(response.data.data);
-      }
-    } catch (err) {
-      load.fail();
-      console.error("Failed to load map pins:", err);
-    }
-  };
-
   useEffect(() => {
-    Promise.resolve().then(() => fetchPins());
-    
     // Dynamically append Leaflet stylesheet
     const link = document.createElement("link");
     link.rel = "stylesheet";
@@ -356,10 +340,10 @@ export default function MapPage() {
             ))}
           </div>
 
-          {load.isRefetchError && <StaleNote onRetry={() => fetchPins()} />}
-          {load.isLoadingError ? (
-            <LoadError message="Couldn't load your map pins." onRetry={() => fetchPins()} />
-          ) : load.initial ? (
+          {isRefetchError && <StaleNote onRetry={() => void refetch()} />}
+          {isLoadingError ? (
+            <LoadError message="Couldn't load your map pins." onRetry={() => void refetch()} />
+          ) : isPending ? (
             <Loading label="Loading pins" />
           ) : filteredPins.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center p-6 border border-dashed border-border rounded-3xl bg-card text-center">

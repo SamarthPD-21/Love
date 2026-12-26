@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient, queryOptions } from "@tanstack/react-query";
 import axios from "axios";
 import api from "@/lib/api";
 import { getSocket } from "@/lib/socket";
@@ -119,18 +119,20 @@ export function errorText(error: unknown, fallback = "Something went wrong. Try 
 
 // The server decides what day it is, so ask again every minute and on coming back to the page.
 const DAY_CHECK_MS = 60_000;
-const freshness = { staleTime: 30_000, refetchOnMount: "always", refetchOnWindowFocus: "always" } as const;
+const freshness = { staleTime: 30_000, refetchOnWindowFocus: "always" } as const;
 
-export function useStudyToday(date?: string) {
-  return useQuery({
+export const todayQuery = (date?: string) =>
+  queryOptions({
     queryKey: date ? [...todayKey, date] : todayKey,
     queryFn: async () => {
       const res = await api.get<Envelope<StudyToday>>("/study/today", { params: date ? { date } : undefined });
       return res.data.data;
     },
-    ...freshness,
-    refetchInterval: DAY_CHECK_MS,
+    staleTime: 30_000,
   });
+
+export function useStudyToday(date?: string) {
+  return useQuery({ ...todayQuery(date), ...freshness, refetchInterval: DAY_CHECK_MS });
 }
 
 export function useStudyPractice() {
@@ -205,15 +207,29 @@ export function useStudyLive() {
       if (payload?.area === "goals") {
         liveAt = Date.now();
         void client.invalidateQueries({ queryKey: goalsKey });
-        // Home counts down to deadlines too.
+        // Home counts down to deadlines too, and the bucket list shows study goals.
         void client.invalidateQueries({ queryKey: ["countdowns"] });
+        void client.invalidateQueries({ queryKey: ["dreams"] });
       }
     };
+    // Changes made while the connection was down were never announced.
+    let dropped = false;
+    const onDisconnect = () => {
+      dropped = true;
+    };
+    const onConnect = () => {
+      if (dropped) void client.invalidateQueries({ queryKey: ["study"] });
+      dropped = false;
+    };
     socket.on("study_changed", onChange);
+    socket.on("disconnect", onDisconnect);
+    socket.on("connect", onConnect);
     // Calling connect() while a handshake is in flight makes the server drop the connection.
     if (!socket.active) socket.connect();
     return () => {
       socket.off("study_changed", onChange);
+      socket.off("disconnect", onDisconnect);
+      socket.off("connect", onConnect);
     };
   }, [client]);
 }
@@ -337,6 +353,7 @@ export function useGoalChange() {
     onError: (error) => showToast(errorText(error, "Couldn't save that."), "error"),
     onSettled: () => {
       void client.invalidateQueries({ queryKey: ["countdowns"] });
+      void client.invalidateQueries({ queryKey: ["dreams"] });
       if (client.isMutating({ mutationKey }) === 1) return client.invalidateQueries({ queryKey: goalsKey });
     },
   });

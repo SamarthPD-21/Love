@@ -2,13 +2,16 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
+import { Loading } from "@/components/ui/States";
 import { Music, Film, Gamepad2 } from "lucide-react";
 import { TabbedRoom } from "@/components/ui/TabbedRoom";
 import { getSocket } from "@/lib/socket";
 
 import SongsView from "../_views/SongsView";
 import MoviesView from "../_views/MoviesView";
-import GamesView from "../_views/GamesView";
+
+const GamesView = dynamic(() => import("../_views/GamesView"), { loading: () => <Loading label="Loading games" /> });
 
 function Watchlist() {
   const router = useRouter();

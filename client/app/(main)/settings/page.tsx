@@ -1,14 +1,16 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { Settings, Calendar, User, Link2, LogOut, Loader2, Copy, Check, Heart } from "lucide-react";
-import { LoadError, Loading, useLoadStatus } from "@/components/ui/States";
+import { LoadError, Loading } from "@/components/ui/States";
 import { Fields } from "@/components/ui/Fields";
 import api from "@/lib/api";
+import { meQuery } from "@/lib/rooms";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useToastStore } from "@/stores/useToastStore";
-import { cn } from "@/lib/utils";
+import { cn, sized } from "@/lib/utils";
 import { format } from "date-fns";
 import { SecuritySettings } from "@/components/auth/SecuritySettings";
 
@@ -17,13 +19,9 @@ export default function SettingsPage() {
   const { user, setUser, clearAuth } = useAuthStore();
   const showToast = useToastStore((s) => s.showToast);
 
-  const [loading, setLoading] = useState(true);
   const [profileName, setProfileName] = useState("");
   const [profileAvatar, setProfileAvatar] = useState("");
   const [anniversary, setAnniversary] = useState("");
-  const [relationshipStatus, setRelationshipStatus] = useState("pending");
-  const [inviteCode, setInviteCode] = useState("");
-  const [partnerName, setPartnerName] = useState("");
   /** The profile as it was loaded or last saved. */
   const [was, setWas] = useState({ name: "", avatar: "" });
   const [wasDate, setWasDate] = useState("");
@@ -35,43 +33,25 @@ export default function SettingsPage() {
   const [errorProfile, setErrorProfile] = useState("");
   const [errorAnniversary, setErrorAnniversary] = useState("");
 
-  const load = useLoadStatus();
+  const queryClient = useQueryClient();
+  const { data: profile, isPending: loading, isLoadingError, refetch } = useQuery(meQuery);
+  const rel = profile?.relationshipId;
+  const relationshipStatus: string = rel?.status || "pending";
+  const inviteCode: string = rel?.inviteCode || "";
+  const partnerName: string = profile?.partnerId?.name || "";
 
-  const fetchDetails = async () => {
-    try {
-      const response = await api.get("/users/me");
-      load.ok();
-      if (response.data.user) {
-        const u = response.data.user;
-        setProfileName(u.name || "");
-        setProfileAvatar(u.avatar || "");
-        setWas({ name: u.name || "", avatar: u.avatar || "" });
-
-        if (u.relationshipId) {
-          const rel = u.relationshipId;
-          setRelationshipStatus(rel.status || "pending");
-          setInviteCode(rel.inviteCode || "");
-          if (rel.startDate) {
-            setAnniversary(format(new Date(rel.startDate), "yyyy-MM-dd"));
-            setWasDate(format(new Date(rel.startDate), "yyyy-MM-dd"));
-          }
-        }
-
-        if (u.partnerId) {
-          setPartnerName(u.partnerId.name || "");
-        }
-      }
-    } catch (err) {
-      console.error("Failed to load settings details:", err);
-      load.fail();
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    Promise.resolve().then(() => fetchDetails());
-  }, []);
+  // Fills the boxes when the profile arrives or changes, leaving alone what has been edited here.
+  const [filled, setFilled] = useState<unknown>();
+  if (profile && profile !== filled) {
+    setFilled(profile);
+    const now = { name: profile.name || "", avatar: profile.avatar || "" };
+    const date = rel?.startDate ? format(new Date(rel.startDate), "yyyy-MM-dd") : "";
+    if (profileName === was.name) setProfileName(now.name);
+    if (profileAvatar === was.avatar) setProfileAvatar(now.avatar);
+    if (anniversary === wasDate) setAnniversary(date);
+    setWas(now);
+    setWasDate(date);
+  }
 
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
@@ -116,6 +96,7 @@ export default function SettingsPage() {
 
       if (response.data.user) {
         setUser(response.data.user);
+        void queryClient.invalidateQueries({ queryKey: meQuery.queryKey });
         setWas({ name: profileName, avatar: profileAvatar });
         showToast("Profile updated successfully!", "success");
       }
@@ -141,6 +122,7 @@ export default function SettingsPage() {
 
       if (response.data.relationship) {
         setWasDate(anniversary);
+        void queryClient.invalidateQueries({ queryKey: meQuery.queryKey });
         showToast("Anniversary updated successfully!", "success");
       }
     } catch (err: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -176,8 +158,8 @@ export default function SettingsPage() {
 
       {loading ? (
         <Loading label="Loading settings" shape="form" count={3} className="grid grid-cols-1 lg:grid-cols-3 gap-8 max-w-5xl w-full" itemClassName="h-96" />
-      ) : load.isLoadingError ? (
-        <LoadError message="Couldn't load your settings." onRetry={() => { setLoading(true); fetchDetails(); }} />
+      ) : isLoadingError ? (
+        <LoadError message="Couldn't load your settings." onRetry={() => void refetch()} />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start max-w-5xl w-full">
           {/* Column 1: Profile settings */}
@@ -206,7 +188,7 @@ export default function SettingsPage() {
                   {/* Photo Preview */}
                   <div className="w-16 h-16 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center overflow-hidden shrink-0">
                     {profileAvatar ? (
-                      <img src={profileAvatar} alt="Avatar" className="w-full h-full object-cover" />
+                      <img decoding="async" src={sized(profileAvatar, 256)} alt="Avatar" className="w-full h-full object-cover" />
                     ) : (
                       <User className="w-8 h-8 text-primary" />
                     )}

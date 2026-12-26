@@ -1,11 +1,15 @@
 "use client";
 
+import dynamic from "next/dynamic";
+import { Loading } from "@/components/ui/States";
 import { TabbedRoom } from "@/components/ui/TabbedRoom";
-import { useStudyLive } from "@/lib/study";
-import { GoalsView } from "./GoalsView";
-import { PracticeView } from "./PracticeView";
 import { TodayView } from "./TodayView";
-import { WeekView } from "./WeekView";
+
+// The other tabs are fetched when first opened.
+const loading = () => <Loading label="Loading" />;
+const WeekView = dynamic(() => import("./WeekView").then((m) => m.WeekView), { loading });
+const GoalsView = dynamic(() => import("./GoalsView").then((m) => m.GoalsView), { loading });
+const PracticeView = dynamic(() => import("./PracticeView").then((m) => m.PracticeView), { loading });
 
 const TABS = [
   { id: "today", label: "Today", view: TodayView },
@@ -15,6 +19,5 @@ const TABS = [
 ];
 
 export function StudyRoom() {
-  useStudyLive();
   return <TabbedRoom title="Study" subtitle="Side by side, one task at a time." tabs={TABS} quiet />;
 }

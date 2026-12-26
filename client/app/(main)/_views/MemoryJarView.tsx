@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Archive, Plus, Trash2, Loader2, X, Heart, RefreshCw } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { Fields } from "@/components/ui/Fields";
-import { AsyncButton, LoadError, Loading, StaleNote, useLoadStatus } from "@/components/ui/States";
+import { AsyncButton, LoadError, Loading, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
+import { useQuery } from "@tanstack/react-query";
+import { jarQuery, patch } from "@/lib/rooms";
 import { duration, ease } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -25,9 +27,6 @@ interface JarNote {
 }
 
 export default function MemoryJarPage() {
-  const [notes, setNotes] = useState<JarNote[]>([]);
-  const [undrawnCount, setUndrawnCount] = useState(0);
-  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [content, setContent] = useState("");
   const [creating, setCreating] = useState(false);
@@ -40,28 +39,9 @@ export default function MemoryJarPage() {
   const [isDrawing, setIsDrawing] = useState(false);
   const [drawnNote, setDrawnNote] = useState<JarNote | null>(null);
 
-  const load = useLoadStatus();
-
-  const fetchNotes = async (silent = false) => {
-    if (!silent) setLoading(true);
-    try {
-      const response = await api.get("/memory-jar");
-      load.ok();
-      if (response.data.success) {
-        setNotes(response.data.data);
-        setUndrawnCount(response.data.undrawnCount || 0);
-      }
-    } catch (err) {
-      load.fail();
-      console.error("Failed to fetch jar notes:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    Promise.resolve().then(() => fetchNotes());
-  }, []);
+  const { data, isPending: loading, isFetching, isLoadingError, isRefetchError, refetch } = useQuery(jarQuery);
+  const notes: JarNote[] = data?.notes ?? [];
+  const undrawnCount: number = data?.undrawnCount ?? 0;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,7 +57,7 @@ export default function MemoryJarPage() {
         setIsModalOpen(false);
         showToast("Note dropped inside the jar! 🫙", "success");
         // Re-fetch to update the undrawn count (new note doesn't show in notes history chest until drawn)
-        fetchNotes(true);
+        void refetch();
       }
     } catch (err) {
       console.error("Failed to add note to jar:", err);
@@ -104,7 +84,7 @@ export default function MemoryJarPage() {
         playSound("chime");
         setDrawnNote(response.data.data);
         // Refresh list to update history (newly drawn note added) and count
-        fetchNotes(true);
+        void refetch();
       } else {
         showToast("All scrolls have been drawn!", "info");
       }
@@ -127,7 +107,7 @@ export default function MemoryJarPage() {
     try {
       playSound("tap");
       await api.delete(`/memory-jar/${id}`);
-      setNotes((prev) => prev.filter((n) => n._id !== id));
+      patch<{ notes: JarNote[] }>(jarQuery.queryKey, (old) => ({ ...old, notes: old.notes.filter((n) => n._id !== id) }));
       if (drawnNote?._id === id) setDrawnNote(null);
       showToast("Note removed.", "success");
     } catch (err) {
@@ -142,13 +122,13 @@ export default function MemoryJarPage() {
         <button
               onClick={() => {
                 playSound("tap");
-                fetchNotes();
+                void refetch();
               }}
-              disabled={loading}
+              disabled={isFetching}
               className="disabled:opacity-50 h-[44px] w-[44px] rounded-xl bg-card border border-border hover:bg-muted text-muted-foreground hover:text-foreground transition-all cursor-pointer flex items-center justify-center"
               title="Refresh Jar"
             >
-              <RefreshCw className={cn("w-4 h-4", loading ? "animate-spin" : "")} />
+              <RefreshCw className={cn("w-4 h-4", isFetching ? "animate-spin" : "")} />
             </button>
         <button
           onClick={() => {
@@ -161,11 +141,11 @@ export default function MemoryJarPage() {
         </button>
       </div>
 
-      {load.isRefetchError && <div className="mb-4"><StaleNote onRetry={() => fetchNotes(true)} /></div>}
+      {isRefetchError && <div className="mb-4"><StaleNote onRetry={() => void refetch()} /></div>}
 
       {/* Main Area: Jar Visual & Drawn Note display */}
-      {load.isLoadingError && !loading ? (
-        <LoadError message="Couldn't open the Memory Jar." onRetry={() => fetchNotes()} />
+      {isLoadingError ? (
+        <LoadError message="Couldn't open the Memory Jar." onRetry={() => void refetch()} />
       ) : (
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch flex-1">
         {/* Left/Middle: The Glass Jar */}
@@ -174,7 +154,7 @@ export default function MemoryJarPage() {
           <div className="absolute top-0 right-0 w-48 h-48 rounded-full bg-primary/10 blur-3xl -translate-y-1/2 translate-x-1/2" />
           <div className="absolute bottom-0 left-0 w-48 h-48 rounded-full bg-secondary/10 blur-3xl translate-y-1/2 -translate-x-1/2" />
 
-          {loading && load.initial ? (
+          {loading ? (
             <Loading label="Loading jar" shape="block" count={2} className="flex min-h-[400px] flex-col items-center gap-8" itemClassName="h-60 w-48 rounded-[30px] last:h-11 last:rounded-xl" />
           ) : (
             <div className="flex flex-col items-center max-w-sm w-full text-center space-y-8">

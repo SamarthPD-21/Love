@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { Heart, User, Mail, Calendar, Sparkles, Loader2, Edit3, Save, X, Check } from "lucide-react";
@@ -9,13 +9,14 @@ import { HugBurst } from "@/components/animations/HugBurst";
 import { LoadError, Loading, StaleNote } from "@/components/ui/States";
 import { LocationSharing } from "@/components/profile/LocationSharing";
 import api from "@/lib/api";
-import { addHug, onHugChange } from "@/lib/hugs";
+import { hugsQuery } from "@/lib/rooms";
+import { addHug } from "@/lib/hugs";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useToastStore } from "@/stores/useToastStore";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { Fields, pendingIn } from "@/components/ui/Fields";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
-import { cn, daysBetween } from "@/lib/utils";
+import { cn, daysBetween, sized } from "@/lib/utils";
 
 
 export default function ProfilePage() {
@@ -42,13 +43,7 @@ export default function ProfilePage() {
   });
 
   // Fetch hugs count
-  const { data: hugsData, isLoading: hugsLoading, refetch: refetchHugs } = useQuery({
-    queryKey: ["hugs"],
-    queryFn: async () => {
-      const res = await api.get("/users/hugs");
-      return res.data;
-    },
-  });
+  const { data: hugsData, isLoading: hugsLoading, refetch: refetchHugs } = useQuery(hugsQuery);
 
   // Mutations
   const updateProfileMutation = useMutation({
@@ -64,15 +59,6 @@ export default function ProfilePage() {
       showToast("Profile details updated successfully!", "success");
     },
   });
-
-  // Waiting hugs are kept on this device until the server has them.
-  useEffect(
-    () =>
-      onHugChange(({ totals, sentElsewhere }) => {
-        if (totals || sentElsewhere) void queryClient.invalidateQueries({ queryKey: ["hugs"] });
-      }),
-    [queryClient],
-  );
 
   const updateRelationshipMutation = useMutation({
     mutationFn: async (startDate: string) => {
@@ -247,7 +233,7 @@ export default function ProfilePage() {
                     <div className="w-24 h-24 rounded-2xl overflow-hidden border-2 border-primary bg-primary/10 shadow-md">
                       {profileData.avatar ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={profileData.avatar} alt={profileData.name} className="w-full h-full object-cover" />
+                        <img decoding="async" src={sized(profileData.avatar, 320)} alt={profileData.name} className="w-full h-full object-cover" />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center font-black text-foreground text-2xl">
                           {profileData.name?.slice(0, 2).toUpperCase()}
@@ -304,7 +290,7 @@ export default function ProfilePage() {
                     <div className="w-24 h-24 rounded-2xl overflow-hidden border-2 border-secondary bg-secondary/10 shadow-md">
                       {partner.avatar ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={partner.avatar} alt={partner.name} className="w-full h-full object-cover" />
+                        <img decoding="async" src={sized(partner.avatar, 320)} alt={partner.name} className="w-full h-full object-cover" />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center font-black text-foreground text-2xl">
                           {partner.name.slice(0, 2).toUpperCase()}

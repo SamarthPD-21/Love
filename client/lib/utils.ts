@@ -1,6 +1,14 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
+/** A smaller copy of an uploaded Cloudinary picture. Other links, videos and resized ones stay as they are. */
+export function sized(url: string, width: number): string {
+  return url.replace(
+    /^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(?=v\d+\/)/,
+    `$1f_auto,q_auto,c_limit,w_${width}/`,
+  );
+}
+
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }

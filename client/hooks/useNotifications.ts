@@ -49,8 +49,9 @@ export function useUnreadCount() {
   });
 }
 
-export function useNotifications(limit = 30) {
+export function useNotifications(limit = 30, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ["notifications", limit],
     queryFn: async () => {
       const res = await api.get(`/notifications?limit=${limit}`);

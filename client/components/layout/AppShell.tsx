@@ -15,9 +15,11 @@ import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { useTimeOfDay } from "@/hooks/useTimeOfDay";
 import { useLiveNotifications } from "@/hooks/useNotifications";
 import { usePartnerPresence } from "@/hooks/usePartnerPresence";
-import { cn } from "@/lib/utils";
+import { cn, sized } from "@/lib/utils";
 import api from "@/lib/api";
 import { useChatLive } from "@/lib/chat";
+import { useRoomsLive } from "@/lib/rooms";
+import { useStudyLive } from "@/lib/study";
 import { startHugSync } from "@/lib/hugs";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
@@ -39,6 +41,9 @@ export function AppShell({ children }: AppShellProps) {
   // Live notification listener (socket.io) + unread polling
   useLiveNotifications();
   useChatLive();
+  // Listening everywhere, so a kept page knows it changed while it was closed.
+  useStudyLive();
+  useRoomsLive();
 
   // Hugs still waiting from earlier go out from whichever page is open.
   const userId = useAuthStore((s) => s.user?._id);
@@ -101,7 +106,7 @@ export function AppShell({ children }: AppShellProps) {
                 {partner.avatar ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={partner.avatar}
+                    decoding="async" src={sized(partner.avatar, 128)}
                     alt={partner.name}
                     className="w-full h-full object-cover"
                   />

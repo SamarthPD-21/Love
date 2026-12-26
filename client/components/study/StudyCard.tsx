@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { doneTasks, openTasks, useStudyLive, useStudyPractice, useStudyToday } from "@/lib/study";
+import { doneTasks, openTasks, useStudyPractice, useStudyToday } from "@/lib/study";
 import { LoadError, Loading } from "@/components/ui/States";
 import { card, heading, meta, person } from "./styles";
 
 export function StudyCard() {
-  useStudyLive();
   const today = useStudyToday();
   const practice = useStudyPractice();
 

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Heart, MapPin, Play } from "lucide-react";
 import { format } from "date-fns";
 import { land, takeOff } from "@/lib/photoFlight";
-import { cn, isVideoUrl } from "@/lib/utils";
+import { cn, isVideoUrl, sized } from "@/lib/utils";
 
 interface MemoryCardProps {
   memory: {
@@ -54,7 +54,7 @@ export function MemoryCard({ memory, onFavoriteToggle }: MemoryCardProps) {
               </div>
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={mediaUrl} alt={memory.title} className="w-full h-full object-cover" loading="lazy" />
+              <img decoding="async" src={sized(mediaUrl, 640)} alt={memory.title} className="w-full h-full object-cover" loading="lazy" />
             )
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center text-muted-foreground gap-1">

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
@@ -14,8 +15,7 @@ import {
 import { focusText } from "@/lib/focus";
 import { CheckinSheet } from "./CheckinSheet";
 import { EntryList } from "./FocusCard";
-import { noteOf } from "@/lib/notes";
-import { NotePage } from "./NotePage";
+import { noteOf, useNotes } from "@/lib/notes";
 import { AllNotes, NotesSection } from "./Notes";
 import { BlockSheet, ClassSheet } from "./PlanSheets";
 import { button, card, formatDay, heading, linkButton, meta, person } from "./styles";
@@ -242,6 +242,10 @@ function Recap({ data }: { data: StudyWeek }) {
   );
 }
 
+const NotePage = dynamic(() => import("./NotePage").then((m) => m.NotePage), {
+  loading: () => <Loading label="Loading the note" />,
+});
+
 /** The week itself, or one of the notes views that live under it. */
 export function WeekView() {
   const params = useSearchParams();
@@ -254,6 +258,8 @@ export function WeekView() {
 function WeekPlan() {
   const asked = mondayFrom(useSearchParams().get("from"));
   const { data, error, isError, isPlaceholderData, refetch } = useStudyWeek(asked);
+  // The notes below the week are asked for along with it, not after it.
+  useNotes();
   const [picked, setPicked] = useState<string | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
   const still = useReducedMotion();

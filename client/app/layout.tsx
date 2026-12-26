@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, Playfair_Display } from "next/font/google";
+import { preconnect } from "react-dom";
 import { Providers } from "@/providers/Providers";
 import "./globals.css";
 
@@ -45,6 +46,10 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Opens the connection to the preferred API early. The others are left asleep.
+  const api = process.env.NEXT_PUBLIC_API_URL?.split(",")[0].trim();
+  if (api?.startsWith("http")) preconnect(new URL(api).origin, { crossOrigin: "anonymous" });
+
   return (
     <html
       lang="en"

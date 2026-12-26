@@ -4,8 +4,9 @@ import { useState, useEffect } from "react";
 import { Fields } from "@/components/ui/Fields";
 import { motion, AnimatePresence } from "framer-motion";
 import { Flower2, Trash2, Heart, Loader2 } from "lucide-react";
-import { AsyncButton, LoadError, Loading, StaleNote, useLoadStatus } from "@/components/ui/States";
+import { AsyncButton, LoadError, Loading, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
+import { useList } from "@/lib/rooms";
 import { saveLater, saveNow } from "@/lib/saveLater";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { cn } from "@/lib/utils";
@@ -25,31 +26,10 @@ interface Gratitude {
 
 export default function GratitudePage() {
   const { user } = useAuthStore();
-  const [items, setItems] = useState<Gratitude[]>([]);
-  const [loading, setLoading] = useState(true);
   const [content, setContent] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const load = useLoadStatus();
-
-  const fetchItems = async () => {
-    try {
-      const response = await api.get("/gratitude");
-      load.ok();
-      if (response.data.success) {
-        setItems(response.data.data);
-      }
-    } catch (err) {
-      load.fail();
-      console.error("Failed to load gratitude items:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    Promise.resolve().then(() => fetchItems());
-  }, []);
+  const { items, setItems, isPending: loading, isLoadingError, isRefetchError, refetch } = useList<Gratitude>("gratitude");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -143,11 +123,11 @@ export default function GratitudePage() {
             Shared board
           </h3>
 
-          {load.isRefetchError && <div className="mb-4"><StaleNote onRetry={() => fetchItems()} /></div>}
+          {isRefetchError && <div className="mb-4"><StaleNote onRetry={() => void refetch()} /></div>}
           {loading ? (
             <Loading label="Loading gratitude notes" shape="card" count={4} className="grid grid-cols-1 md:grid-cols-2 gap-4" itemClassName="h-36" />
-          ) : load.isLoadingError ? (
-            <LoadError message="Couldn't load the gratitude board." onRetry={() => { setLoading(true); fetchItems(); }} />
+          ) : isLoadingError ? (
+            <LoadError message="Couldn't load the gratitude board." onRetry={() => void refetch()} />
           ) : items.length === 0 ? (
             <div className="p-8 rounded-3xl border border-border bg-card text-center">
               <Flower2 className="w-10 h-10 text-muted-foreground/30 mx-auto mb-2" />

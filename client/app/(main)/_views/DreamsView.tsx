@@ -5,8 +5,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Target, Plus, Trash2, Calendar, CheckSquare, Square, Loader2 } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { Fields } from "@/components/ui/Fields";
-import { AsyncButton, LoadError, Loading, StaleNote, useLoadStatus } from "@/components/ui/States";
+import { AsyncButton, LoadError, Loading, StaleNote } from "@/components/ui/States";
 import api from "@/lib/api";
+import { useList } from "@/lib/rooms";
 import { saveLater, saveNow } from "@/lib/saveLater";
 import { StudyLink } from "@/components/study/StudyLink";
 import { useRouter } from "next/navigation";
@@ -26,8 +27,6 @@ interface Dream {
 }
 
 export default function DreamsPage() {
-  const [dreams, setDreams] = useState<Dream[]>([]);
-  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [error, setError] = useState("");
 
@@ -41,27 +40,9 @@ export default function DreamsPage() {
   const [targetDate, setTargetDate] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const load = useLoadStatus();
+  const { items: dreams, setItems: setDreams, isPending: loading, isLoadingError, isRefetchError, refetch } = useList<Dream>("dreams");
+
   const router = useRouter();
-
-  const fetchDreams = async () => {
-    try {
-      const response = await api.get("/dreams");
-      load.ok();
-      if (response.data.success) {
-        setDreams(response.data.data);
-      }
-    } catch (err) {
-      load.fail();
-      console.error("Failed to load dreams:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    Promise.resolve().then(() => fetchDreams());
-  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -145,7 +126,7 @@ export default function DreamsPage() {
             <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
               Bucket List Completed
             </span>
-            <span className="text-sm font-bold text-primary">{loading ? <Loading label="Loading progress" shape="block" itemClassName="h-5 w-20 rounded-full" /> : load.isLoadingError ? "—" : `${progressPercent}% (${completedCount}/${totalCount})`}</span>
+            <span className="text-sm font-bold text-primary">{loading ? <Loading label="Loading progress" shape="block" itemClassName="h-5 w-20 rounded-full" /> : isLoadingError ? "—" : `${progressPercent}% (${completedCount}/${totalCount})`}</span>
           </div>
           <div className="w-full h-3 bg-muted border border-border/50 rounded-full overflow-hidden">
             <motion.div
@@ -177,11 +158,11 @@ export default function DreamsPage() {
       </div>
 
       {/* Content grid list */}
-      {load.isRefetchError && <div className="mb-4"><StaleNote onRetry={() => fetchDreams()} /></div>}
+      {isRefetchError && <div className="mb-4"><StaleNote onRetry={() => void refetch()} /></div>}
       {loading ? (
         <Loading label="Loading dreams" shape="card" count={3} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" itemClassName="h-48" />
-      ) : load.isLoadingError ? (
-        <LoadError message="Couldn't load your dreams." onRetry={() => { setLoading(true); fetchDreams(); }} />
+      ) : isLoadingError ? (
+        <LoadError message="Couldn't load your dreams." onRetry={() => void refetch()} />
       ) : filteredDreams.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center p-8 bg-card border border-border rounded-2xl text-center">
           <Target className="w-12 h-12 text-muted-foreground/30 mb-3" />

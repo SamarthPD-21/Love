@@ -10,7 +10,7 @@ import { LoadError, Loading } from "@/components/ui/States";
 import api from "@/lib/api";
 import { land, takeOff } from "@/lib/photoFlight";
 import { Media } from "@/components/ui/Media";
-import { cn, isVideoUrl } from "@/lib/utils";
+import { cn, isVideoUrl, sized } from "@/lib/utils";
 import type { Memory } from "@/types";
 
 export default function MemoryDetailPage() {
@@ -132,7 +132,7 @@ export default function MemoryDetailPage() {
                       <video src={`${url}#t=0.1`} preload="metadata" muted playsInline className="w-full h-full object-cover" />
                     ) : (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={url} alt="" className="w-full h-full object-cover" />
+                      <img decoding="async" loading="lazy" src={sized(url, 200)} alt="" className="w-full h-full object-cover" />
                     )}
                   </button>
                 ))}

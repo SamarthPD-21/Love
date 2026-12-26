@@ -1,16 +1,17 @@
 "use client";
 
-import { Suspense, useRef, type ReactNode } from "react";
+import { Suspense, useRef, type ComponentType } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { RoomHeader } from "./RoomHeader";
 import { SegmentedControl, type SegmentItem } from "./SegmentedControl";
 import { Loading } from "./States";
+import { warm } from "@/lib/rooms";
 
 interface TabbedRoomProps {
   title: string;
   subtitle: string;
   emoji?: string;
-  tabs: (SegmentItem & { view: () => ReactNode })[];
+  tabs: (SegmentItem & { view: ComponentType })[];
   quiet?: boolean;
 }
 
@@ -28,6 +29,7 @@ function Room({ title, subtitle, emoji, tabs, quiet }: TabbedRoomProps) {
       <SegmentedControl
         items={tabs}
         activeId={tab.id}
+        onIntent={(id) => warm(id === tabs[0].id ? pathname : `${pathname}?tab=${id}`)}
         quiet={quiet}
         // Changes the address at once; Next keeps useSearchParams in step, back included.
         onChange={(id) => {
